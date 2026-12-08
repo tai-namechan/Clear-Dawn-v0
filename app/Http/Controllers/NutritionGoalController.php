@@ -7,8 +7,14 @@ use App\Http\Resources\NutritionGoalResource;
 use App\Services\UpsertNutritionGoalsService;
 use Illuminate\Http\JsonResponse;
 
+/**
+ * 栄養の目標（PFC・カロリー）の保存。
+ */
 class NutritionGoalController extends Controller
 {
+    /**
+     * 栄養の目標を保存する。
+     */
     public function upsert(
         UpsertNutritionGoalsRequest $request,
         UpsertNutritionGoalsService $service,

@@ -7,8 +7,14 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * お金のデータの書き出し。
+ */
 class MoneyExportController extends Controller
 {
+    /**
+     * 本人のお金のデータを JSON ファイルとしてダウンロードさせる。
+     */
     public function download(Request $request, MoneyExportService $exportService): StreamedResponse
     {
         $payload = $exportService->export($request->user());

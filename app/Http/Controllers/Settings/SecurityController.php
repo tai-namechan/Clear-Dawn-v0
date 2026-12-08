@@ -11,10 +11,13 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
 
+/**
+ * 設定 > セキュリティ（パスワード・2段階認証・パスキー）。
+ */
 class SecurityController extends Controller
 {
     /**
-     * Show the user's security settings page.
+     * セキュリティの設定画面を表示する。
      */
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
@@ -51,7 +54,7 @@ class SecurityController extends Controller
     }
 
     /**
-     * Update the user's password.
+     * パスワードを変更する。
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {

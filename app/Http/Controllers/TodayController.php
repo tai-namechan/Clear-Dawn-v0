@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Today\ShowTodayRequest;
 use Illuminate\Http\RedirectResponse;
 
+/**
+ * 旧「今日/作戦」画面の URL（ブックマーク互換の転送だけ）。
+ */
 class TodayController extends Controller
 {
     /**

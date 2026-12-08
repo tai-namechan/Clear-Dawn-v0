@@ -15,10 +15,16 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > 取引の一覧・手入力・取り消し。
+ */
 class MoneyTransactionController extends Controller
 {
     use EnsuresMoneyOwnership;
 
+    /**
+     * 取引の一覧を表示する（1ページ50件）。
+     */
     public function index(Request $request, MoneyTransactionService $transactionService): Response
     {
         $paginator = $transactionService->paginateForUser($request->user(), 50);
@@ -62,6 +68,9 @@ class MoneyTransactionController extends Controller
         ]);
     }
 
+    /**
+     * 取引を手入力で登録する。
+     */
     public function store(
         StoreMoneyTransactionRequest $request,
         MoneyTransactionService $transactionService,
@@ -74,6 +83,9 @@ class MoneyTransactionController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * 取引を取り消す（行は消さず、取り消しの状態にする）。
+     */
     public function void(
         VoidMoneyTransactionRequest $request,
         MoneyTransaction $transaction,

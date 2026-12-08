@@ -22,8 +22,15 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 食品（自分の食品マスタ）の一覧・登録・編集・お気に入り。
+ */
 class FoodItemController extends Controller
 {
+    /**
+     * 食品の一覧。JSON で求められたら食事登録の検索用（いつもの食品・検索結果）を返し、
+     * それ以外は食品の管理画面を表示する。
+     */
     public function index(
         Request $request,
         SearchFoodItemsQuery $query,
@@ -59,6 +66,9 @@ class FoodItemController extends Controller
         ]);
     }
 
+    /**
+     * 食品を手入力で登録し、同時に食事の記録も作る。
+     */
     public function storeManual(
         StoreManualFoodItemRequest $request,
         CreateManualFoodAndMealService $service,
@@ -78,6 +88,9 @@ class FoodItemController extends Controller
         ], 201);
     }
 
+    /**
+     * 食品のお気に入りを切り替える。
+     */
     public function toggleFavorite(
         ToggleFoodItemFavoriteRequest $request,
         FoodItem $foodItem,
@@ -92,6 +105,9 @@ class FoodItemController extends Controller
         ]);
     }
 
+    /**
+     * 食品を1件登録する。
+     */
     public function store(StoreFoodItemRequest $request, CreateFoodItemService $service): JsonResponse
     {
         /** @var array{name: string, serving_label: string, kcal: float|int|string, protein_g: float|int|string, fat_g: float|int|string, carb_g: float|int|string} $validated */
@@ -104,6 +120,9 @@ class FoodItemController extends Controller
         ], 201);
     }
 
+    /**
+     * 食品を編集する。
+     */
     public function update(
         UpdateFoodItemRequest $request,
         FoodItem $foodItem,
@@ -121,6 +140,9 @@ class FoodItemController extends Controller
         ]);
     }
 
+    /**
+     * 食品を削除する。
+     */
     public function destroy(FoodItem $foodItem, DeleteFoodItemService $service): JsonResponse
     {
         Gate::authorize('delete', $foodItem);

@@ -16,10 +16,13 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 設定 > プロフィール（名前・メールアドレス・アカウント削除）。
+ */
 class ProfileController extends Controller
 {
     /**
-     * Show the user's profile settings page.
+     * プロフィールの設定画面を表示する。
      */
     public function edit(Request $request): Response
     {
@@ -91,12 +94,10 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's profile.
+     * アカウントを削除する。
      *
-     * Kioku audio originals and Yoyu Money import files are removed from
-     * private storage first (while DB path metadata still exists). FK
-     * cascade would otherwise drop the rows without firing Eloquent
-     * deleted events, leaving orphan files.
+     * キオクの音声の原本とお金の取込ファイルを、DB にパスが残っているうちに先に消す。
+     * 外部キーの連鎖削除では Eloquent の削除イベントが走らず、ファイルだけが残ってしまうため。
      */
     public function destroy(
         ProfileDeleteRequest $request,

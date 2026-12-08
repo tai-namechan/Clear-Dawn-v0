@@ -23,10 +23,16 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > 予定（入出金の予定）の一覧・追加・消し込み・延期・取り消し。
+ */
 class MoneyCashflowController extends Controller
 {
     use EnsuresMoneyOwnership;
 
+    /**
+     * 指定月の予定と、消し込み後の残額・残高の見通しを表示する。
+     */
     public function index(
         Request $request,
         MoneyReconciliationService $reconciliationService,
@@ -108,6 +114,9 @@ class MoneyCashflowController extends Controller
         ]);
     }
 
+    /**
+     * 入出金の予定を追加する。
+     */
     public function store(
         StoreMoneyCashflowRequest $request,
         MoneyCashflowService $cashflowService,
@@ -128,6 +137,9 @@ class MoneyCashflowController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * 予定を消し込む（残額以下の金額で、一部だけの消し込みもできる）。
+     */
     public function settle(
         SettleMoneyCashflowRequest $request,
         MoneyCashflow $cashflow,
@@ -143,6 +155,9 @@ class MoneyCashflowController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * 予定の日付を延期する。
+     */
     public function defer(
         DeferMoneyCashflowRequest $request,
         MoneyCashflow $cashflow,
@@ -163,6 +178,9 @@ class MoneyCashflowController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * 予定を取り消す（行は消さず、取り消しの状態にする）。
+     */
     public function destroy(
         DestroyMoneyCashflowRequest $request,
         MoneyCashflow $cashflow,

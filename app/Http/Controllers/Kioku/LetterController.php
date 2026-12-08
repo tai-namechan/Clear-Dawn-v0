@@ -17,9 +17,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Concierge letter HTTP surface
- * (docs/product/kioku-final-remaining-implementation.md §14–15 +
- * docs/product/kioku-concierge-daily-pilot.md).
+ * コンシェルジュ手紙の一覧・表示・判定・削除
+ * （docs/product/kioku-final-remaining-implementation.md §14–15、
+ * docs/product/kioku-concierge-daily-pilot.md）。
  */
 class LetterController extends Controller
 {
@@ -35,7 +35,7 @@ class LetterController extends Controller
     ) {}
 
     /**
-     * Live letter history (+ isolated test letters when present).
+     * 手紙の一覧（本番の手紙と、あればテストの手紙を分けて）を表示する。
      */
     public function index(Request $request): Response
     {
@@ -48,6 +48,9 @@ class LetterController extends Controller
         ]);
     }
 
+    /**
+     * 手紙の見た目を確認するためのプレビュー（テスト用の機能が有効な環境だけ）。
+     */
     public function preview(Request $request): Response
     {
         $character = (string) $request->query('character', 'shiori');
@@ -64,6 +67,9 @@ class LetterController extends Controller
         ]);
     }
 
+    /**
+     * 手紙を1通表示する。本人の手紙だけ。
+     */
     public function show(Request $request, KiokuLetter $letter): Response
     {
         $this->authorizeOwner($request, $letter);
@@ -75,6 +81,9 @@ class LetterController extends Controller
         ]);
     }
 
+    /**
+     * 手紙を開封済みにして表示する。
+     */
     public function open(Request $request, KiokuLetter $letter): RedirectResponse
     {
         $this->authorizeOwner($request, $letter);
@@ -84,6 +93,9 @@ class LetterController extends Controller
         return redirect()->route('kioku.letters.show', $letter);
     }
 
+    /**
+     * 手紙の各項目に「当たり・外れ」などの判定を付ける。
+     */
     public function storeVerdict(
         StoreLetterVerdictRequest $request,
         KiokuLetter $letter,
@@ -106,6 +118,9 @@ class LetterController extends Controller
         return redirect()->route('kioku.letters.show', $letter);
     }
 
+    /**
+     * 手紙の判定を終える。結果は評価データとして記憶に残る。
+     */
     public function complete(Request $request, KiokuLetter $letter): RedirectResponse
     {
         $this->authorizeOwner($request, $letter);
@@ -126,6 +141,9 @@ class LetterController extends Controller
         return redirect()->route('kioku.letters.show', $letter);
     }
 
+    /**
+     * テストの手紙を削除する（本番の手紙は削除できない）。
+     */
     public function destroy(Request $request, KiokuLetter $letter): RedirectResponse
     {
         $this->authorizeOwner($request, $letter);

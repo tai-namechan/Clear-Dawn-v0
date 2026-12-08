@@ -13,10 +13,16 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > 判断の記録（買う・見送るなど）と、その振り返り。
+ */
 class MoneyDecisionController extends Controller
 {
     use EnsuresMoneyOwnership;
 
+    /**
+     * 判断の一覧を表示する。
+     */
     public function index(Request $request, MoneyDecisionService $decisionService): Response
     {
         $decisions = $decisionService->list($request->user())
@@ -37,6 +43,9 @@ class MoneyDecisionController extends Controller
         ]);
     }
 
+    /**
+     * 判断を手動で記録する。
+     */
     public function store(
         StoreMoneyDecisionRequest $request,
         MoneyDecisionService $decisionService,
@@ -48,6 +57,9 @@ class MoneyDecisionController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * 判断を振り返り、結果を記録する。
+     */
     public function review(
         ReviewMoneyDecisionRequest $request,
         MoneyDecision $decision,

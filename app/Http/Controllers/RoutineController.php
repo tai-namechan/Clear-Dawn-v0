@@ -33,8 +33,15 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * ルーティン画面（今日・メニュー・履歴の各タブ）と、ルーティンの作成・編集・削除。
+ */
 class RoutineController extends Controller
 {
+    /**
+     * ルーティン画面を表示する。
+     * 表示する日の当日プランの生成とルール評価もここで行う（旧 /today からの転送先）。
+     */
     public function index(
         Request $request,
         GetRoutinesQuery $query,
@@ -78,6 +85,9 @@ class RoutineController extends Controller
         ]);
     }
 
+    /**
+     * ルーティンの新規作成画面を表示する。
+     */
     public function create(Request $request, GetRoutinesQuery $routinesQuery): Response
     {
         $user = $request->user();
@@ -108,6 +118,9 @@ class RoutineController extends Controller
         ]);
     }
 
+    /**
+     * ルーティンの編集画面を表示する。
+     */
     public function show(
         Request $request,
         Routine $routine,
@@ -145,6 +158,9 @@ class RoutineController extends Controller
         ]);
     }
 
+    /**
+     * ルーティンを作成する。
+     */
     public function store(StoreRoutineRequest $request, CreateRoutineService $service): JsonResponse
     {
         /** @var array{name: string, life_area_id?: string|null, description?: string|null, is_active?: bool} $validated */
@@ -157,6 +173,9 @@ class RoutineController extends Controller
         ]);
     }
 
+    /**
+     * ルーティンを編集する。
+     */
     public function update(
         UpdateRoutineRequest $request,
         Routine $routine,
@@ -171,6 +190,9 @@ class RoutineController extends Controller
         ]);
     }
 
+    /**
+     * ルーティンを削除する。
+     */
     public function destroy(Routine $routine, DeleteRoutineService $service): JsonResponse
     {
         Gate::authorize('delete', $routine);

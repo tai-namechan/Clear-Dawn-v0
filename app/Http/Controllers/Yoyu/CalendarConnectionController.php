@@ -25,6 +25,9 @@ use Throwable;
  */
 class CalendarConnectionController extends Controller
 {
+    /**
+     * ヨユウの設定画面（移動時間の余白・カレンダー連携の状態）を表示する。
+     */
     public function settings(Request $request, YoyuPreferenceService $preferences): Response
     {
         $connector = $this->connectorFor($request);
@@ -36,6 +39,9 @@ class CalendarConnectionController extends Controller
         ]);
     }
 
+    /**
+     * 予定の前の支度・余白の時間を保存する。
+     */
     public function updateTravelLead(
         UpdateYoyuTravelLeadRequest $request,
         YoyuPreferenceService $preferences,
@@ -52,6 +58,9 @@ class CalendarConnectionController extends Controller
         return redirect()->route('yoyu.settings');
     }
 
+    /**
+     * Google の認可画面へ送る（カレンダーの読み取り権限、更新用トークンを求める）。
+     */
     public function connect(Request $request): RedirectResponse
     {
         abort_unless((bool) config('services.google.calendar_enabled'), 404);
@@ -102,6 +111,9 @@ class CalendarConnectionController extends Controller
         return redirect()->route('yoyu.settings');
     }
 
+    /**
+     * カレンダーの同期をすぐに始める。
+     */
     public function sync(Request $request, CalendarSyncCoordinator $coordinator): RedirectResponse
     {
         $dispatched = $coordinator->forceSync($request->user());

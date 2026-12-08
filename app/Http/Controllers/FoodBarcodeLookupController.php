@@ -18,10 +18,19 @@ use App\Services\StartFoodLabelOcrService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * 食品のバーコード・成分表の写真から栄養を調べる。
+ *
+ * 調べるのに時間がかかる処理はジョブで行い、画面は lookup_id で結果を問い合わせる
+ * （応答の形は Concerns\RespondsWithFoodLookup）。
+ */
 class FoodBarcodeLookupController extends Controller
 {
     use RespondsWithFoodLookup;
 
+    /**
+     * バーコードから食品を探す。保存済みならすぐ返し、無ければ外部の食品データベースで調べ始める。
+     */
     public function store(
         StoreFoodBarcodeLookupRequest $request,
         StartFoodBarcodeLookupService $service,
@@ -68,6 +77,9 @@ class FoodBarcodeLookupController extends Controller
         return $this->lookupStartedResponse($lookup, FoodLookupStatus::OcrPending);
     }
 
+    /**
+     * 調べている途中の結果を返す（画面が定期的に問い合わせる）。本人の lookup だけ。
+     */
     public function show(Request $request, string $lookupId): JsonResponse
     {
         $lookup = FoodLookupRequest::query()
@@ -91,6 +103,9 @@ class FoodBarcodeLookupController extends Controller
         return response()->json($data);
     }
 
+    /**
+     * 調べた結果を利用者が確認して確定する。食事の記録まで一度に作る指定があれば、それも作る。
+     */
     public function confirm(
         ConfirmFoodLookupRequest $request,
         string $lookupId,

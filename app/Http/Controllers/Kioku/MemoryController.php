@@ -26,14 +26,17 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * キオクのホーム・ライブラリ・記憶の詳細と、記憶への操作（タグ・再整理・音声）。
+ */
 class MemoryController extends Controller
 {
     /** キオクのホームに出す最新の手紙の件数。 */
     public const HOME_LETTER_LIMIT = 4;
 
     /**
-     * Kioku home: capture + today's letter + recent memories.
-     * Search filters redirect to the library for backward compatibility.
+     * キオクのホーム（記録・最新の手紙・最近の記憶）を表示する。
+     * 検索条件付きで開かれたら、互換のためライブラリへ転送する。
      */
     public function index(Request $request, KiokuLetterSummaryQuery $letterSummaries): Response|RedirectResponse
     {
@@ -61,7 +64,7 @@ class MemoryController extends Controller
     }
 
     /**
-     * Search / browse past memories (filters, tags, types, views).
+     * ライブラリ（過去の記憶を条件・タグ・種類・表示形式で探す）を表示する。
      */
     public function library(Request $request, KiokuSearchService $search, MemoryTypeRegistry $registry): Response
     {
@@ -189,6 +192,9 @@ class MemoryController extends Controller
         return is_string($tagMode) && $tagMode !== '';
     }
 
+    /**
+     * 保存した記憶の処理状態をまとめて返す（画面が整理の完了を待つときに問い合わせる）。
+     */
     public function status(MemoryStatusRequest $request): JsonResponse
     {
         /** @var list<string> $ids */
@@ -204,6 +210,9 @@ class MemoryController extends Controller
         );
     }
 
+    /**
+     * テキストの記憶を保存する（画面のフォームから）。保存は CaptureMemoryService に任せる。
+     */
     public function store(StoreMemoryRequest $request, CaptureMemoryService $service): RedirectResponse
     {
         $service->captureText(
@@ -239,11 +248,9 @@ class MemoryController extends Controller
     }
 
     /**
-     * Owner-only edit of the derived tag list (interpretation layer,
-     * docs/architecture/kioku-knowledge-retrieval.md §2). Facts stay
-     * untouched — raw_content, transcript_text and audio assets are never
-     * written here — and no AI re-enrichment is triggered. Related links and
-     * embeddings are refreshed because both use tags.
+     * 記憶のタグ（解釈の層、docs/architecture/kioku-knowledge-retrieval.md §2）を本人が編集する。
+     * 事実（raw_content・文字起こし・音声）には触れず、AI の再整理も行わない。
+     * タグを使う関連リンクと検索用ベクトルは作り直す。
      */
     public function updateTags(
         UpdateMemoryTagsRequest $request,
@@ -279,12 +286,11 @@ class MemoryController extends Controller
     }
 
     /**
-     * Streams the original audio from the private disk with owner
-     * authorization. Audio never gets a public URL.
+     * 音声の原本を非公開のディスクから本人にだけ配信する（公開 URL は作らない）。
      *
-     * Missing files must 404 (not 500): Storage::response() calls size()
-     * before streaming and throws UnableToRetrieveMetadata when the object
-     * is gone — common after ephemeral local disk loss on Laravel Cloud.
+     * ファイルが無いときは 500 ではなく 404 にする。Storage::response() は配信前に size() を呼び、
+     * ファイルが消えていると UnableToRetrieveMetadata を投げるため
+     * （Laravel Cloud の一時ディスクが失われたあとによく起きる）。
      */
     public function audio(Request $request, Memory $memory): StreamedResponse
     {
@@ -307,6 +313,9 @@ class MemoryController extends Controller
         ]);
     }
 
+    /**
+     * 記憶の詳細と、関連する記憶を表示する。本人の記憶だけ。
+     */
     public function show(
         Request $request,
         Memory $memory,
