@@ -34,7 +34,7 @@ class EnsureTodayBriefingServiceTest extends TestCase
         $this->assertTrue($first['dispatched']);
         $this->assertFalse($second['dispatched']);
         $this->assertSame($first['briefing']->id, $second['briefing']->id);
-        $this->assertSame(1, YoyuBriefing::query()->where('user_id', $user->id)->whereDate('date', $today)->count());
+        $this->assertSame(1, YoyuBriefing::query()->withoutUserScope()->where('user_id', $user->id)->whereDate('date', $today)->count());
         Bus::assertDispatchedTimes(GenerateYoyuBriefingJob::class, 1);
         Bus::assertDispatched(GenerateYoyuBriefingJob::class, function (GenerateYoyuBriefingJob $job) use ($first): bool {
             $generationId = (string) $first['briefing']->generation_id;

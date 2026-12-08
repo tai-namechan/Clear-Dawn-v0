@@ -32,6 +32,7 @@ final class EnsureTodayBriefingService
 
         $briefing = DB::transaction(function () use ($user, $briefingDate, $timezone, &$dispatched): YoyuBriefing {
             $existing = YoyuBriefing::query()
+                ->withoutUserScope()
                 ->where('user_id', $user->id)
                 ->whereDate('date', $briefingDate)
                 ->lockForUpdate()
@@ -94,6 +95,7 @@ final class EnsureTodayBriefingService
 
         $briefing = DB::transaction(function () use ($user, $briefingDate, $timezone, &$dispatched, &$alreadyRunning): YoyuBriefing {
             $existing = YoyuBriefing::query()
+                ->withoutUserScope()
                 ->where('user_id', $user->id)
                 ->whereDate('date', $briefingDate)
                 ->lockForUpdate()
@@ -186,6 +188,7 @@ final class EnsureTodayBriefingService
     private function findTodayOrFail(int $userId, string $briefingDate, \Throwable $previous): YoyuBriefing
     {
         $race = YoyuBriefing::query()
+            ->withoutUserScope()
             ->where('user_id', $userId)
             ->whereDate('date', $briefingDate)
             ->first();

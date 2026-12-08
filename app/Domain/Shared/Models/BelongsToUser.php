@@ -8,7 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Forces user_id scoping on domain models (Kioku / Yoyu).
+ * キオク・ヨユウのモデルを、ログイン中の利用者の行だけに絞る全体スコープ。
+ *
+ * ログインしていない実行では何も返さない（フェイルクローズ）。ジョブ等で扱うときは
+ * withoutUserScope() と明示的な user_id 条件を使う。
  *
  * @method static Builder<static> withoutUserScope()
  */
@@ -21,26 +24,18 @@ trait BelongsToUser
 
             if ($userId !== null) {
                 $builder->where($builder->getModel()->getTable().'.user_id', $userId);
+
+                return;
             }
 
-            // 認証コンテキストが無い場合（キューワーカー / artisan / スケジューラ）は
-            // 現状スコープを適用しない = フェイルオープンである。
+            // 認証コンテキストが無い実行（キューワーカー / artisan / スケジューラ）では
+            // 何も返さない（フェイルクローズ）。誰のデータかを決められない状態で
+            // 全利用者の行が見えると、ジョブの不具合ひとつで他人のデータを扱ってしまうため。
             //
-            // これは設計上の欠陥（docs/audit/2026-07-26-pre-release-audit.md H-4）だが、
-            // ここで whereRaw('1 = 0') によるフェイルクローズへ切り替えると、
-            // 現在ジョブ／コマンドから到達する以下の呼び出しが無言で壊れる。
-            //
-            //   - KiokuConciergePilotService:84
-            //     KiokuConciergeSchedule::query()->updateOrCreate(['user_id' => ...])
-            //     → 既存行が引けず、実行のたびにスケジュールを重複作成する
-            //   - CachedGoogleCalendarProvider:87（GenerateYoyuBriefingJob から到達）
-            //     → キャッシュ済みカレンダー予定が 0 件になり、ブリーフィングから
-            //       予定が黙って消える
-            //   - KiokuLetterGenerator の dedupe 再取得経路
-            //
-            // 先に上記の呼び出し側へ withoutUserScope() と明示的な user_id 条件を
-            // 入れ切ってから切り替える。順序を逆にすると、防ごうとしている事故より
-            // 大きな障害を作ることになる。対応は監査ロードマップ Phase 6。
+            // ジョブ・コマンド・それらから呼ばれる Service で利用者のデータを扱うときは、
+            // 必ず withoutUserScope() と明示的な user_id 条件を書く（監査 H-4、2026-12-08 対応）。
+            // 新規作成（create）は検索しないので、このスコープの影響を受けない。
+            $builder->whereRaw('1 = 0');
         });
 
         static::creating(function ($model): void {

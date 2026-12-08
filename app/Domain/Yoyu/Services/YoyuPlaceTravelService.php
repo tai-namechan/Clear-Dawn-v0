@@ -21,6 +21,7 @@ class YoyuPlaceTravelService
         $map = [];
 
         YoyuPlace::query()
+            ->withoutUserScope()
             ->where('user_id', $userId)
             ->get(['normalized_name', 'travel_minutes'])
             ->each(function (YoyuPlace $place) use (&$map): void {
@@ -91,6 +92,7 @@ class YoyuPlaceTravelService
     ): YoyuPlace {
         /** @var YoyuPlace|null $existing */
         $existing = YoyuPlace::query()
+            ->withoutUserScope()
             ->where('user_id', $userId)
             ->where('normalized_name', $key)
             ->first();
@@ -115,6 +117,7 @@ class YoyuPlaceTravelService
 
             /** @var YoyuPlace $winner */
             $winner = YoyuPlace::query()
+                ->withoutUserScope()
                 ->where('user_id', $userId)
                 ->where('normalized_name', $key)
                 ->firstOrFail();

@@ -81,7 +81,7 @@ final class KiokuConciergePilotService
             return ['schedule' => $draft, 'letter' => null];
         }
 
-        $schedule = KiokuConciergeSchedule::query()->updateOrCreate(
+        $schedule = KiokuConciergeSchedule::query()->withoutUserScope()->updateOrCreate(
             ['user_id' => $user->id],
             [
                 'state' => KiokuConciergeScheduleState::Active->value,

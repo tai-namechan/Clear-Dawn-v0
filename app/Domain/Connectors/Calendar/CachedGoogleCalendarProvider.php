@@ -86,6 +86,7 @@ final class CachedGoogleCalendarProvider implements CalendarProvider
         $toDate = $to->timezone($timezone)->toDateString();
 
         return array_values(YoyuCalendarEvent::query()
+            ->withoutUserScope()
             ->where('user_id', $user->id)
             ->where('connector_id', $this->connector->id)
             ->where(function ($query) use ($from, $to, $fromDate, $toDate): void {
