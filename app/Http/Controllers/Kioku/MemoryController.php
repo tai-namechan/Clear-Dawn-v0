@@ -5,10 +5,9 @@ namespace App\Http\Controllers\Kioku;
 use App\Domain\Kioku\Jobs\EnrichMemoryJob;
 use App\Domain\Kioku\Jobs\TranscribeMemoryAudioJob;
 use App\Domain\Kioku\KiokuLetterMode;
-use App\Domain\Kioku\Models\KiokuConciergeSchedule;
-use App\Domain\Kioku\Models\KiokuLetter;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Services\CaptureMemoryService;
+use App\Domain\Kioku\Services\KiokuLetterSummaryQuery;
 use App\Domain\Kioku\Services\KiokuSearchService;
 use App\Domain\Kioku\Services\MemorySearchDocumentSyncService;
 use App\Domain\Kioku\Services\RelatedMemoryService;
@@ -30,11 +29,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MemoryController extends Controller
 {
+    /** キオクのホームに出す最新の手紙の件数。 */
+    public const HOME_LETTER_LIMIT = 4;
+
     /**
      * Kioku home: capture + today's letter + recent memories.
      * Search filters redirect to the library for backward compatibility.
      */
-    public function index(Request $request): Response|RedirectResponse
+    public function index(Request $request, KiokuLetterSummaryQuery $letterSummaries): Response|RedirectResponse
     {
         if ($this->hasLibraryFilters($request)) {
             return redirect()->route('kioku.memories.index', $request->query());
@@ -54,8 +56,8 @@ class MemoryController extends Controller
             'memories' => MemoryResource::collection($recent)->resolve(),
             'transcriptionEnabled' => config('kioku.transcription.provider', 'none') !== 'none',
             'audioImportEnabled' => (bool) config('kioku.audio_import.enabled', false),
-            'letters' => $this->letterSummaries($userId, KiokuLetterMode::Live, 4),
-            'letterSchedule' => $this->letterScheduleSummary($userId),
+            'letters' => $letterSummaries->letters($userId, KiokuLetterMode::Live, self::HOME_LETTER_LIMIT),
+            'letterSchedule' => $letterSummaries->schedule($userId),
         ]);
     }
 
@@ -126,72 +128,6 @@ class MemoryController extends Controller
             'semanticSearchEnabled' => (bool) config('kioku.semantic_search.enabled', false),
             'recallFeedbackEnabled' => (bool) config('kioku.recall_feedback.enabled', false),
         ]);
-    }
-
-    /**
-     * Concierge letters for Home / Letters list. Live and test are never mixed
-     * (docs/product/kioku-concierge-daily-pilot.md).
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function letterSummaries(int $userId, KiokuLetterMode $mode, int $limit = 4): array
-    {
-        return KiokuLetter::query()
-            ->where('user_id', $userId)
-            ->where('mode', $mode->value)
-            ->where('status', '!=', KiokuLetter::STATUS_GENERATING)
-            ->withCount([
-                'items as judged_count' => fn ($query) => $query->whereNotNull('verdict'),
-                'items as hit_count' => fn ($query) => $query->where('verdict', 'hit'),
-            ])
-            ->orderByDesc('delivery_date')
-            ->orderByDesc('published_at')
-            ->limit($limit)
-            ->get()
-            ->map(fn (KiokuLetter $letter): array => $this->mapLetterSummary($letter))
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapLetterSummary(KiokuLetter $letter): array
-    {
-        return [
-            'id' => $letter->id,
-            'week_start' => $letter->week_start->toDateString(),
-            'delivery_date' => $letter->delivery_date->toDateString(),
-            'mode' => $letter->mode,
-            'cadence' => $letter->cadence,
-            'status' => $letter->status,
-            'character_variant' => $letter->character_variant,
-            'intro' => $letter->intro,
-            'item_count' => $letter->item_count,
-            'judged_count' => (int) $letter->getAttribute('judged_count'),
-            'hit_count' => (int) $letter->getAttribute('hit_count'),
-            'opened' => $letter->opened_at !== null,
-        ];
-    }
-
-    /**
-     * @return array{state: string, pause_reason: string|null, consecutive_unopened: int}|null
-     */
-    private function letterScheduleSummary(int $userId): ?array
-    {
-        $schedule = KiokuConciergeSchedule::query()
-            ->where('user_id', $userId)
-            ->first(['state', 'pause_reason', 'consecutive_unopened']);
-
-        if ($schedule === null) {
-            return null;
-        }
-
-        return [
-            'state' => $schedule->state,
-            'pause_reason' => $schedule->pause_reason,
-            'consecutive_unopened' => (int) $schedule->consecutive_unopened,
-        ];
     }
 
     /**
