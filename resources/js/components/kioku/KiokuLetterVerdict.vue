@@ -74,10 +74,10 @@ function submitVerdict(value: string): void {
         <div class="mt-2">
             <button
                 type="button"
-                class="text-[11px] text-os-faint underline decoration-dotted underline-offset-2 transition-colors hover:text-[#C05A48] disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none"
+                class="text-[11px] text-os-faint underline decoration-dotted underline-offset-2 transition-colors hover:text-os-danger disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none"
                 :class="
                     item.verdict === KIOKU_LETTER_SENSITIVE_VERDICT.value
-                        ? 'font-bold text-[#C05A48]'
+                        ? 'font-bold text-os-danger'
                         : ''
                 "
                 :disabled="disabled || saving"

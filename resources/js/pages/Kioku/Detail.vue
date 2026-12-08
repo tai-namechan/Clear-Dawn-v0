@@ -12,6 +12,7 @@ import {
 import { computed, ref, watch } from 'vue';
 import SourceBadge from '@/components/kioku/SourceBadge.vue';
 import TypeChip from '@/components/kioku/TypeChip.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
 import { Button } from '@/components/ui/button';
 import {
     canKiokuMemoryReenrich,
@@ -274,7 +275,7 @@ defineOptions({
                 </h1>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-[11px] tracking-wide text-[#B8862B]">
+                    <span class="text-[11px] tracking-wide text-os-gold">
                         <span>{{ '★'.repeat(memory.importance) }}</span>
                         <span class="text-os-line">{{
                             '★'.repeat(5 - memory.importance)
@@ -326,14 +327,15 @@ defineOptions({
                     </div>
 
                     <div class="flex flex-wrap gap-2">
-                        <input
+                        <OsInput
                             v-model="tagDraft"
                             type="text"
                             maxlength="80"
                             placeholder="タグを追加（Enter）"
-                            class="min-w-0 flex-1 rounded-xl border border-os-line bg-os-kioku-paper px-3 py-2 text-[13px] text-os-ink outline-none placeholder:text-[#B3AC99] focus-visible:ring-2 focus-visible:ring-os-kioku/35"
                             :disabled="tagSaving"
                             @keydown.enter.prevent="addTagFromDraft"
+                            class="min-w-0 flex-1 rounded-xl bg-os-kioku-paper placeholder:text-os-placeholder"
+                            tone="kioku"
                         />
                         <Button
                             type="button"
@@ -349,7 +351,7 @@ defineOptions({
 
                     <p
                         v-if="tagClientError"
-                        class="mt-2 text-[12px] text-[#C05A48]"
+                        class="mt-2 text-[12px] text-os-danger"
                         role="alert"
                     >
                         {{ tagClientError }}
@@ -357,7 +359,7 @@ defineOptions({
                     <p
                         v-for="(message, index) in tagServerErrors"
                         :key="`tag-error-${index}`"
-                        class="mt-2 text-[12px] text-[#C05A48]"
+                        class="mt-2 text-[12px] text-os-danger"
                         role="alert"
                     >
                         {{ message }}
@@ -446,7 +448,7 @@ defineOptions({
                                         field.key,
                                     )
                                         ? 'bg-[#E8F0E5] text-[#5D8A5F]'
-                                        : 'bg-[#F8E9E4] text-[#C05A48]'
+                                        : 'bg-os-danger-soft text-os-danger'
                                 "
                             >
                                 {{
@@ -492,7 +494,7 @@ defineOptions({
                         原音声（この記憶の原本）
                     </div>
                     <div v-if="audioMissing" class="space-y-1">
-                        <p class="text-[12.5px] leading-relaxed text-[#C05A48]">
+                        <p class="text-[12.5px] leading-relaxed text-os-danger">
                             原音声ファイルが見つかりません。
                         </p>
                         <p class="text-[12.5px] leading-relaxed text-os-sub">
@@ -535,7 +537,7 @@ defineOptions({
                     </p>
                     <div v-else-if="transcriptMode === 'failed'">
                         <p
-                            class="mb-2 text-[12.5px] leading-relaxed text-[#C05A48]"
+                            class="mb-2 text-[12.5px] leading-relaxed text-os-danger"
                         >
                             文字起こしに失敗しました。原音声は残っています。
                         </p>

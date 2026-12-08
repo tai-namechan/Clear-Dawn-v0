@@ -328,11 +328,11 @@ defineOptions({
                 </template>
                 <template v-else-if="hasShortfall">
                     <p
-                        class="mt-2 text-3xl font-bold tracking-tight text-[#8A5A3B] md:text-4xl"
+                        class="mt-2 text-3xl font-bold tracking-tight text-os-caution md:text-4xl"
                     >
                         {{ formatYen('0') }}
                     </p>
-                    <p class="mt-2 text-[13px] text-[#8A5A3B]">
+                    <p class="mt-2 text-[13px] text-os-caution">
                         今月は
                         <MoneyAmount :amount-minor="margin.shortfall_minor" />
                         不足する見込みです

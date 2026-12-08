@@ -2,6 +2,7 @@
 import { CloudOff, FileAudio, Mic, Send } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import VoiceCaptureOverlay from '@/components/kioku/VoiceCaptureOverlay.vue';
+import OsTextarea from '@/components/os/form/OsTextarea.vue';
 import { Button } from '@/components/ui/button';
 import { useAudioRecorder } from '@/composables/useAudioRecorder';
 import type { RecordedAudio } from '@/composables/useAudioRecorder';
@@ -250,7 +251,7 @@ defineExpose({
 
             <p
                 v-if="voiceError"
-                class="mb-2 text-xs leading-relaxed text-[#C05A48]"
+                class="mb-2 text-xs leading-relaxed text-os-danger"
                 role="alert"
             >
                 {{ voiceError }}
@@ -261,20 +262,21 @@ defineExpose({
                 class="space-y-3"
                 @submit.prevent="submitDraft"
             >
-                <textarea
+                <OsTextarea
                     v-model="draft"
                     name="raw_content"
                     rows="5"
                     required
                     placeholder="思いついたこと、気づき、URL……"
-                    class="min-h-28 w-full resize-y rounded-xl border border-os-line bg-os-kioku-bg px-3.5 py-3 text-[13.5px] leading-relaxed text-os-ink outline-none placeholder:text-[#B3AC99] focus-visible:ring-2 focus-visible:ring-os-kioku/35"
                     @focus="onDraftFocus"
                     @keydown.meta.enter.prevent="submitDraft"
                     @keydown.ctrl.enter.prevent="submitDraft"
+                    class="min-h-28 w-full resize-y rounded-xl bg-os-kioku-bg px-3.5 py-3 text-[13.5px] leading-relaxed placeholder:text-os-placeholder"
+                    tone="kioku"
                 />
                 <p
                     v-if="captureError"
-                    class="text-xs leading-relaxed text-[#C05A48]"
+                    class="text-xs leading-relaxed text-os-danger"
                     role="alert"
                 >
                     {{ captureError }}
@@ -289,7 +291,7 @@ defineExpose({
                 </p>
                 <p
                     v-if="importError"
-                    class="text-xs leading-relaxed text-[#C05A48]"
+                    class="text-xs leading-relaxed text-os-danger"
                     role="alert"
                 >
                     {{ importError }}
@@ -366,7 +368,7 @@ defineExpose({
             <button
                 v-if="item.rejected"
                 type="button"
-                class="mt-2 text-[11.5px] font-bold text-[#C05A48] hover:underline"
+                class="mt-2 text-[11.5px] font-bold text-os-danger hover:underline"
                 @click="discardRejectedCapture(item.clientCaptureId)"
             >
                 端末から破棄

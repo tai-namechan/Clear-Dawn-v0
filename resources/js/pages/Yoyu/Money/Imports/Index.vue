@@ -133,7 +133,7 @@ defineOptions({
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        class="text-[#8A5A3B]"
+                                        class="text-os-caution"
                                         @click="rollback(item)"
                                     >
                                         取消
@@ -178,7 +178,7 @@ defineOptions({
                             type="button"
                             size="sm"
                             variant="outline"
-                            class="text-[#8A5A3B]"
+                            class="text-os-caution"
                             @click="rollback(item)"
                         >
                             取消

@@ -22,6 +22,9 @@ import {
     Trash2,
 } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import OsInput from '@/components/os/form/OsInput.vue';
+import OsSelect from '@/components/os/form/OsSelect.vue';
+import OsTextarea from '@/components/os/form/OsTextarea.vue';
 import { Button } from '@/components/ui/button';
 import YoyuTub from '@/components/yoyu/YoyuTub.vue';
 import {
@@ -524,7 +527,7 @@ defineOptions({
             class="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-os-line bg-white px-4 py-3 text-[12.5px] text-os-sub"
         >
             <span class="inline-flex items-center gap-1.5">
-                <Calendar :size="14" class="text-[#4A7DC4]" />
+                <Calendar :size="14" class="text-os-info" />
                 {{
                     calendarConnection.status === 'error'
                         ? calendarConnection.warning_code ===
@@ -544,7 +547,7 @@ defineOptions({
                         'reauthorization_required'
                 "
                 :href="settings()"
-                class="font-bold text-[#4A7DC4] hover:underline"
+                class="font-bold text-os-info hover:underline"
             >
                 {{
                     calendarConnection.status === 'error'
@@ -555,7 +558,7 @@ defineOptions({
             <Link
                 v-else-if="calendarConnection.status === 'error'"
                 :href="settings()"
-                class="font-bold text-[#4A7DC4] hover:underline"
+                class="font-bold text-os-info hover:underline"
             >
                 設定を開く
             </Link>
@@ -658,9 +661,9 @@ defineOptions({
                 </div>
                 <div
                     v-else
-                    class="rounded-[18px] border border-[#43A86044] bg-[#E8F5EC] p-[18px] text-center"
+                    class="rounded-[18px] border border-os-success/25 bg-os-success-soft p-[18px] text-center"
                 >
-                    <div class="text-[15px] font-bold text-[#43A860]">
+                    <div class="text-[15px] font-bold text-os-success">
                         {{ calendarEmptyMessage }}
                     </div>
                 </div>
@@ -748,7 +751,7 @@ defineOptions({
                         class="mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold"
                         :class="
                             briefingStatus === 'failed'
-                                ? 'bg-[#F8E9E4] text-[#C05A48]'
+                                ? 'bg-os-danger-soft text-os-danger'
                                 : 'bg-os-yoyu-soft text-os-yoyu'
                         "
                     >
@@ -759,7 +762,7 @@ defineOptions({
                             generationStatus === 'quota_limited' ||
                             generationStatus === 'invalid_response'
                         "
-                        class="mb-2 rounded-[10px] bg-[#FBF1DE] px-3 py-2 text-[12px] text-[#B07A1A]"
+                        class="mb-2 rounded-[10px] bg-os-warning-soft px-3 py-2 text-[12px] text-[#B07A1A]"
                     >
                         <template v-if="generationStatus === 'quota_limited'">
                             今月のAI利用上限のため、文章生成をスキップしました。予定の分析は表示できます。
@@ -1000,7 +1003,7 @@ defineOptions({
                     class="rounded-[18px] border border-os-line bg-white p-[18px] shadow-[0_1px_3px_rgba(38,48,58,0.05)]"
                 >
                     <div
-                        class="mb-2.5 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#4A7DC4]"
+                        class="mb-2.5 flex items-center gap-1.5 text-xs font-bold tracking-wide text-os-info"
                     >
                         今日の流れ（出発時刻つき・Googleカレンダー読み取り想定）
                     </div>
@@ -1018,7 +1021,7 @@ defineOptions({
                             <CheckCircle2
                                 v-if="isDone(event)"
                                 :size="18"
-                                class="text-[#43A860]"
+                                class="text-os-success"
                             />
                             <Circle
                                 v-else
@@ -1042,7 +1045,7 @@ defineOptions({
                                 {{ event.title }}
                                 <span
                                     v-if="isLive(event) && !isDone(event)"
-                                    class="ml-2 rounded-full bg-[#E8F5EC] px-2 py-0.5 text-[10.5px] text-[#43A860]"
+                                    class="ml-2 rounded-full bg-os-success-soft px-2 py-0.5 text-[10.5px] text-os-success"
                                     >進行中</span
                                 >
                             </div>
@@ -1114,14 +1117,14 @@ defineOptions({
                                         ? '移動時間未登録'
                                         : '移動時間'
                                 }}</span>
-                                <input
+                                <OsInput
                                     type="number"
                                     name="travel_minutes"
                                     min="0"
                                     max="480"
                                     :value="event.travel_min ?? 20"
-                                    class="w-16 rounded-lg border border-os-line bg-os-yoyu-bg px-2 py-1 text-[12px] outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
                                     required
+                                    class="w-16 bg-os-yoyu-bg px-2 py-1 text-[12px]"
                                 />
                                 <span>分</span>
                                 <Button
@@ -1149,25 +1152,25 @@ defineOptions({
                                     name="external_id"
                                     :value="event.id"
                                 />
-                                <span class="text-[#DF9A2E]"
+                                <span class="text-os-warning"
                                     >移動時間未登録</span
                                 >
-                                <input
+                                <OsInput
                                     type="text"
                                     name="name"
                                     maxlength="255"
                                     required
                                     placeholder="場所名"
-                                    class="w-28 rounded-lg border border-os-line bg-os-yoyu-bg px-2 py-1 text-[12px] outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
+                                    class="w-28 bg-os-yoyu-bg px-2 py-1 text-[12px]"
                                 />
-                                <input
+                                <OsInput
                                     type="number"
                                     name="travel_minutes"
                                     min="0"
                                     max="480"
                                     value="20"
-                                    class="w-16 rounded-lg border border-os-line bg-os-yoyu-bg px-2 py-1 text-[12px] outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
                                     required
+                                    class="w-16 bg-os-yoyu-bg px-2 py-1 text-[12px]"
                                 />
                                 <span>分</span>
                                 <Button
@@ -1201,24 +1204,24 @@ defineOptions({
                                             : '（既定）'
                                     }}</span
                                 >
-                                <input
+                                <OsInput
                                     type="number"
                                     name="prep_minutes"
                                     min="0"
                                     max="120"
                                     :value="eventPrepMin(event, prepMin)"
-                                    class="w-14 rounded-lg border border-os-line bg-os-yoyu-bg px-2 py-1 text-[12px] outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
                                     required
+                                    class="w-14 bg-os-yoyu-bg px-2 py-1 text-[12px]"
                                 />
                                 <span>／</span>
-                                <input
+                                <OsInput
                                     type="number"
                                     name="buffer_minutes"
                                     min="0"
                                     max="60"
                                     :value="eventBufferMin(event, bufferMin)"
-                                    class="w-14 rounded-lg border border-os-line bg-os-yoyu-bg px-2 py-1 text-[12px] outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
                                     required
+                                    class="w-14 bg-os-yoyu-bg px-2 py-1 text-[12px]"
                                 />
                                 <span>分</span>
                                 <Button
@@ -1274,17 +1277,17 @@ defineOptions({
                     タスクを追加
                 </div>
                 <div class="flex gap-2">
-                    <input
+                    <OsInput
                         v-model="taskTitle"
                         name="title"
                         placeholder="今日〜近い未来の実行タスク（Enterで追加）"
-                        class="min-w-0 flex-1 rounded-xl border border-os-line bg-os-yoyu-bg px-3.5 py-2.5 text-[13.5px] outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
+                        class="min-w-0 flex-1 rounded-xl bg-os-yoyu-bg px-3.5 py-2.5 text-[13.5px]"
                     />
-                    <select
+                    <OsSelect
                         v-model.number="taskEstimate"
                         name="estimate_minutes"
-                        class="w-[88px] shrink-0 rounded-xl border border-os-line bg-os-yoyu-bg px-2 text-[12.5px] outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
                         aria-label="見積時間（分）"
+                        class="w-[88px] shrink-0 rounded-xl bg-os-yoyu-bg px-2 text-[12.5px]"
                     >
                         <option
                             v-for="minutes in ESTIMATE_OPTIONS"
@@ -1293,7 +1296,7 @@ defineOptions({
                         >
                             {{ minutes }}分
                         </option>
-                    </select>
+                    </OsSelect>
                     <Button
                         type="submit"
                         size="icon"
@@ -1338,7 +1341,7 @@ defineOptions({
                                 <CheckCircle2
                                     v-if="task.status === 'done'"
                                     :size="17"
-                                    class="text-[#43A860]"
+                                    class="text-os-success"
                                 />
                                 <Circle
                                     v-else
@@ -1374,9 +1377,8 @@ defineOptions({
                                     v-bind="updateTask.form(task.id)"
                                     class="inline-flex items-center"
                                 >
-                                    <select
+                                    <OsSelect
                                         name="estimate_minutes"
-                                        class="rounded-md border border-os-line bg-transparent px-1 py-0.5 text-[10.5px] outline-none"
                                         :value="task.estimate_minutes"
                                         aria-label="見積時間を変更"
                                         @change="
@@ -1384,6 +1386,7 @@ defineOptions({
                                                 $event.target as HTMLSelectElement
                                             ).form?.requestSubmit()
                                         "
+                                        class="rounded-md bg-transparent px-1 py-0.5 text-[10.5px]"
                                     >
                                         <option
                                             v-for="minutes in estimateOptionsFor(
@@ -1394,7 +1397,7 @@ defineOptions({
                                         >
                                             {{ minutes }}分
                                         </option>
-                                    </select>
+                                    </OsSelect>
                                 </Form>
                                 <span v-else
                                     >{{ task.estimate_minutes }}分</span
@@ -1458,12 +1461,12 @@ defineOptions({
                         <Brain :size="14" />
                         いま頭を占めていることを、下ろす
                     </div>
-                    <textarea
+                    <OsTextarea
                         v-model="mindText"
                         name="text"
                         rows="4"
-                        class="w-full resize-y rounded-xl border border-os-line bg-os-yoyu-bg px-3.5 py-3 text-[13.5px] leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
                         placeholder="悩み・考え・URL、なんでも。&#10;原本はキオクのmemoriesに保存され、ここには「最近・未整理」だけが表示されます。"
+                        class="w-full resize-y rounded-xl bg-os-yoyu-bg px-3.5 py-3 text-[13.5px] leading-relaxed"
                     />
                     <Button
                         type="submit"
@@ -1512,7 +1515,7 @@ defineOptions({
                             {{ item.text }}
                             <span
                                 v-if="item.status === 'snoozed'"
-                                class="ml-2 rounded-full bg-[#FBF1DE] px-2 py-0.5 text-[10.5px] text-[#DF9A2E]"
+                                class="ml-2 rounded-full bg-os-warning-soft px-2 py-0.5 text-[10.5px] text-os-warning"
                                 >後回し</span
                             >
                         </p>
@@ -1544,7 +1547,7 @@ defineOptions({
                                 />
                                 <button
                                     type="submit"
-                                    class="inline-flex items-center gap-1 rounded-full border border-[#DF9A2E55] bg-[#FBF1DE] px-2.5 py-1.5 text-[11.5px] font-bold text-[#DF9A2E]"
+                                    class="inline-flex items-center gap-1 rounded-full border border-os-warning/35 bg-os-warning-soft px-2.5 py-1.5 text-[11.5px] font-bold text-os-warning"
                                 >
                                     <Moon :size="12" />
                                     後回し

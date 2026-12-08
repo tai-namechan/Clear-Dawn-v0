@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { computed, reactive } from 'vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
+import OsSelect from '@/components/os/form/OsSelect.vue';
 import { Button } from '@/components/ui/button';
 import MoneyPageShell from '@/components/yoyu-money/MoneyPageShell.vue';
 import { moneyLedgerTabs } from '@/lib/yoyuMoney/navigation';
@@ -226,12 +229,12 @@ defineOptions({
                 銀行やカード会社からダウンロードしたCSVを選択してください。
             </p>
             <form class="space-y-3" @submit.prevent="submitUpload">
-                <label class="block text-[12px] text-os-sub">
-                    取込先口座
-                    <select
+                <OsField label="取込先口座">
+                    <OsSelect
                         v-model="uploadForm.account_id"
                         required
-                        class="mt-1 block w-full rounded-lg border border-os-line bg-white px-2 py-1.5 text-[13px] text-os-ink outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
+                        class="block w-full bg-white"
+                        size="sm"
                     >
                         <option
                             v-for="account in accounts"
@@ -240,8 +243,8 @@ defineOptions({
                         >
                             {{ account.name }}
                         </option>
-                    </select>
-                </label>
+                    </OsSelect>
+                </OsField>
                 <label class="block text-[12px] text-os-sub">
                     CSVファイル
                     <input
@@ -263,7 +266,7 @@ defineOptions({
             </form>
             <p
                 v-if="accounts.length === 0"
-                class="mt-2 text-[12px] text-[#8A5A3B]"
+                class="mt-2 text-[12px] text-os-caution"
             >
                 先に口座を追加してください。
             </p>
@@ -283,79 +286,79 @@ defineOptions({
                 class="grid grid-cols-2 gap-3 sm:grid-cols-3"
                 @submit.prevent="submitConfigure"
             >
-                <label class="text-[12px] text-os-sub">
-                    日付列
-                    <input
+                <OsField label="日付列" inline>
+                    <OsInput
                         v-model="mapping.date_column"
                         type="text"
                         required
-                        class="mt-1 block w-full rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-full"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    摘要列
-                    <input
+                </OsField>
+                <OsField label="摘要列" inline>
+                    <OsInput
                         v-model="mapping.description_column"
                         type="text"
-                        class="mt-1 block w-full rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-full"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    金額列
-                    <input
+                </OsField>
+                <OsField label="金額列" inline>
+                    <OsInput
                         v-model="mapping.amount_column"
                         type="text"
-                        class="mt-1 block w-full rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-full"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    出金列
-                    <input
+                </OsField>
+                <OsField label="出金列" inline>
+                    <OsInput
                         v-model="mapping.debit_column"
                         type="text"
-                        class="mt-1 block w-full rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-full"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    入金列
-                    <input
+                </OsField>
+                <OsField label="入金列" inline>
+                    <OsInput
                         v-model="mapping.credit_column"
                         type="text"
-                        class="mt-1 block w-full rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-full"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    外部ID列
-                    <input
+                </OsField>
+                <OsField label="外部ID列" inline>
+                    <OsInput
                         v-model="mapping.external_id_column"
                         type="text"
-                        class="mt-1 block w-full rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-full"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    日付形式
-                    <input
+                </OsField>
+                <OsField label="日付形式" inline>
+                    <OsInput
                         v-model="mapping.date_format"
                         type="text"
-                        class="mt-1 block w-full rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-full"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    区切り文字
-                    <input
+                </OsField>
+                <OsField label="区切り文字" inline>
+                    <OsInput
                         v-model="mapping.delimiter"
                         type="text"
-                        class="mt-1 block w-full rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-full"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    文字コード
-                    <input
+                </OsField>
+                <OsField label="文字コード" inline>
+                    <OsInput
                         v-model="mapping.encoding"
                         type="text"
-                        class="mt-1 block w-full rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-full"
+                        size="sm"
                     />
-                </label>
+                </OsField>
                 <label
                     class="col-span-2 flex items-center gap-2 text-[13px] text-os-ink sm:col-span-3"
                 >

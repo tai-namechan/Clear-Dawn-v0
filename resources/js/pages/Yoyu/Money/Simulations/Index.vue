@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { usePage, router } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -272,7 +274,7 @@ defineOptions({
                             type="button"
                             size="sm"
                             variant="outline"
-                            class="text-[#8A5A3B]"
+                            class="text-os-caution"
                             @click="discard(simulation)"
                         >
                             破棄
@@ -393,25 +395,23 @@ defineOptions({
                     class="mt-4 space-y-3 px-1"
                     @submit.prevent="submitCreate"
                 >
-                    <label class="block text-[12px] text-os-sub">
-                        名前（任意）
-                        <input
+                    <OsField label="名前（任意）">
+                        <OsInput
                             v-model="createForm.name"
                             type="text"
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
                             placeholder="例: 分割払いに変更した場合"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        投影期間（月）
-                        <input
+                    </OsField>
+                    <OsField label="投影期間（月）">
+                        <OsInput
                             v-model.number="createForm.horizon_months"
                             type="number"
                             min="1"
                             max="24"
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
+                    </OsField>
                     <div class="flex justify-end gap-2 pt-2">
                         <Button
                             type="button"
