@@ -34,19 +34,19 @@ function requestDiscard(): void {
 
 <template>
     <div
-        class="rounded-2xl border border-[#C05A48]/40 bg-os-kioku-paper p-4 shadow-[0_1px_3px_rgba(43,41,36,0.05)]"
+        class="rounded-2xl border border-os-danger/40 bg-os-kioku-paper p-4 shadow-[0_1px_3px_rgba(43,41,36,0.05)]"
         role="status"
         aria-live="polite"
     >
         <div class="flex items-center gap-2.5">
             <span
-                class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F8E9E4] text-[#C05A48] motion-safe:animate-pulse"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-os-danger-soft text-os-danger motion-safe:animate-pulse"
                 aria-hidden="true"
             >
                 <Mic :size="15" />
             </span>
             <div class="min-w-0 flex-1">
-                <p class="text-[12.5px] font-bold text-[#C05A48]">録音中</p>
+                <p class="text-[12.5px] font-bold text-os-danger">録音中</p>
                 <p class="font-mono text-xs text-os-sub">
                     {{ elapsedLabel }} / {{ maxLabel }}（3分で自動保存）
                 </p>
@@ -56,7 +56,7 @@ function requestDiscard(): void {
         <div class="mt-3 flex items-center gap-2">
             <Button
                 type="button"
-                class="h-11 flex-1 gap-2 rounded-xl bg-[#C05A48] text-[13.5px] font-bold text-white hover:bg-[#C05A48]/90"
+                class="h-11 flex-1 gap-2 rounded-xl bg-os-danger text-[13.5px] font-bold text-white hover:bg-os-danger/90"
                 :disabled="stopping"
                 @click="emit('stop')"
             >

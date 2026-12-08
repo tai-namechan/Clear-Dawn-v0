@@ -24,7 +24,7 @@ withDefaults(defineProps<Props>(), {
             amountMinor === null || amountMinor === undefined
                 ? 'text-os-faint'
                 : isNegativeMinor(amountMinor)
-                  ? 'text-[#8A5A3B]'
+                  ? 'text-os-caution'
                   : 'text-os-ink'
         "
     >

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { usePage, router } from '@inertiajs/vue3';
 import { onMounted, reactive, ref } from 'vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
+import OsSelect from '@/components/os/form/OsSelect.vue';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -216,7 +219,7 @@ defineOptions({
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    class="text-[#8A5A3B]"
+                                    class="text-os-caution"
                                     @click="voidTransaction(tx)"
                                 >
                                     取消
@@ -265,7 +268,7 @@ defineOptions({
                             type="button"
                             size="sm"
                             variant="outline"
-                            class="text-[#8A5A3B]"
+                            class="text-os-caution"
                             @click="voidTransaction(tx)"
                         >
                             取消
@@ -319,12 +322,11 @@ defineOptions({
                     class="mt-4 space-y-3 px-1"
                     @submit.prevent="submitCreate"
                 >
-                    <label class="block text-[12px] text-os-sub">
-                        口座
-                        <select
+                    <OsField label="口座">
+                        <OsSelect
                             v-model="createForm.account_id"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line bg-white px-3 py-2 text-[13px]"
+                            class="block w-full bg-white"
                         >
                             <option
                                 v-for="account in accounts"
@@ -333,24 +335,22 @@ defineOptions({
                             >
                                 {{ account.name }}
                             </option>
-                        </select>
-                    </label>
+                        </OsSelect>
+                    </OsField>
                     <div class="grid grid-cols-2 gap-3">
-                        <label class="text-[12px] text-os-sub">
-                            方向
-                            <select
+                        <OsField label="方向" inline>
+                            <OsSelect
                                 v-model="createForm.direction"
-                                class="mt-1 block w-full rounded-lg border border-os-line bg-white px-3 py-2 text-[13px]"
+                                class="block w-full bg-white"
                             >
                                 <option value="inflow">収入</option>
                                 <option value="outflow">支出</option>
-                            </select>
-                        </label>
-                        <label class="text-[12px] text-os-sub">
-                            種別
-                            <select
+                            </OsSelect>
+                        </OsField>
+                        <OsField label="種別" inline>
+                            <OsSelect
                                 v-model="createForm.kind"
-                                class="mt-1 block w-full rounded-lg border border-os-line bg-white px-3 py-2 text-[13px]"
+                                class="block w-full bg-white"
                             >
                                 <option value="purchase">利用</option>
                                 <option value="income">収入</option>
@@ -361,37 +361,34 @@ defineOptions({
                                 <option value="loan_payment">ローン返済</option>
                                 <option value="transfer">振替</option>
                                 <option value="adjustment">調整</option>
-                            </select>
-                        </label>
+                            </OsSelect>
+                        </OsField>
                     </div>
-                    <label class="block text-[12px] text-os-sub">
-                        金額（円）
-                        <input
+                    <OsField label="金額（円）">
+                        <OsInput
                             v-model="createForm.amount_minor"
                             type="text"
                             inputmode="numeric"
                             pattern="[0-9]*"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        発生日
-                        <input
+                    </OsField>
+                    <OsField label="発生日">
+                        <OsInput
                             v-model="createForm.occurred_on"
                             type="date"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        摘要（任意）
-                        <input
+                    </OsField>
+                    <OsField label="摘要（任意）">
+                        <OsInput
                             v-model="createForm.description"
                             type="text"
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
+                    </OsField>
                     <p class="text-[11px] text-os-faint">
                         {{ transactionSpendHint(createForm.kind) }}
                     </p>

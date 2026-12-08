@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { usePage, router } from '@inertiajs/vue3';
 import { onMounted, reactive, ref } from 'vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -193,32 +195,29 @@ defineOptions({
                     class="mt-4 space-y-3 px-1"
                     @submit.prevent="submitCreate"
                 >
-                    <label class="block text-[12px] text-os-sub">
-                        タイトル
-                        <input
+                    <OsField label="タイトル">
+                        <OsInput
                             v-model="createForm.title"
                             type="text"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
                             placeholder="例: サブスクを解約した"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        決定日（任意）
-                        <input
+                    </OsField>
+                    <OsField label="決定日（任意）">
+                        <OsInput
                             v-model="createForm.decided_on"
                             type="date"
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        メモ（任意）
-                        <input
+                    </OsField>
+                    <OsField label="メモ（任意）">
+                        <OsInput
                             v-model="createForm.memo"
                             type="text"
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
+                    </OsField>
                     <div class="flex justify-end gap-2 pt-2">
                         <Button
                             type="button"

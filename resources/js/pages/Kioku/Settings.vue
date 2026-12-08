@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import OsInput from '@/components/os/form/OsInput.vue';
 import { Button } from '@/components/ui/button';
 import { destroy, store } from '@/routes/kioku/settings/capture-tokens';
 
@@ -73,12 +74,12 @@ defineOptions({
                     v-bind="store.form()"
                     class="mt-3 flex flex-col gap-2 sm:flex-row"
                 >
-                    <input
+                    <OsInput
                         name="name"
                         required
                         maxlength="120"
                         placeholder="例: iPhone Shortcut"
-                        class="h-10 flex-1 rounded-xl border border-os-line bg-os-kioku-bg px-3 text-[13px]"
+                        class="h-10 flex-1 rounded-xl bg-os-kioku-bg px-3"
                     />
                     <Button
                         type="submit"

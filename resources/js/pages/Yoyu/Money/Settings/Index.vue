@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
+import OsSelect from '@/components/os/form/OsSelect.vue';
 import { Button } from '@/components/ui/button';
 import MoneyPageShell from '@/components/yoyu-money/MoneyPageShell.vue';
 import { formatYen } from '@/lib/yoyuMoney/format';
@@ -85,14 +88,14 @@ defineOptions({
             </p>
             <form class="space-y-4" @submit.prevent="submit">
                 <div class="flex flex-wrap gap-4">
-                    <label class="text-[12px] text-os-sub">
-                        最低生活費（円）
-                        <input
+                    <OsField label="最低生活費（円）" inline>
+                        <OsInput
                             v-model="form.minimum_living_budget_minor"
                             type="text"
                             inputmode="numeric"
                             pattern="[0-9]*"
-                            class="mt-1 block w-36 rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
+                            class="block w-36"
+                            size="sm"
                         />
                         <p class="mt-0.5 text-[11px] text-os-faint">
                             現在:
@@ -102,31 +105,31 @@ defineOptions({
                                 )
                             }}
                         </p>
-                    </label>
-                    <label class="text-[12px] text-os-sub">
-                        安全資金（円）
-                        <input
+                    </OsField>
+                    <OsField label="安全資金（円）" inline>
+                        <OsInput
                             v-model="form.safety_buffer_minor"
                             type="text"
                             inputmode="numeric"
                             pattern="[0-9]*"
-                            class="mt-1 block w-36 rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
+                            class="block w-36"
+                            size="sm"
                         />
                         <p class="mt-0.5 text-[11px] text-os-faint">
                             現在:
                             {{ formatYen(settings.safety_buffer?.amountMinor) }}
                         </p>
-                    </label>
-                    <label class="text-[12px] text-os-sub">
-                        投影期間（月）
-                        <input
+                    </OsField>
+                    <OsField label="投影期間（月）" inline>
+                        <OsInput
                             v-model.number="form.calculation_horizon_months"
                             type="number"
                             min="1"
                             max="24"
-                            class="mt-1 block w-24 rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
+                            class="block w-24"
+                            size="sm"
                         />
-                    </label>
+                    </OsField>
                 </div>
                 <label class="flex items-center gap-2 text-[13px] text-os-ink">
                     <input
@@ -212,17 +215,17 @@ defineOptions({
                 日付の基準に使用するタイムゾーンを設定します。
             </p>
             <form class="space-y-3" @submit.prevent="submit">
-                <label class="block text-[12px] text-os-sub">
-                    タイムゾーン
-                    <select
+                <OsField label="タイムゾーン">
+                    <OsSelect
                         v-model="form.timezone"
-                        class="mt-1 block w-56 rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block w-56"
+                        size="sm"
                     >
                         <option v-for="tz in timezones" :key="tz" :value="tz">
                             {{ tz }}
                         </option>
-                    </select>
-                </label>
+                    </OsSelect>
+                </OsField>
                 <Button type="submit" size="sm" class="rounded-full"
                     >保存</Button
                 >

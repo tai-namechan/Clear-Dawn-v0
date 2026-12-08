@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Form, Head, Link, router } from '@inertiajs/vue3';
 import { ArrowLeft, Calendar, Clock, RefreshCw, Unplug } from '@lucide/vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
 import { Button } from '@/components/ui/button';
 import { home } from '@/routes/yoyu';
 import { connect, disconnect, sync } from '@/routes/yoyu/calendar';
@@ -94,30 +96,30 @@ defineOptions({
                 class="flex flex-wrap items-end gap-3"
                 #default="{ processing }"
             >
-                <label class="text-[12px] text-os-sub">
-                    支度（分）
-                    <input
+                <OsField label="支度（分）" inline>
+                    <OsInput
                         type="number"
                         name="prep_minutes"
                         min="0"
                         max="120"
                         :value="travelLead.prep_minutes"
                         required
-                        class="mt-1 block w-20 rounded-lg border border-os-line bg-os-yoyu-bg px-2 py-1.5 text-[13px] text-os-ink outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
+                        class="block w-20 bg-os-yoyu-bg"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    余白（分）
-                    <input
+                </OsField>
+                <OsField label="余白（分）" inline>
+                    <OsInput
                         type="number"
                         name="buffer_minutes"
                         min="0"
                         max="60"
                         :value="travelLead.buffer_minutes"
                         required
-                        class="mt-1 block w-20 rounded-lg border border-os-line bg-os-yoyu-bg px-2 py-1.5 text-[13px] text-os-ink outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
+                        class="block w-20 bg-os-yoyu-bg"
+                        size="sm"
                     />
-                </label>
+                </OsField>
                 <Button
                     type="submit"
                     size="sm"
@@ -135,7 +137,7 @@ defineOptions({
             <div
                 class="mb-3 flex items-center gap-2 text-sm font-bold text-os-ink"
             >
-                <Calendar :size="16" class="text-[#4A7DC4]" />
+                <Calendar :size="16" class="text-os-info" />
                 Googleカレンダー
             </div>
 
@@ -162,11 +164,11 @@ defineOptions({
                             :class="{
                                 'bg-[#E8F0E5] text-[#5D8A5F]':
                                     calendarConnection.status === 'connected',
-                                'bg-[#FDF3E0] text-[#B8862B]':
+                                'bg-os-gold-soft text-os-gold':
                                     calendarConnection.status === 'syncing' ||
                                     calendarConnection.status === 'idle' ||
                                     calendarConnection.status === 'revoking',
-                                'bg-[#F8E9E4] text-[#C05A48]':
+                                'bg-os-danger-soft text-os-danger':
                                     calendarConnection.status === 'error',
                             }"
                         >
@@ -203,7 +205,7 @@ defineOptions({
                             calendarConnection.last_error_code ===
                             'reauthorization_required'
                         "
-                        class="text-[12.5px] text-[#C05A48]"
+                        class="text-[12.5px] text-os-danger"
                     >
                         Googleとの認可が無効です。再接続して権限を許可し直してください。
                     </p>
@@ -211,7 +213,7 @@ defineOptions({
                         v-else-if="
                             calendarConnection.last_error_code === 'sync_failed'
                         "
-                        class="text-[12.5px] text-[#C05A48]"
+                        class="text-[12.5px] text-os-danger"
                     >
                         一時的に同期できませんでした。しばらくして「今すぐ同期」を試すか、続く場合は再接続してください。
                     </p>
@@ -242,7 +244,7 @@ defineOptions({
                         v-if="calendarConnection.status !== 'revoking'"
                         type="button"
                         variant="outline"
-                        class="gap-1.5 text-[#C05A48]"
+                        class="gap-1.5 text-os-danger"
                         @click="requestDisconnect"
                     >
                         <Unplug :size="13" />
