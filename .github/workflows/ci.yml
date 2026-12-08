@@ -62,6 +62,12 @@ jobs:
         if: '!cancelled()'
         run: php artisan test
 
+      # 実行する日によって結果が変わるテストを、壊れる前に見つける（tests/TestCase.php の TESTS_NOW）。
+      # 固定の日付と本物の今日を比べるテストは、日が経つと落ちる。
+      - name: PHPUnit (1年後の日付)
+        if: '!cancelled()'
+        run: TESTS_NOW="$(date -u -d '+1 year' '+%Y-%m-%d 12:00:00')" php artisan test
+
   js:
     name: JS (ESLint / Prettier / vue-tsc / Vitest / build)
     runs-on: ubuntu-latest
