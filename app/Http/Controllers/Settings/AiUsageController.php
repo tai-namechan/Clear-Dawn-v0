@@ -8,8 +8,14 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 設定 > AI 利用状況の表示。
+ */
 class AiUsageController extends Controller
 {
+    /**
+     * 今月の AI 利用額と上限を表示する。
+     */
     public function edit(Request $request, AiUsageSummary $summary): Response
     {
         $user = $request->user();

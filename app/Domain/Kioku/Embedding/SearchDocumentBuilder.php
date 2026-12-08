@@ -20,11 +20,11 @@ final class SearchDocumentBuilder
             return null;
         }
 
-        if ($memory->source_type === 'kioku_letter') {
+        if ($memory->source_type === Memory::SOURCE_KIOKU_LETTER) {
             return null;
         }
 
-        if ($memory->status !== 'ready') {
+        if (! $memory->isReady()) {
             return null;
         }
 

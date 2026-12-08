@@ -2,9 +2,14 @@
 
 namespace App\Http\Requests\Yoyu;
 
+use App\Domain\Yoyu\Enums\YoyuTaskStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/**
+ * ヨユウのタスクの状態・見積もりの更新。どちらか一方は必須。
+ */
 class UpdateYoyuTaskRequest extends FormRequest
 {
     public function authorize(): bool
@@ -18,7 +23,7 @@ class UpdateYoyuTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', 'required', 'string', 'in:inbox,planned,doing,done,snoozed,cancelled'],
+            'status' => ['sometimes', 'required', 'string', Rule::in(YoyuTaskStatus::values())],
             'estimate_minutes' => ['sometimes', 'required', 'integer', 'min:5', 'max:480'],
         ];
     }

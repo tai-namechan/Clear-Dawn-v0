@@ -12,8 +12,14 @@ use Illuminate\Support\Facades\Response as ResponseFactory;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use ZipArchive;
 
+/**
+ * 記憶の書き出し（Obsidian 用の ZIP、ヨユウへのタスク化、Clear Dawn への文脈の書き出し）。
+ */
 class MemoryExportController extends Controller
 {
+    /**
+     * 本人の記憶を Obsidian 用の Markdown の ZIP として書き出す（機能が有効な環境だけ）。
+     */
     public function obsidianZip(Request $request, MemoryMarkdownExporter $exporter): StreamedResponse
     {
         abort_unless(config('kioku.obsidian_export.enabled', false), 404);
@@ -29,7 +35,7 @@ class MemoryExportController extends Controller
         $query = Memory::query()
             ->withoutUserScope()
             ->where('user_id', $userId)
-            ->where('status', 'ready')
+            ->ready()
             ->when(! $includeSensitive, fn ($q) => $q->where('sensitive', false))
             ->when($ids !== [], fn ($q) => $q->whereIn('id', $ids))
             ->orderByDesc('captured_at')
@@ -59,6 +65,9 @@ class MemoryExportController extends Controller
         ]);
     }
 
+    /**
+     * 記憶からヨユウのタスクを作る（記憶ごとに1回だけ）。
+     */
     public function sendToYoyu(Request $request, Memory $memory, MemoryActionExportService $actions): RedirectResponse
     {
         abort_unless(config('kioku.action_export.enabled', false), 404);
@@ -73,6 +82,9 @@ class MemoryExportController extends Controller
                 : '既にヨユウへ送済みです（重複作成しませんでした）');
     }
 
+    /**
+     * 記憶を Clear Dawn の AI 相談用の文脈として書き出す（目標への紐付けはしない）。
+     */
     public function sendToClearDawn(Request $request, Memory $memory, MemoryActionExportService $actions): RedirectResponse
     {
         abort_unless(config('kioku.action_export.enabled', false), 404);

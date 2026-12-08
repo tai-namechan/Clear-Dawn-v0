@@ -131,13 +131,13 @@ class TodayOpsPhaseTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get(route('today.index'))->assertRedirect(route('routines.index'));
+        $this->actingAs($user)->followingRedirects()->get(route('today.index'))->assertOk();
 
         $countAfterFirstVisit = RuleEvaluation::query()->where('user_id', $user->id)->count();
         $this->assertGreaterThan(0, $countAfterFirstVisit);
 
-        $this->actingAs($user)->get(route('today.index'))->assertRedirect(route('routines.index'));
-        $this->actingAs($user)->get(route('today.index'))->assertRedirect(route('routines.index'));
+        $this->actingAs($user)->followingRedirects()->get(route('today.index'))->assertOk();
+        $this->actingAs($user)->followingRedirects()->get(route('today.index'))->assertOk();
 
         $this->assertSame(
             $countAfterFirstVisit,
@@ -150,7 +150,7 @@ class TodayOpsPhaseTest extends TestCase
         $user = User::factory()->create();
         $date = Carbon::parse('2026-07-21');
 
-        $this->actingAs($user)->get(route('today.index', ['date' => $date->toDateString()]))->assertRedirect(route('routines.index'));
+        $this->actingAs($user)->followingRedirects()->get(route('today.index', ['date' => $date->toDateString()]))->assertOk();
 
         $firstIds = Recommendation::query()
             ->where('user_id', $user->id)
@@ -162,8 +162,8 @@ class TodayOpsPhaseTest extends TestCase
 
         $this->assertNotEmpty($firstIds);
 
-        $this->actingAs($user)->get(route('today.index', ['date' => $date->toDateString()]))->assertRedirect(route('routines.index'));
-        $this->actingAs($user)->get(route('today.index', ['date' => $date->toDateString()]))->assertRedirect(route('routines.index'));
+        $this->actingAs($user)->followingRedirects()->get(route('today.index', ['date' => $date->toDateString()]))->assertOk();
+        $this->actingAs($user)->followingRedirects()->get(route('today.index', ['date' => $date->toDateString()]))->assertOk();
 
         $laterIds = Recommendation::query()
             ->where('user_id', $user->id)
@@ -181,7 +181,7 @@ class TodayOpsPhaseTest extends TestCase
         $user = User::factory()->create();
         $date = Carbon::parse('2026-07-21');
 
-        $this->actingAs($user)->get(route('today.index', ['date' => $date->toDateString()]))->assertRedirect(route('routines.index'));
+        $this->actingAs($user)->followingRedirects()->get(route('today.index', ['date' => $date->toDateString()]))->assertOk();
 
         $retiredRule = RuleDefinition::query()
             ->whereNull('user_id')
@@ -216,7 +216,7 @@ class TodayOpsPhaseTest extends TestCase
             'version_number' => 1,
         ]);
 
-        $this->actingAs($user)->get(route('today.index', ['date' => $date->toDateString()]))->assertRedirect(route('routines.index'));
+        $this->actingAs($user)->followingRedirects()->get(route('today.index', ['date' => $date->toDateString()]))->assertOk();
 
         $this->assertFalse($legacyRule->refresh()->is_active);
         $this->assertFalse(
@@ -261,8 +261,9 @@ class TodayOpsPhaseTest extends TestCase
         app(GenerateProgramDayPlansService::class)->handle($user, $date);
 
         $this->actingAs($user)
+            ->followingRedirects()
             ->get(route('today.index', ['date' => $date->toDateString()]))
-            ->assertRedirect(route('routines.index'));
+            ->assertOk();
 
         $programCard = Recommendation::query()
             ->where('user_id', $user->id)
@@ -292,8 +293,9 @@ class TodayOpsPhaseTest extends TestCase
         $this->artisan('cleardawn:install-program', ['userId' => $owner->id])->assertSuccessful();
 
         $this->actingAs($owner)
+            ->followingRedirects()
             ->get(route('today.index', ['date' => '2026-07-21']))
-            ->assertRedirect(route('routines.index'));
+            ->assertOk();
 
         $recommendation = Recommendation::query()->where('user_id', $owner->id)->firstOrFail();
 
@@ -368,6 +370,39 @@ class TodayOpsPhaseTest extends TestCase
         $this->assertSame('2026-07-18', $checkin->checked_on->toDateString());
 
         Carbon::setTestNow();
+    }
+
+    /**
+     * 旧 /today は日付を引き継いで転送するだけで、自分では何も生成しない（STR-02）。
+     */
+    public function test_legacy_today_url_forwards_the_date_without_generating_anything(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('today.index', ['date' => '2026-07-21']))
+            ->assertRedirect(route('routines.index', ['date' => '2026-07-21']));
+
+        $this->assertSame(0, RuleEvaluation::query()->where('user_id', $user->id)->count());
+    }
+
+    public function test_legacy_today_url_without_a_date_forwards_to_today(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('today.index'))
+            ->assertRedirect(route('routines.index'));
+    }
+
+    public function test_legacy_today_url_rejects_non_iso_dates(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from(route('dashboard'))
+            ->get(route('today.index', ['date' => '2026/07/21']))
+            ->assertSessionHasErrors(['date']);
     }
 
     public function test_invalid_today_date_query_redirects_with_errors(): void

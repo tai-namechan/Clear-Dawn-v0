@@ -20,8 +20,14 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 目標の一覧・詳細・作成・編集・削除。
+ */
 class GoalController extends Controller
 {
+    /**
+     * 目標の一覧を表示する。
+     */
     public function index(Request $request, GetGoalsQuery $query): Response
     {
         $goals = $query->handle($request->user());
@@ -31,6 +37,9 @@ class GoalController extends Controller
         ]);
     }
 
+    /**
+     * 目標の詳細（指標・進み具合）を表示する。
+     */
     public function show(Request $request, Goal $goal, GetGoalQuery $query): Response
     {
         Gate::authorize('view', $goal);
@@ -48,6 +57,9 @@ class GoalController extends Controller
         ]);
     }
 
+    /**
+     * 目標を作成し、詳細画面へ移る。
+     */
     public function store(StoreGoalRequest $request, CreateGoalService $service): RedirectResponse
     {
         $validated = $request->validated();
@@ -66,6 +78,9 @@ class GoalController extends Controller
         return redirect()->route('goals.show', $goal);
     }
 
+    /**
+     * 目標を編集する。変更理由は履歴に残る。
+     */
     public function update(UpdateGoalRequest $request, Goal $goal, UpdateGoalService $service): RedirectResponse
     {
         Gate::authorize('update', $goal);
@@ -83,6 +98,9 @@ class GoalController extends Controller
         return redirect()->route('goals.show', $goal);
     }
 
+    /**
+     * 目標を削除し、一覧へ戻る。
+     */
     public function destroy(Goal $goal, DeleteGoalService $service): RedirectResponse
     {
         Gate::authorize('delete', $goal);

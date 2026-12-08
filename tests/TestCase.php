@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -24,6 +25,23 @@ abstract class TestCase extends BaseTestCase
         $this->withoutVite();
         Http::preventStrayRequests();
         $this->fakePwnedPasswordsApi();
+        $this->travelToConfiguredNow();
+    }
+
+    /**
+     * 環境変数 TESTS_NOW があれば、その日時を「今」としてテストを実行する。
+     *
+     * 実行する日によって結果が変わるテスト（固定の日付と本物の今日を比べている等）を
+     * 見つけるための仕組み。CI では未来の日付でも全テストを流す（.github/workflows/ci.yml）。
+     * テストの中で travelTo / setTestNow した場合は、そちらが優先される。
+     */
+    protected function travelToConfiguredNow(): void
+    {
+        $now = getenv('TESTS_NOW');
+
+        if (is_string($now) && $now !== '') {
+            $this->travelTo(Carbon::parse($now));
+        }
     }
 
     /**

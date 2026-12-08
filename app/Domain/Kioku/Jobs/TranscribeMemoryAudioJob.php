@@ -2,6 +2,8 @@
 
 namespace App\Domain\Kioku\Jobs;
 
+use App\Domain\Kioku\MemoryStatus;
+use App\Domain\Kioku\MemoryTranscriptionStatus;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Transcription\TranscriptionFailedException;
 use App\Domain\Kioku\Transcription\TranscriptionGateway;
@@ -47,7 +49,7 @@ class TranscribeMemoryAudioJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if (in_array($memory->transcription_status, ['ready', 'failed', null], true)) {
+        if (in_array($memory->transcription_status, [MemoryTranscriptionStatus::Ready->value, MemoryTranscriptionStatus::Failed->value, null], true)) {
             return;
         }
 
@@ -76,10 +78,10 @@ class TranscribeMemoryAudioJob implements ShouldBeUnique, ShouldQueue
             $written = Memory::query()
                 ->withoutUserScope()
                 ->whereKey($memory->id)
-                ->where('transcription_status', 'processing')
+                ->where('transcription_status', MemoryTranscriptionStatus::Processing->value)
                 ->update([
                     'transcript_text' => $result->text,
-                    'transcription_status' => 'ready',
+                    'transcription_status' => MemoryTranscriptionStatus::Ready->value,
                 ]);
 
             if ($written === 1) {
@@ -115,8 +117,8 @@ class TranscribeMemoryAudioJob implements ShouldBeUnique, ShouldQueue
             Memory::query()
                 ->withoutUserScope()
                 ->whereKey($memory->id)
-                ->where('transcription_status', 'processing')
-                ->update(['transcription_status' => 'pending']);
+                ->where('transcription_status', MemoryTranscriptionStatus::Processing->value)
+                ->update(['transcription_status' => MemoryTranscriptionStatus::Pending->value]);
 
             throw $e;
         }
@@ -131,10 +133,10 @@ class TranscribeMemoryAudioJob implements ShouldBeUnique, ShouldQueue
         Memory::query()
             ->withoutUserScope()
             ->whereKey($this->memoryId)
-            ->whereIn('transcription_status', ['pending', 'processing'])
+            ->whereIn('transcription_status', MemoryTranscriptionStatus::inFlightValues())
             ->update([
-                'transcription_status' => 'failed',
-                'status' => 'failed',
+                'transcription_status' => MemoryTranscriptionStatus::Failed->value,
+                'status' => MemoryStatus::Failed->value,
             ]);
     }
 
@@ -145,13 +147,13 @@ class TranscribeMemoryAudioJob implements ShouldBeUnique, ShouldQueue
      */
     private function claim(Memory $memory): bool
     {
-        $claimable = $this->attempts() > 1 ? ['pending', 'processing'] : ['pending'];
+        $claimable = $this->attempts() > 1 ? MemoryTranscriptionStatus::inFlightValues() : [MemoryTranscriptionStatus::Pending->value];
 
         $claimed = Memory::query()
             ->withoutUserScope()
             ->whereKey($memory->id)
             ->whereIn('transcription_status', $claimable)
-            ->update(['transcription_status' => 'processing']);
+            ->update(['transcription_status' => MemoryTranscriptionStatus::Processing->value]);
 
         return $claimed === 1;
     }
@@ -164,8 +166,8 @@ class TranscribeMemoryAudioJob implements ShouldBeUnique, ShouldQueue
             ->withoutUserScope()
             ->whereKey($this->memoryId)
             ->update([
-                'transcription_status' => 'failed',
-                'status' => 'failed',
+                'transcription_status' => MemoryTranscriptionStatus::Failed->value,
+                'status' => MemoryStatus::Failed->value,
             ]);
     }
 }

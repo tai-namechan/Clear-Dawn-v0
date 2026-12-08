@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers\Kioku;
 
-use App\Domain\Kioku\Jobs\EnrichMemoryJob;
-use App\Domain\Kioku\Jobs\TranscribeMemoryAudioJob;
 use App\Domain\Kioku\KiokuLetterMode;
-use App\Domain\Kioku\Models\KiokuConciergeSchedule;
-use App\Domain\Kioku\Models\KiokuLetter;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Services\CaptureMemoryService;
+use App\Domain\Kioku\Services\KiokuLetterSummaryQuery;
 use App\Domain\Kioku\Services\KiokuSearchService;
+use App\Domain\Kioku\Services\MemoryReprocessService;
 use App\Domain\Kioku\Services\MemorySearchDocumentSyncService;
 use App\Domain\Kioku\Services\RelatedMemoryService;
 use App\Domain\Kioku\Types\MemoryTypeRegistry;
@@ -28,13 +26,19 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * キオクのホーム・ライブラリ・記憶の詳細と、記憶への操作（タグ・再整理・音声）。
+ */
 class MemoryController extends Controller
 {
+    /** キオクのホームに出す最新の手紙の件数。 */
+    public const HOME_LETTER_LIMIT = 4;
+
     /**
-     * Kioku home: capture + today's letter + recent memories.
-     * Search filters redirect to the library for backward compatibility.
+     * キオクのホーム（記録・最新の手紙・最近の記憶）を表示する。
+     * 検索条件付きで開かれたら、互換のためライブラリへ転送する。
      */
-    public function index(Request $request): Response|RedirectResponse
+    public function index(Request $request, KiokuLetterSummaryQuery $letterSummaries): Response|RedirectResponse
     {
         if ($this->hasLibraryFilters($request)) {
             return redirect()->route('kioku.memories.index', $request->query());
@@ -45,7 +49,7 @@ class MemoryController extends Controller
 
         $recent = Memory::query()
             ->where('user_id', $userId)
-            ->whereNotIn('status', ['archived'])
+            ->visible()
             ->orderByDesc('captured_at')
             ->limit(6)
             ->get();
@@ -54,13 +58,13 @@ class MemoryController extends Controller
             'memories' => MemoryResource::collection($recent)->resolve(),
             'transcriptionEnabled' => config('kioku.transcription.provider', 'none') !== 'none',
             'audioImportEnabled' => (bool) config('kioku.audio_import.enabled', false),
-            'letters' => $this->letterSummaries($userId, KiokuLetterMode::Live, 4),
-            'letterSchedule' => $this->letterScheduleSummary($userId),
+            'letters' => $letterSummaries->letters($userId, KiokuLetterMode::Live, self::HOME_LETTER_LIMIT),
+            'letterSchedule' => $letterSummaries->schedule($userId),
         ]);
     }
 
     /**
-     * Search / browse past memories (filters, tags, types, views).
+     * ライブラリ（過去の記憶を条件・タグ・種類・表示形式で探す）を表示する。
      */
     public function library(Request $request, KiokuSearchService $search, MemoryTypeRegistry $registry): Response
     {
@@ -129,72 +133,6 @@ class MemoryController extends Controller
     }
 
     /**
-     * Concierge letters for Home / Letters list. Live and test are never mixed
-     * (docs/product/kioku-concierge-daily-pilot.md).
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function letterSummaries(int $userId, KiokuLetterMode $mode, int $limit = 4): array
-    {
-        return KiokuLetter::query()
-            ->where('user_id', $userId)
-            ->where('mode', $mode->value)
-            ->where('status', '!=', KiokuLetter::STATUS_GENERATING)
-            ->withCount([
-                'items as judged_count' => fn ($query) => $query->whereNotNull('verdict'),
-                'items as hit_count' => fn ($query) => $query->where('verdict', 'hit'),
-            ])
-            ->orderByDesc('delivery_date')
-            ->orderByDesc('published_at')
-            ->limit($limit)
-            ->get()
-            ->map(fn (KiokuLetter $letter): array => $this->mapLetterSummary($letter))
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapLetterSummary(KiokuLetter $letter): array
-    {
-        return [
-            'id' => $letter->id,
-            'week_start' => $letter->week_start->toDateString(),
-            'delivery_date' => $letter->delivery_date->toDateString(),
-            'mode' => $letter->mode,
-            'cadence' => $letter->cadence,
-            'status' => $letter->status,
-            'character_variant' => $letter->character_variant,
-            'intro' => $letter->intro,
-            'item_count' => $letter->item_count,
-            'judged_count' => (int) $letter->getAttribute('judged_count'),
-            'hit_count' => (int) $letter->getAttribute('hit_count'),
-            'opened' => $letter->opened_at !== null,
-        ];
-    }
-
-    /**
-     * @return array{state: string, pause_reason: string|null, consecutive_unopened: int}|null
-     */
-    private function letterScheduleSummary(int $userId): ?array
-    {
-        $schedule = KiokuConciergeSchedule::query()
-            ->where('user_id', $userId)
-            ->first(['state', 'pause_reason', 'consecutive_unopened']);
-
-        if ($schedule === null) {
-            return null;
-        }
-
-        return [
-            'state' => $schedule->state,
-            'pause_reason' => $schedule->pause_reason,
-            'consecutive_unopened' => (int) $schedule->consecutive_unopened,
-        ];
-    }
-
-    /**
      * @param  Collection<int, Memory>  $owned
      * @return array<int, array{tag: string, count: int}>
      */
@@ -254,6 +192,9 @@ class MemoryController extends Controller
         return is_string($tagMode) && $tagMode !== '';
     }
 
+    /**
+     * 保存した記憶の処理状態をまとめて返す（画面が整理の完了を待つときに問い合わせる）。
+     */
     public function status(MemoryStatusRequest $request): JsonResponse
     {
         /** @var list<string> $ids */
@@ -269,6 +210,9 @@ class MemoryController extends Controller
         );
     }
 
+    /**
+     * テキストの記憶を保存する（画面のフォームから）。保存は CaptureMemoryService に任せる。
+     */
     public function store(StoreMemoryRequest $request, CaptureMemoryService $service): RedirectResponse
     {
         $service->captureText(
@@ -288,46 +232,25 @@ class MemoryController extends Controller
         return redirect()->route('kioku.home');
     }
 
-    public function reenrich(Request $request, Memory $memory): RedirectResponse
+    /**
+     * AI 整理をやり直す（整理完了・失敗の記憶だけ。処理中ならやり直さない）。
+     */
+    public function reenrich(Request $request, Memory $memory, MemoryReprocessService $reprocess): RedirectResponse
     {
         abort_unless((int) $memory->user_id === (int) $request->user()->id, 404);
 
-        // Conditional update so an in-flight enrichment (captured/enriching)
-        // cannot be reset mid-run. Clearing memory_type is required: the job
-        // treats memory_type !== null as "classify done" and would skip it.
-        $reset = Memory::query()
-            ->whereKey($memory->id)
-            ->whereIn('status', ['ready', 'failed'])
-            ->update([
-                'memory_type' => null,
-                'summary' => null,
-                'structured_data' => null,
-                'tags' => null,
-                'status' => 'captured',
-            ]);
-
-        if ($reset === 1) {
-            EnrichMemoryJob::dispatch($memory->id);
-            Inertia::flash('toast', [
-                'type' => 'success',
-                'message' => 'AIがもう一度整理しています。',
-            ]);
-        } else {
-            Inertia::flash('toast', [
-                'type' => 'info',
-                'message' => 'この記憶は現在整理中です。',
-            ]);
-        }
+        $started = $reprocess->reenrich($memory) === MemoryReprocessService::STARTED;
+        Inertia::flash('toast', $started
+            ? ['type' => 'success', 'message' => 'AIがもう一度整理しています。']
+            : ['type' => 'info', 'message' => 'この記憶は現在整理中です。']);
 
         return redirect()->route('kioku.memories.show', $memory);
     }
 
     /**
-     * Owner-only edit of the derived tag list (interpretation layer,
-     * docs/architecture/kioku-knowledge-retrieval.md §2). Facts stay
-     * untouched — raw_content, transcript_text and audio assets are never
-     * written here — and no AI re-enrichment is triggered. Related links and
-     * embeddings are refreshed because both use tags.
+     * 記憶のタグ（解釈の層、docs/architecture/kioku-knowledge-retrieval.md §2）を本人が編集する。
+     * 事実（raw_content・文字起こし・音声）には触れず、AI の再整理も行わない。
+     * タグを使う関連リンクと検索用ベクトルは作り直す。
      */
     public function updateTags(
         UpdateMemoryTagsRequest $request,
@@ -346,52 +269,28 @@ class MemoryController extends Controller
         return redirect()->route('kioku.memories.show', $memory);
     }
 
-    public function retryTranscription(Request $request, Memory $memory): RedirectResponse
+    /**
+     * 文字起こしをやり直す（文字起こしに失敗した音声の記憶だけ）。
+     */
+    public function retryTranscription(Request $request, Memory $memory, MemoryReprocessService $reprocess): RedirectResponse
     {
         abort_unless((int) $memory->user_id === (int) $request->user()->id, 404);
 
-        if (config('kioku.transcription.provider', 'none') === 'none') {
-            Inertia::flash('toast', [
-                'type' => 'info',
-                'message' => '文字起こしは未設定です。原音声は保存されています。',
-            ]);
-
-            return redirect()->route('kioku.memories.show', $memory);
-        }
-
-        // Conditional update so an in-flight transcription cannot be reset.
-        $reset = Memory::query()
-            ->whereKey($memory->id)
-            ->where('source_type', 'voice')
-            ->where('transcription_status', 'failed')
-            ->update([
-                'transcription_status' => 'pending',
-                'status' => 'captured',
-            ]);
-
-        if ($reset === 1) {
-            TranscribeMemoryAudioJob::dispatch($memory->id);
-            Inertia::flash('toast', [
-                'type' => 'success',
-                'message' => '文字起こしをもう一度実行しています。',
-            ]);
-        } else {
-            Inertia::flash('toast', [
-                'type' => 'info',
-                'message' => 'この記憶は現在処理中か、再実行の対象ではありません。',
-            ]);
-        }
+        Inertia::flash('toast', match ($reprocess->retryTranscription($memory)) {
+            MemoryReprocessService::NOT_CONFIGURED => ['type' => 'info', 'message' => '文字起こしは未設定です。原音声は保存されています。'],
+            MemoryReprocessService::STARTED => ['type' => 'success', 'message' => '文字起こしをもう一度実行しています。'],
+            default => ['type' => 'info', 'message' => 'この記憶は現在処理中か、再実行の対象ではありません。'],
+        });
 
         return redirect()->route('kioku.memories.show', $memory);
     }
 
     /**
-     * Streams the original audio from the private disk with owner
-     * authorization. Audio never gets a public URL.
+     * 音声の原本を非公開のディスクから本人にだけ配信する（公開 URL は作らない）。
      *
-     * Missing files must 404 (not 500): Storage::response() calls size()
-     * before streaming and throws UnableToRetrieveMetadata when the object
-     * is gone — common after ephemeral local disk loss on Laravel Cloud.
+     * ファイルが無いときは 500 ではなく 404 にする。Storage::response() は配信前に size() を呼び、
+     * ファイルが消えていると UnableToRetrieveMetadata を投げるため
+     * （Laravel Cloud の一時ディスクが失われたあとによく起きる）。
      */
     public function audio(Request $request, Memory $memory): StreamedResponse
     {
@@ -414,6 +313,9 @@ class MemoryController extends Controller
         ]);
     }
 
+    /**
+     * 記憶の詳細と、関連する記憶を表示する。本人の記憶だけ。
+     */
     public function show(
         Request $request,
         Memory $memory,

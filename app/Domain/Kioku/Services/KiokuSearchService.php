@@ -16,7 +16,7 @@ final class KiokuSearchService
         $builder = Memory::query()
             ->withoutUserScope()
             ->where('user_id', $userId)
-            ->whereNotIn('status', ['archived']);
+            ->visible();
 
         if ($query !== null && trim($query) !== '') {
             $terms = collect(preg_split('/[\s　]+/u', trim($query)) ?: [])

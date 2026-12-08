@@ -10,8 +10,14 @@ use App\Http\Requests\Yoyu\UpsertYoyuPlaceRequest;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
+/**
+ * ヨユウの場所ごとの移動時間と、予定ごとの支度・余白の上書き。
+ */
 class PlaceController extends Controller
 {
+    /**
+     * 場所の移動時間を登録する（表記ゆれは同じ場所として扱う）。
+     */
     public function upsert(UpsertYoyuPlaceRequest $request, YoyuPlaceTravelService $places): RedirectResponse
     {
         $data = $request->validated();
@@ -28,6 +34,9 @@ class PlaceController extends Controller
         return redirect()->route('yoyu.home', ['tab' => 'today']);
     }
 
+    /**
+     * 予定1件の支度・余白の時間を上書きする（消すと場所・全体の設定に戻る）。
+     */
     public function updateEventTravelLead(
         UpdateYoyuEventTravelLeadRequest $request,
         YoyuEventTravelLeadService $travelLead,

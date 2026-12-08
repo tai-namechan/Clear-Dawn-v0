@@ -15,10 +15,16 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > ローンの一覧・追加・残高の更新・返済の記録。
+ */
 class MoneyLoanController extends Controller
 {
     use EnsuresMoneyOwnership;
 
+    /**
+     * ローンの一覧を表示する。
+     */
     public function index(Request $request, MoneyLoanService $loanService): Response
     {
         $loans = $loanService->listForUser($request->user())
@@ -45,6 +51,9 @@ class MoneyLoanController extends Controller
         ]);
     }
 
+    /**
+     * ローンを追加する。
+     */
     public function store(
         StoreMoneyLoanRequest $request,
         MoneyLoanService $loanService,
@@ -62,6 +71,9 @@ class MoneyLoanController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * ローンの残高を更新する。
+     */
     public function updateBalance(
         UpdateMoneyLoanBalanceRequest $request,
         MoneyLoan $loan,
@@ -83,6 +95,9 @@ class MoneyLoanController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * ローンの返済を記録する。
+     */
     public function storePayment(
         StoreMoneyLoanPaymentRequest $request,
         MoneyLoan $loan,

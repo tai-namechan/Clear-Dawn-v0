@@ -16,8 +16,14 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * プログラム（数週間の計画）の一覧・詳細・ロードマップ・改訂。
+ */
 class ProgramController extends Controller
 {
+    /**
+     * プログラムの一覧を表示する。
+     */
     public function index(Request $request, GetProgramsQuery $query): Response
     {
         $programs = $query->handle($request->user());
@@ -27,6 +33,9 @@ class ProgramController extends Controller
         ]);
     }
 
+    /**
+     * プログラムの詳細を表示する。
+     */
     public function show(Request $request, Program $program, GetProgramDetailQuery $query): Response
     {
         Gate::authorize('view', $program);
@@ -38,6 +47,9 @@ class ProgramController extends Controller
         ]);
     }
 
+    /**
+     * プログラムの週ごとの流れ（ロードマップ）を表示する。
+     */
     public function roadmap(Request $request, Program $program, GetProgramRoadmapQuery $query): Response
     {
         Gate::authorize('view', $program);
@@ -51,6 +63,9 @@ class ProgramController extends Controller
         ]);
     }
 
+    /**
+     * プログラムを改訂して新しい版を作る（過去の版と実績は変えない）。
+     */
     public function revise(
         ReviseProgramVersionRequest $request,
         Program $program,

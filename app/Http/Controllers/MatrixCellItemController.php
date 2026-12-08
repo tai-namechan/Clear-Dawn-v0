@@ -15,6 +15,9 @@ use App\Services\UpdateMatrixCellItemService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * マトリクスのマスに置く「やること」の追加・編集・完了・削除。
+ */
 class MatrixCellItemController extends Controller
 {
     /**

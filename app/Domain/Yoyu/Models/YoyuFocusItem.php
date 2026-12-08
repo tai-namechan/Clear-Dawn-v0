@@ -4,6 +4,7 @@ namespace App\Domain\Yoyu\Models;
 
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Shared\Models\BelongsToUser;
+use App\Domain\Yoyu\Enums\YoyuFocusStatus;
 use Database\Factories\Domain\Yoyu\YoyuFocusItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -13,6 +14,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
+ * ヨユウ「頭の中」の項目。原文はキオクの Memory に保存し、ここは状態だけを持つ。
+ *
+ * 状態の値は YoyuFocusStatus を参照する。タスクに変換したら converted_task_id に
+ * 変換先を持つ（同じ項目から2つ目のタスクは作らない）。
+ *
  * @property string $id
  * @property int $user_id
  * @property string $memory_id
@@ -38,7 +44,7 @@ class YoyuFocusItem extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'status' => 'open',
+        'status' => YoyuFocusStatus::Open->value,
     ];
 
     protected static function newFactory(): YoyuFocusItemFactory

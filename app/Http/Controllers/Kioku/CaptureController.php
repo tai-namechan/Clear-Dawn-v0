@@ -14,12 +14,15 @@ use App\Http\Resources\Kioku\MemoryResource;
 use Illuminate\Http\JsonResponse;
 
 /**
- * JSON endpoints for the client-side capture queue. Unlike the legacy
- * Inertia store, responses are plain JSON so the IndexedDB queue can sync
- * in the background and reconcile via client_capture_id.
+ * 端末側の保存キュー（IndexedDB）から呼ばれる、記憶の保存の JSON API。
+ * 画面遷移を伴う従来の保存と違い JSON を返すので、キューが裏で同期し、
+ * client_capture_id で再送を同じ記憶にまとめられる。
  */
 class CaptureController extends Controller
 {
+    /**
+     * テキストの記憶を保存する（JSON。端末側のキューからの再送は client_capture_id で同じ記憶になる）。
+     */
     public function manual(
         StoreManualCaptureRequest $request,
         CaptureMemoryService $service,
@@ -38,6 +41,9 @@ class CaptureController extends Controller
         ], $result['created'] ? 201 : 200);
     }
 
+    /**
+     * 録音した音声を記憶として保存する。音声の原本が正で、文字起こしは後からジョブで行う。
+     */
     public function voice(
         StoreVoiceCaptureRequest $request,
         CaptureMemoryService $service,
@@ -57,6 +63,9 @@ class CaptureController extends Controller
         ], $result['created'] ? 201 : 200);
     }
 
+    /**
+     * 音声ファイルの取り込みを記憶として保存する。
+     */
     public function audioImport(
         StoreAudioFileImportRequest $request,
         CaptureMemoryService $service,
@@ -85,6 +94,9 @@ class CaptureController extends Controller
         ], $result['created'] ? 201 : 200);
     }
 
+    /**
+     * 記録画面の操作イベント（保存の開始・失敗など）を計測用に残す。
+     */
     public function event(StoreCaptureEventRequest $request): JsonResponse
     {
         KiokuCaptureEvent::query()->create([

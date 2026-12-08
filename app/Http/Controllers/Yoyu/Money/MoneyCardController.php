@@ -15,10 +15,16 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > クレジットカードの一覧・追加・利用残高の更新・請求の登録。
+ */
 class MoneyCardController extends Controller
 {
     use EnsuresMoneyOwnership;
 
+    /**
+     * カードの一覧を表示する。
+     */
     public function index(Request $request, MoneyCardService $cardService): Response
     {
         $cards = $cardService->listForUser($request->user())
@@ -47,6 +53,9 @@ class MoneyCardController extends Controller
         ]);
     }
 
+    /**
+     * カードを追加する。
+     */
     public function store(
         StoreMoneyCardRequest $request,
         MoneyCardService $cardService,
@@ -67,6 +76,9 @@ class MoneyCardController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * カードの利用残高を更新する。
+     */
     public function updateSnapshot(
         UpdateMoneyCardSnapshotRequest $request,
         MoneyCreditCard $card,
@@ -90,6 +102,9 @@ class MoneyCardController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * カードの請求を登録する（同じ締め月の請求は改訂として扱う）。
+     */
     public function storeStatement(
         StoreMoneyCardStatementRequest $request,
         MoneyCreditCard $card,

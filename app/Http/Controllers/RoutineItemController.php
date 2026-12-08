@@ -19,8 +19,14 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * メニュー（ルーティンに入れる種目・項目）の一覧・詳細・作成・編集・削除。
+ */
 class RoutineItemController extends Controller
 {
+    /**
+     * メニューの一覧。JSON で求められたら選択用の一覧を返し、それ以外は管理画面を表示する。
+     */
     public function index(Request $request, GetRoutineItemsQuery $query): Response|JsonResponse
     {
         $routineItems = $query->handle($request->user());
@@ -42,6 +48,9 @@ class RoutineItemController extends Controller
         return $request->wantsJson() && ! $request->headers->has('X-Inertia');
     }
 
+    /**
+     * メニュー1件の詳細を表示する。
+     */
     public function show(Request $request, RoutineItem $item, GetRoutineItemQuery $query): Response
     {
         Gate::authorize('view', $item);
@@ -53,6 +62,9 @@ class RoutineItemController extends Controller
         ]);
     }
 
+    /**
+     * メニューを作成する。
+     */
     public function store(StoreRoutineItemRequest $request, CreateRoutineItemService $service): JsonResponse
     {
         $validated = $request->validated();
@@ -73,6 +85,9 @@ class RoutineItemController extends Controller
         ]);
     }
 
+    /**
+     * メニューを編集する。
+     */
     public function update(
         UpdateRoutineItemRequest $request,
         RoutineItem $item,
@@ -98,6 +113,9 @@ class RoutineItemController extends Controller
         ]);
     }
 
+    /**
+     * メニューを削除する。
+     */
     public function destroy(RoutineItem $item, DeleteRoutineItemService $service): JsonResponse
     {
         Gate::authorize('delete', $item);

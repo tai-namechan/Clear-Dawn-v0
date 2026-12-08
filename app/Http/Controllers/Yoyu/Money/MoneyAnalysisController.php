@@ -10,8 +10,14 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > 分析（期間の支出を月別・カテゴリ別・相手別に集計）の表示。
+ */
 class MoneyAnalysisController extends Controller
 {
+    /**
+     * 指定期間（省略時は既定の期間）の支出の分析を表示する。
+     */
     public function index(
         Request $request,
         MoneyAnalysisQuery $analysisQuery,

@@ -3,6 +3,7 @@
 namespace App\Domain\Kioku\Embedding\Store;
 
 use App\Domain\Kioku\Embedding\VectorStore;
+use App\Domain\Kioku\MemoryEmbeddingStatus;
 use App\Domain\Kioku\Models\MemoryEmbedding;
 
 /**
@@ -37,7 +38,7 @@ final class MysqlJsonVectorStore implements VectorStore
         $rows = MemoryEmbedding::query()
             ->withoutUserScope()
             ->where('user_id', $userId)
-            ->where('status', 'ready')
+            ->where('status', MemoryEmbeddingStatus::Ready->value)
             ->where('provider', $provider === 'fake' ? 'fake' : 'openai')
             ->where('model', $model)
             ->where('schema_version', $schema)

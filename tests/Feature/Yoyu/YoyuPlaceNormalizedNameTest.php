@@ -24,7 +24,7 @@ class YoyuPlaceNormalizedNameTest extends TestCase
         $service->upsert($user->id, 'ジム', 25);
         $service->upsert($user->id, 'ジム', 40);
 
-        $this->assertSame(1, YoyuPlace::query()->where('user_id', $user->id)->count());
+        $this->assertSame(1, YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->count());
         $this->assertDatabaseHas('yoyu_places', [
             'user_id' => $user->id,
             'name' => 'ジム',
@@ -42,10 +42,10 @@ class YoyuPlaceNormalizedNameTest extends TestCase
         $service->upsert($user->id, '  tokyo   gym ', 15);
         $service->upsert($user->id, 'Ｔｏｋｙｏ　Ｇｙｍ', 20);
 
-        $this->assertSame(1, YoyuPlace::query()->where('user_id', $user->id)->count());
-        $this->assertSame('tokyogym', YoyuPlace::query()->where('user_id', $user->id)->value('normalized_name'));
-        $this->assertSame(20, (int) YoyuPlace::query()->where('user_id', $user->id)->value('travel_minutes'));
-        $this->assertSame('Tokyo Gym', YoyuPlace::query()->where('user_id', $user->id)->value('name'));
+        $this->assertSame(1, YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->count());
+        $this->assertSame('tokyogym', YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->value('normalized_name'));
+        $this->assertSame(20, (int) YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->value('travel_minutes'));
+        $this->assertSame('Tokyo Gym', YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->value('name'));
     }
 
     public function test_other_users_keep_separate_rows(): void
@@ -57,8 +57,8 @@ class YoyuPlaceNormalizedNameTest extends TestCase
         $service->upsert($user->id, 'ジム', 10);
         $service->upsert($other->id, 'ジム', 50);
 
-        $this->assertSame(1, YoyuPlace::query()->where('user_id', $user->id)->count());
-        $this->assertSame(1, YoyuPlace::query()->where('user_id', $other->id)->count());
+        $this->assertSame(1, YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->count());
+        $this->assertSame(1, YoyuPlace::query()->withoutUserScope()->where('user_id', $other->id)->count());
         $this->assertDatabaseHas('yoyu_places', ['user_id' => $user->id, 'travel_minutes' => 10]);
         $this->assertDatabaseHas('yoyu_places', ['user_id' => $other->id, 'travel_minutes' => 50]);
     }
@@ -73,8 +73,8 @@ class YoyuPlaceNormalizedNameTest extends TestCase
         $service->upsert($user->id, '駅', 9);
 
         $key = PlaceNameNormalizer::normalize('駅');
-        $this->assertSame(1, YoyuPlace::query()->where('user_id', $user->id)->where('normalized_name', $key)->count());
-        $this->assertSame(9, (int) YoyuPlace::query()->where('user_id', $user->id)->value('travel_minutes'));
+        $this->assertSame(1, YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->where('normalized_name', $key)->count());
+        $this->assertSame(9, (int) YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->value('travel_minutes'));
     }
 
     public function test_unique_index_is_on_normalized_name_not_raw_name(): void
@@ -123,9 +123,9 @@ class YoyuPlaceNormalizedNameTest extends TestCase
         $migration = require database_path('migrations/2026_07_12_064306_repair_yoyu_places_normalized_name_unique.php');
         $migration->up();
 
-        $this->assertSame(1, YoyuPlace::query()->where('user_id', $user->id)->count());
-        $this->assertSame(30, (int) YoyuPlace::query()->where('user_id', $user->id)->value('travel_minutes'));
-        $this->assertSame('tokyo gym', YoyuPlace::query()->where('user_id', $user->id)->value('name'));
+        $this->assertSame(1, YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->count());
+        $this->assertSame(30, (int) YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->value('travel_minutes'));
+        $this->assertSame('tokyo gym', YoyuPlace::query()->withoutUserScope()->where('user_id', $user->id)->value('name'));
         $this->assertContains(
             'yoyu_places_user_id_normalized_name_unique',
             collect(Schema::getIndexes('yoyu_places'))->pluck('name')->all(),

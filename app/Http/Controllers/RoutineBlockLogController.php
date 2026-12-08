@@ -13,8 +13,14 @@ use App\Services\UpdateRoutineBlockLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * セッション実行中の記録（セット・回数・重量など）の追加・編集・削除。
+ */
 class RoutineBlockLogController extends Controller
 {
+    /**
+     * 実行中のステップに記録を1件追加する。
+     */
     public function store(
         StoreRoutineBlockLogRequest $request,
         RoutineSessionStep $ss,
@@ -29,6 +35,9 @@ class RoutineBlockLogController extends Controller
         ]);
     }
 
+    /**
+     * 記録を編集する。
+     */
     public function update(
         UpdateRoutineBlockLogRequest $request,
         RoutineBlockLog $bl,
@@ -43,6 +52,9 @@ class RoutineBlockLogController extends Controller
         ]);
     }
 
+    /**
+     * 記録を削除する。
+     */
     public function destroy(RoutineBlockLog $bl, DeleteRoutineBlockLogService $service): JsonResponse
     {
         Gate::authorize('delete', $bl);

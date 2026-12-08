@@ -49,10 +49,13 @@ Laravel Boost のガイドライン（下記）と `.cursor/rules/` が矛盾す
 | --- | --- | --- |
 | Boost 生成スキル（7件） | `.claude/skills/` `.cursor/skills/` | **手編集禁止**。`php artisan boost:update` が再生成する |
 | Cloud デプロイスキル | `.ai/skills/deploying-laravel-cloud/` | 両者から symlink |
-| 手書きワークフロースキル（7件） | **`.cursor/skills/`** | `.claude/skills/` から symlink。正は `.cursor/` 側 |
+| 手書きワークフロースキル（8件） | **`.cursor/skills/`** | `.claude/skills/` から symlink。正は `.cursor/` 側 |
 
 手書きワークフロースキル: `bugfix` / `incident` / `perf-review` / `review-only` / `spec` /
-`test-design-review` / `vue-sfc-patterns`（共通概念は `_shared/analysis-concepts.md`）。
+`test-design-review` / `vue-sfc-patterns` / `implement-with-engineering-judgment`（共通概念は `_shared/analysis-concepts.md`）。
+
+**実装・修正・構造変更・セルフレビューでは `implement-with-engineering-judgment` を必ず使う**
+（既存の設計意図と共通部品を先に調べ、ベタ書きを避け、件数・並行性・認可・検証を根拠で確かめる）。
 
 詳細は [`docs/dev/laravel-boost.md`](docs/dev/laravel-boost.md) と
 [`.cursor/skills/README.md`](.cursor/skills/README.md)。

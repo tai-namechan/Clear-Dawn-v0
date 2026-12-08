@@ -11,8 +11,14 @@ use App\Http\Resources\Kioku\MemoryResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * キオクの意味検索と、検索結果への評価。どちらも機能が有効な環境だけ。
+ */
 class RecallController extends Controller
 {
+    /**
+     * 文言・タグ・ベクトル・関連リンクを組み合わせて記憶を検索する（HybridSearchService）。
+     */
     public function search(Request $request, HybridSearchService $search): JsonResponse
     {
         if (! config('kioku.semantic_search.enabled', false) && ! $request->boolean('allow_fallback', true)) {
@@ -57,6 +63,9 @@ class RecallController extends Controller
         ]);
     }
 
+    /**
+     * 検索結果に「役に立った・立たなかった」を記録する（同じ結果への評価は上書き）。
+     */
     public function feedback(StoreRecallFeedbackRequest $request): JsonResponse
     {
         if (! config('kioku.recall_feedback.enabled', false)) {

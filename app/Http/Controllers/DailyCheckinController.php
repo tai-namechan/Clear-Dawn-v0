@@ -10,8 +10,14 @@ use App\Services\UpsertDailyCheckinService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
+/**
+ * 毎日のチェックイン（睡眠・疲労などの自己申告）の保存。
+ */
 class DailyCheckinController extends Controller
 {
+    /**
+     * その日のチェックインを保存し、体調の状態を計算し直して、当日のルールを評価し直す。
+     */
     public function upsert(
         UpsertDailyCheckinRequest $request,
         UpsertDailyCheckinService $service,

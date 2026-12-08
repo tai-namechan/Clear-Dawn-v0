@@ -6,6 +6,7 @@ use App\Domain\Kioku\Exceptions\KiokuLetterException;
 use App\Domain\Kioku\KiokuConciergeScheduleState;
 use App\Domain\Kioku\KiokuLetterCadence;
 use App\Domain\Kioku\KiokuLetterMode;
+use App\Domain\Kioku\MemoryStatus;
 use App\Domain\Kioku\Models\KiokuConciergeSchedule;
 use App\Domain\Kioku\Models\KiokuLetter;
 use App\Domain\Kioku\Models\KiokuLetterItem;
@@ -247,7 +248,7 @@ final class KiokuLetterEvaluationService
 
         return Memory::query()->create([
             'user_id' => $letter->user_id,
-            'source_type' => 'kioku_letter',
+            'source_type' => Memory::SOURCE_KIOKU_LETTER,
             'memory_type' => 'event',
             'title' => $title,
             'raw_content' => $this->letterFullText($letter, $items),
@@ -259,7 +260,7 @@ final class KiokuLetterEvaluationService
             'captured_at' => now(),
             'importance' => 3,
             'sensitive' => $hasSensitiveContent,
-            'status' => 'ready',
+            'status' => MemoryStatus::Ready->value,
         ]);
     }
 

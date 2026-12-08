@@ -20,8 +20,16 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 動画（フォーム確認用など）の一覧・アップロード・再生・編集・削除。
+ *
+ * 動画の本体はストレージへ直接アップロードし、サーバーは署名付き URL の発行と確定だけを行う。
+ */
 class VideoController extends Controller
 {
+    /**
+     * 動画の一覧。JSON で求められたら一覧データを返し、それ以外は画面を表示する。
+     */
     public function index(Request $request, GetVideosQuery $query): Response|JsonResponse
     {
         // JSON list for pickers (avoids Inertia asset-version 409)
@@ -45,6 +53,9 @@ class VideoController extends Controller
         ]);
     }
 
+    /**
+     * アップロード用の署名付き URL を発行し、動画の行を作る。
+     */
     public function createUploadUrl(
         StoreVideoUploadUrlRequest $request,
         CreateVideoUploadUrlService $service,
@@ -62,6 +73,9 @@ class VideoController extends Controller
         return response()->json($result);
     }
 
+    /**
+     * 期限が切れたアップロード用 URL を発行し直す。
+     */
     public function refreshUploadUrl(
         Video $video,
         RefreshVideoUploadUrlService $service,
@@ -71,6 +85,9 @@ class VideoController extends Controller
         return response()->json($service->handle($video));
     }
 
+    /**
+     * アップロードの完了を確かめて、動画を使える状態にする。
+     */
     public function finalize(Video $video, FinalizeVideoService $service): JsonResponse
     {
         Gate::authorize('finalize', $video);
@@ -78,6 +95,9 @@ class VideoController extends Controller
         return response()->json($service->handle($video));
     }
 
+    /**
+     * 再生用の署名付き URL を発行する（本人の動画だけ）。
+     */
     public function streamUrl(Video $video, VideoStorageClient $storageClient): JsonResponse
     {
         Gate::authorize('streamUrl', $video);
@@ -87,6 +107,9 @@ class VideoController extends Controller
         return response()->json($result);
     }
 
+    /**
+     * 動画の情報（タイトルなど）を編集する。
+     */
     public function update(
         UpdateVideoRequest $request,
         Video $video,
@@ -101,6 +124,9 @@ class VideoController extends Controller
         ]);
     }
 
+    /**
+     * 動画を削除する。
+     */
     public function destroy(Video $video, DeleteVideoService $service): JsonResponse
     {
         Gate::authorize('delete', $video);

@@ -10,8 +10,14 @@ use App\Models\RoutineSessionStep;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * セッション中のステップの状態（完了・スキップ・メモ）の更新。
+ */
 class RoutineSessionStepController extends Controller
 {
+    /**
+     * ステップの状態を更新する。
+     */
     public function update(
         UpdateRoutineSessionStepRequest $request,
         RoutineSession $s,

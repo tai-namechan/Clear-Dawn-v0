@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Kioku;
 
 use App\Domain\Kioku\Exceptions\KiokuLetterException;
 use App\Domain\Kioku\KiokuLetterMode;
-use App\Domain\Kioku\Models\KiokuConciergeSchedule;
 use App\Domain\Kioku\Models\KiokuLetter;
 use App\Domain\Kioku\Models\KiokuLetterItem;
 use App\Domain\Kioku\Services\KiokuLetterEvaluationService;
+use App\Domain\Kioku\Services\KiokuLetterSummaryQuery;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kioku\StoreLetterVerdictRequest;
 use App\Http\Resources\Kioku\KiokuLetterResource;
@@ -17,30 +17,40 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Concierge letter HTTP surface
- * (docs/product/kioku-final-remaining-implementation.md §14–15 +
- * docs/product/kioku-concierge-daily-pilot.md).
+ * コンシェルジュ手紙の一覧・表示・判定・削除
+ * （docs/product/kioku-final-remaining-implementation.md §14–15、
+ * docs/product/kioku-concierge-daily-pilot.md）。
  */
 class LetterController extends Controller
 {
+    /** 手紙一覧に出す本番の手紙の最大件数。 */
+    public const LIVE_LIST_LIMIT = 60;
+
+    /** 手紙一覧に出すテストの手紙の最大件数。 */
+    public const TEST_LIST_LIMIT = 20;
+
     public function __construct(
         private KiokuLetterEvaluationService $evaluation,
+        private KiokuLetterSummaryQuery $summaries,
     ) {}
 
     /**
-     * Live letter history (+ isolated test letters when present).
+     * 手紙の一覧（本番の手紙と、あればテストの手紙を分けて）を表示する。
      */
     public function index(Request $request): Response
     {
         $userId = (int) $request->user()->id;
 
         return Inertia::render('Kioku/Letters', [
-            'letters' => $this->letterSummaries($userId, KiokuLetterMode::Live, 60),
-            'testLetters' => $this->letterSummaries($userId, KiokuLetterMode::Test, 20),
-            'letterSchedule' => $this->letterScheduleSummary($userId),
+            'letters' => $this->summaries->letters($userId, KiokuLetterMode::Live, self::LIVE_LIST_LIMIT),
+            'testLetters' => $this->summaries->letters($userId, KiokuLetterMode::Test, self::TEST_LIST_LIMIT),
+            'letterSchedule' => $this->summaries->schedule($userId),
         ]);
     }
 
+    /**
+     * 手紙の見た目を確認するためのプレビュー（テスト用の機能が有効な環境だけ）。
+     */
     public function preview(Request $request): Response
     {
         $character = (string) $request->query('character', 'shiori');
@@ -57,6 +67,9 @@ class LetterController extends Controller
         ]);
     }
 
+    /**
+     * 手紙を1通表示する。本人の手紙だけ。
+     */
     public function show(Request $request, KiokuLetter $letter): Response
     {
         $this->authorizeOwner($request, $letter);
@@ -68,6 +81,9 @@ class LetterController extends Controller
         ]);
     }
 
+    /**
+     * 手紙を開封済みにして表示する。
+     */
     public function open(Request $request, KiokuLetter $letter): RedirectResponse
     {
         $this->authorizeOwner($request, $letter);
@@ -77,6 +93,9 @@ class LetterController extends Controller
         return redirect()->route('kioku.letters.show', $letter);
     }
 
+    /**
+     * 手紙の各項目に「当たり・外れ」などの判定を付ける。
+     */
     public function storeVerdict(
         StoreLetterVerdictRequest $request,
         KiokuLetter $letter,
@@ -99,6 +118,9 @@ class LetterController extends Controller
         return redirect()->route('kioku.letters.show', $letter);
     }
 
+    /**
+     * 手紙の判定を終える。結果は評価データとして記憶に残る。
+     */
     public function complete(Request $request, KiokuLetter $letter): RedirectResponse
     {
         $this->authorizeOwner($request, $letter);
@@ -119,6 +141,9 @@ class LetterController extends Controller
         return redirect()->route('kioku.letters.show', $letter);
     }
 
+    /**
+     * テストの手紙を削除する（本番の手紙は削除できない）。
+     */
     public function destroy(Request $request, KiokuLetter $letter): RedirectResponse
     {
         $this->authorizeOwner($request, $letter);
@@ -137,61 +162,6 @@ class LetterController extends Controller
     private function authorizeOwner(Request $request, KiokuLetter $letter): void
     {
         abort_unless((int) $letter->user_id === (int) $request->user()->id, 404);
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function letterSummaries(int $userId, KiokuLetterMode $mode, int $limit): array
-    {
-        return KiokuLetter::query()
-            ->where('user_id', $userId)
-            ->where('mode', $mode->value)
-            ->where('status', '!=', KiokuLetter::STATUS_GENERATING)
-            ->withCount([
-                'items as judged_count' => fn ($query) => $query->whereNotNull('verdict'),
-                'items as hit_count' => fn ($query) => $query->where('verdict', 'hit'),
-            ])
-            ->orderByDesc('delivery_date')
-            ->orderByDesc('published_at')
-            ->limit($limit)
-            ->get()
-            ->map(fn (KiokuLetter $letter): array => [
-                'id' => $letter->id,
-                'week_start' => $letter->week_start->toDateString(),
-                'delivery_date' => $letter->delivery_date->toDateString(),
-                'mode' => $letter->mode,
-                'cadence' => $letter->cadence,
-                'status' => $letter->status,
-                'character_variant' => $letter->character_variant,
-                'intro' => $letter->intro,
-                'item_count' => $letter->item_count,
-                'judged_count' => (int) $letter->getAttribute('judged_count'),
-                'hit_count' => (int) $letter->getAttribute('hit_count'),
-                'opened' => $letter->opened_at !== null,
-            ])
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return array{state: string, pause_reason: string|null, consecutive_unopened: int}|null
-     */
-    private function letterScheduleSummary(int $userId): ?array
-    {
-        $schedule = KiokuConciergeSchedule::query()
-            ->where('user_id', $userId)
-            ->first(['state', 'pause_reason', 'consecutive_unopened']);
-
-        if ($schedule === null) {
-            return null;
-        }
-
-        return [
-            'state' => $schedule->state,
-            'pause_reason' => $schedule->pause_reason,
-            'consecutive_unopened' => (int) $schedule->consecutive_unopened,
-        ];
     }
 
     /**

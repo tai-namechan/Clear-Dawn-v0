@@ -9,8 +9,14 @@ use App\Services\RecordSymptomObservationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
+/**
+ * 症状（痛み・違和感など）の記録。
+ */
 class SymptomObservationController extends Controller
 {
+    /**
+     * 症状を記録し、当日のルールを評価し直す（無理をしない提案に反映される）。
+     */
     public function store(
         StoreSymptomObservationRequest $request,
         RecordSymptomObservationService $service,

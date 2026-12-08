@@ -15,10 +15,16 @@ use Illuminate\Http\UploadedFile;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > CSV の取込（アップロード → 列の対応付け → 実行 → 取り消し）。
+ */
 class MoneyImportController extends Controller
 {
     use EnsuresMoneyOwnership;
 
+    /**
+     * 取込の履歴を表示する。
+     */
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -43,6 +49,9 @@ class MoneyImportController extends Controller
         ]);
     }
 
+    /**
+     * 取込の画面（アップロード・設定・プレビュー）を表示する。
+     */
     public function create(Request $request): Response
     {
         $user = $request->user();
@@ -87,6 +96,9 @@ class MoneyImportController extends Controller
         ]);
     }
 
+    /**
+     * CSV をアップロードして取込を作る（まだ取引は作らない）。
+     */
     public function store(
         StoreMoneyImportRequest $request,
         MoneyCsvImportService $importService,
@@ -108,6 +120,9 @@ class MoneyImportController extends Controller
         ]);
     }
 
+    /**
+     * 列の対応付けなどの取込設定を保存する。
+     */
     public function configure(
         ConfigureMoneyImportRequest $request,
         MoneyImport $import,
@@ -124,6 +139,9 @@ class MoneyImportController extends Controller
         ]);
     }
 
+    /**
+     * 取込を実行する（取引の作成はジョブで行う）。
+     */
     public function execute(
         Request $request,
         MoneyImport $import,
@@ -138,6 +156,9 @@ class MoneyImportController extends Controller
         return redirect()->route('yoyu.money.imports.index');
     }
 
+    /**
+     * 取込で作った取引をまとめて取り消す。
+     */
     public function rollback(
         Request $request,
         MoneyImport $import,

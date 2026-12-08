@@ -14,11 +14,17 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 /**
- * Scoped-token capture API for iOS Shortcuts. Reuses CaptureMemoryService /
- * Canonical pipeline — does not duplicate browser capture logic.
+ * iOS ショートカットから記憶を保存する API（用途を限ったトークンで認証する）。
+ * 保存はブラウザと同じ CaptureMemoryService（キオク共通の保存経路）を使い、処理を重複させない。
  */
 class IosCaptureController extends Controller
 {
+    /**
+     * iOS ショートカットからの記憶の保存（トークン認証の API）。
+     *
+     * Idempotency-Key ヘッダーが必須で、同じキーの再送は同じ記憶を返す（二重保存しない）。
+     * 保存は CaptureMemoryService（キオク共通の保存経路）に任せる。
+     */
     public function store(Request $request, CaptureMemoryService $service): JsonResponse
     {
         $idempotency = (string) ($request->header('Idempotency-Key')

@@ -48,6 +48,19 @@ CI を最後に回すと、Critical 修正が未検証のまま4つ積み上が�
 > - `preventLazyLoading` は local で例外ではなくログ出力にした（ローカルの画面確認を止めないため）。
 > - 時刻に依存して落ちていたテスト2件（キオク便りのパイロット期間・いつもの食事の90日集計）の日付を固定した。
 > - L-1 のデッドコード削除のうち `SendToYoyuTask` / `AttachToClearDawnGoal` は main で実装済みになっていたため残した。
+>
+> **2026-12-08 追記（`refactor/backend-compliance`）:** `implement-with-engineering-judgment` スキルの基準で全体を点検し、次を対応した。
+>
+> - **H-4 完了。** `BelongsToUser` をフェイルクローズにした（ログインしていない実行では何も返さない）。
+>   ジョブから届く検索4か所と、検索してから書き込む3か所に `withoutUserScope()` と明示的な user_id 条件を入れた。
+> - **L-1 完了。** `SendToYoyuTask` / `AttachToClearDawnGoal` はその後も呼び出し元が無いまま（goalId も未使用）だったため削除した。
+> - 状態の文字列直書きを enum に揃えた（ヨユウのタスク・頭の中、キオクの記憶・文字起こし・ベクトル、外部連携）。
+> - コピーされていた業務ルール・処理を1か所にまとめた（「思い出す対象」の条件、手紙一覧の取得、取込の応答）。
+> - Controller にあった業務処理を Service へ移した（ヨユウのタスク化・頭の中・AI 秘書、キオクの再処理、カレンダー連携）。
+> - 1年後の日付で全テストを流す CI ステップを追加した（日が経つと落ちるテストの検出）。
+>
+> **残り（後続ブランチ）:** フロントの共通入力部品と色・文字サイズのトークン化（`refactor/os-form-components`）、
+> Domain 層の日本語コメント（触るブランチごとに付ける）。
 
 ### PR の構成（スタック）
 
@@ -214,7 +227,7 @@ H-4（テナントスコープのフェイルクローズ化）は**このフェ
 | H-1 | `OsSidebar.vue` / `ProductSwitcher.vue` | 副作用を持つルートから prefetch を除去 | 一部（下記） |
 | H-2 | `routes/console.php` | 未配線コマンド4件を登録（`withoutOverlapping()` + `onOneServer()` 付き） | 完了 |
 | H-3 | `routes/yoyu.php` | `/chat` に `throttle:20,1`、`/briefing` に `throttle:10,1` | 完了 |
-| H-4 | `BelongsToUser` | フェイルクローズ化 | **見送り（Phase 6 へ）** |
+| H-4 | `BelongsToUser` | フェイルクローズ化 | **完了（2026-12-08）** |
 | H-5 | `config/ai.php` `.env.example` `AiCostCalculator` | 既定モデルを現行世代へ更新。価格表フォールバック時に警告ログ | 完了 |
 
 ### H-4 を見送った理由（重要）
@@ -342,7 +355,7 @@ GET が冪等であるべきという原則自体はまだ満たしていない�
 
 | ID | 内容 | 理由 |
 | --- | --- | --- |
-| **H-4** | `BelongsToUser` のフェイルクローズ化 | **前提作業あり。** 先に23箇所の呼び出し側へ `withoutUserScope()` を入れ切る必要がある（詳細は Phase 3 の「H-4 を見送った理由」）。順序を逆にすると letter 生成とブリーフィングが壊れる |
+| **H-4** | `BelongsToUser` のフェイルクローズ化 | **完了（2026-12-08、`refactor/backend-compliance`）。** 以下は当時の記録。 先に23箇所の呼び出し側へ `withoutUserScope()` を入れ切る必要がある（詳細は Phase 3 の「H-4 を見送った理由」）。順序を逆にすると letter 生成とブリーフィングが壊れる |
 | H-1 残 | GET から副作用を分離（`MoneyDashboardController` / `HomeController` / `TodayController`） | コントローラとサービスの責務再設計が必要。UX（初回表示時に何を見せるか）の判断を伴う |
 | M-7 | `processImport` のチャンク化 | トランザクション境界の再設計。部分再開の仕様策定が必要 |
 | L-4 | アカウント削除のトランザクション化 | ストレージ削除と DB 削除の順序・補償処理の設計が必要 |

@@ -10,8 +10,14 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金の余裕（ダッシュボード）の表示。
+ */
 class MoneyDashboardController extends Controller
 {
+    /**
+     * お金の余裕を表示する。初期設定の行が無ければ用意し、定期の予定を生成してから見通しを計算する。
+     */
     public function index(
         Request $request,
         MoneySetupService $setupService,

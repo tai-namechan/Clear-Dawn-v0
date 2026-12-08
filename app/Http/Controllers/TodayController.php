@@ -2,32 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Yoyu\Support\UserTimezoneResolver;
 use App\Http\Requests\Today\ShowTodayRequest;
-use App\Services\EvaluateRulesForDayService;
-use App\Services\GenerateProgramDayPlansService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Carbon;
 
+/**
+ * 旧「今日/作戦」画面の URL（ブックマーク互換の転送だけ）。
+ */
 class TodayController extends Controller
 {
     /**
-     * 旧「今日/作戦」画面。作戦・チェックインは /routines 今日タブへ巻き取り済み。
-     * ブックマーク互換のためリダイレクトする（プラン生成・ルール評価は Routines 側でも実行）。
+     * 旧「今日/作戦」画面の URL（ブックマーク互換）。
+     *
+     * 作戦・チェックインは /routines の今日タブへ移ったため、ここでは何も更新せずに転送する。
+     * 指定された日付は転送先へ引き継ぐ。当日プランの生成とルール評価は転送先
+     * （RoutineController::index）が1回だけ行う（ここでも行うと二重に実行される）。
      */
-    public function index(
-        ShowTodayRequest $request,
-        GenerateProgramDayPlansService $generateProgramDayPlans,
-        EvaluateRulesForDayService $evaluateRules,
-        UserTimezoneResolver $timezoneResolver,
-    ): RedirectResponse {
-        $user = $request->user();
-        $today = $timezoneResolver->todayDateString($user);
-        $targetDate = Carbon::parse($request->validated('date') ?? $today);
+    public function index(ShowTodayRequest $request): RedirectResponse
+    {
+        $date = $request->validated('date');
 
-        $generateProgramDayPlans->handle($user, $targetDate);
-        $evaluateRules->handle($user, $targetDate);
-
-        return redirect()->route('routines.index');
+        return redirect()->route('routines.index', $date !== null ? ['date' => $date] : []);
     }
 }
