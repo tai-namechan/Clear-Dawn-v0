@@ -141,7 +141,7 @@ class GenerateYoyuBriefingJob implements ShouldBeUnique, ShouldQueue
                 feature: 'yoyu.briefing',
                 prompt: $built['prompt'],
                 tier: 'cheap',
-                maxTokens: 900,
+                maxTokens: 1260,
                 messages: [
                     ['role' => 'user', 'content' => $built['prompt']->variableSuffix],
                 ],

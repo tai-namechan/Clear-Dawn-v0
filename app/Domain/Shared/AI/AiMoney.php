@@ -64,6 +64,14 @@ final class AiMoney
         return new self($this->micros + $other->micros);
     }
 
+    /**
+     * 整数倍した金額（例: 1回あたりの利用料 × 回数）。
+     */
+    public function times(int $factor): self
+    {
+        return new self($this->micros * $factor);
+    }
+
     public function sub(self $other): self
     {
         return new self($this->micros - $other->micros);

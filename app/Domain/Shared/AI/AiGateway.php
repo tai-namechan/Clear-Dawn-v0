@@ -11,11 +11,23 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
+/**
+ * Claude（Anthropic Messages API）を呼ぶ唯一の入口。
+ *
+ * 呼び出しごとに、利用者の月次上限の範囲で料金を予約 → HTTP → 実際の使用量で確定（失敗なら解放）する。
+ * モデルごとの追加の指定（思考の設定など）は config/ai.php の request_options から body に合わせる。
+ */
 final class AiGateway
 {
     // Anthropic vision charges ~1,600 tokens per image (up to 1568×1568 px).
     // 10,000 bytes ≈ 2,500 tokens at the estimation's 4:1 byte/token ratio — a ~1.5× safety margin.
     private const IMAGE_BYTES_ESTIMATE = 10_000;
+
+    // Web 検索の結果は入力トークンとして戻ってくる。予約ではその分を多めに見込む（バイト数）。
+    private const WEB_SEARCH_INPUT_BUFFER = 30_000;
+
+    // max_uses を指定しない Web 検索ツールで、予約のために仮定する検索回数。
+    private const WEB_SEARCH_ASSUMED_USES = 5;
 
     public function __construct(
         private AiUsageLedger $ledger,
@@ -68,9 +80,12 @@ final class AiGateway
             $body['tools'] = $tools;
         }
 
+        $body = array_replace($body, $this->requestOptionsFor($model));
+
         [$estimationBody, $imageCount] = $this->stripImagesForEstimation($body);
-        $inputBuffer = $this->webSearchInputBuffer($tools) + $imageCount * self::IMAGE_BYTES_ESTIMATE;
-        $estimated = $this->costs->estimateReservation($model, $estimationBody, $maxTokens, $inputBuffer);
+        $maxWebSearches = $this->maxWebSearches($tools);
+        $inputBuffer = ($maxWebSearches > 0 ? self::WEB_SEARCH_INPUT_BUFFER : 0) + $imageCount * self::IMAGE_BYTES_ESTIMATE;
+        $estimated = $this->costs->estimateReservation($model, $estimationBody, $maxTokens, $inputBuffer, $maxWebSearches);
         $usageRequest = $this->ledger->reserve($userId, $feature, $model, $estimated);
         $httpAttempted = false;
 
@@ -128,7 +143,8 @@ final class AiGateway
             }
 
             [$inputTokens, $outputTokens] = $tokens;
-            $actual = $this->costs->actualCost($model, $inputTokens, $outputTokens);
+            $webSearches = $this->parseWebSearchRequests($usage);
+            $actual = $this->costs->actualCost($model, $inputTokens, $outputTokens, $webSearches);
 
             $this->ledger->settle($usageRequest->id, $actual, $inputTokens, $outputTokens);
 
@@ -145,6 +161,32 @@ final class AiGateway
                 ]);
             }
 
+            $stopReason = $data['stop_reason'] ?? null;
+            if ($stopReason === 'refusal') {
+                // 断られた呼び出しも課金済み（上で確定させた）。本文は使わずに失敗として返す。
+                $category = $data['stop_details']['category'] ?? null;
+                Log::warning('AI declined the request.', [
+                    'usage_request_id' => $usageRequest->id,
+                    'feature' => $feature,
+                    'model' => $model,
+                    'category' => $category,
+                ]);
+
+                throw new AiRefusalException(is_string($category) ? $category : null);
+            }
+
+            if ($stopReason === 'max_tokens') {
+                // 出力が上限で切れた（JSON が途中で終わる等）。呼び出し側の検証で失敗になるが、原因を残す。
+                Log::warning('AI response hit max_tokens.', [
+                    'usage_request_id' => $usageRequest->id,
+                    'feature' => $feature,
+                    'model' => $model,
+                    'max_tokens' => $maxTokens,
+                    'output_tokens' => $outputTokens,
+                ]);
+            }
+
+            // 応答の先頭に thinking ブロックが来ることがあるため、種類が text のブロックだけを読む。
             $content = $data['content'] ?? [];
             $text = '';
             if (is_array($content)) {
@@ -166,7 +208,7 @@ final class AiGateway
                 'output_tokens' => $outputTokens,
                 'usage_request_id' => $usageRequest->id,
             ];
-        } catch (QuotaExceededException $e) {
+        } catch (QuotaExceededException|AiRefusalException $e) {
             throw $e;
         } catch (Throwable $e) {
             if ($this->shouldReleaseReservation($httpAttempted, $e)) {
@@ -297,17 +339,47 @@ final class AiGateway
     }
 
     /**
+     * このモデルで body に足す値（config/ai.php の request_options。無ければ空）。
+     *
+     * @return array<string, mixed>
+     */
+    private function requestOptionsFor(string $model): array
+    {
+        $options = config('ai.request_options')[$model] ?? [];
+
+        return is_array($options) ? $options : [];
+    }
+
+    /**
+     * Web 検索ツールで行われうる検索の最大回数（予約する利用料の回数）。
+     * ツールの版（web_search_YYYYMMDD）に関わらず数える。max_uses が無ければ安全側の回数を仮定する。
+     *
      * @param  list<array<string, mixed>>  $tools
      */
-    private function webSearchInputBuffer(array $tools): int
+    private function maxWebSearches(array $tools): int
     {
+        $total = 0;
         foreach ($tools as $tool) {
-            if (($tool['type'] ?? '') === 'web_search_20250305') {
-                return 30_000;
+            $type = $tool['type'] ?? '';
+            if (! is_string($type) || ! str_starts_with($type, 'web_search_')) {
+                continue;
             }
+
+            $maxUses = $tool['max_uses'] ?? null;
+            $total += is_int($maxUses) && $maxUses > 0 ? $maxUses : self::WEB_SEARCH_ASSUMED_USES;
         }
 
-        return 0;
+        return $total;
+    }
+
+    /**
+     * 応答で実際に行われた Web 検索の回数（usage.server_tool_use.web_search_requests。無ければ 0）。
+     */
+    private function parseWebSearchRequests(mixed $usage): int
+    {
+        $count = is_array($usage) ? ($usage['server_tool_use']['web_search_requests'] ?? 0) : 0;
+
+        return $this->isNonNegativeIntToken($count) ? (int) $count : 0;
     }
 
     private function safeRelease(AiUsageRequest $usageRequest, string $failureCode): void

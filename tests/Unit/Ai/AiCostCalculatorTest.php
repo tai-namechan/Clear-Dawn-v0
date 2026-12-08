@@ -71,7 +71,7 @@ class AiCostCalculatorTest extends TestCase
             $calculator->ratesFor('claude-haiku-4-5-20251001'),
         );
         $this->assertSame(
-            ['input' => '3', 'output' => '15'],
+            ['input' => '2', 'output' => '10'],
             $calculator->ratesFor('claude-sonnet-5'),
         );
         $this->assertSame(
@@ -103,8 +103,58 @@ class AiCostCalculatorTest extends TestCase
         $this->assertSame('3.000000', $default->toString());
         $this->assertTrue($default->greaterThan($haiku));
 
-        // 1M output tokens at Sonnet 5 standard ($15/MTok) => $15.000000
+        // 1M output tokens at Sonnet 5 standard ($10/MTok) => $10.000000
         $sonnet = $calculator->actualCost('claude-sonnet-5', 0, 1_000_000);
-        $this->assertSame('15.000000', $sonnet->toString());
+        $this->assertSame('10.000000', $sonnet->toString());
+    }
+
+    public function test_claude_5_5_models_use_their_published_rates(): void
+    {
+        $calculator = app(AiCostCalculator::class);
+
+        $this->assertSame(['input' => '0.1', 'output' => '0.5'], $calculator->ratesFor('claude-haiku-5-5'));
+        $this->assertSame(['input' => '2', 'output' => '10'], $calculator->ratesFor('claude-sonnet-5-5'));
+    }
+
+    public function test_haiku_5_5_switches_to_the_long_context_rates_only_above_100k_input_tokens(): void
+    {
+        $calculator = app(AiCostCalculator::class);
+
+        $this->assertSame(['input' => '0.1', 'output' => '0.5'], $calculator->ratesFor('claude-haiku-5-5', 100_000));
+        $this->assertSame(['input' => '0.5', 'output' => '2.5'], $calculator->ratesFor('claude-haiku-5-5', 100_001));
+
+        // 200K input at $0.50/MTok + 1M output at $2.50/MTok
+        $this->assertSame('2.600000', $calculator->actualCost('claude-haiku-5-5', 200_000, 1_000_000)->toString());
+    }
+
+    public function test_web_searches_are_charged_per_request_on_top_of_tokens(): void
+    {
+        $calculator = app(AiCostCalculator::class);
+
+        $this->assertSame('0.000000', $calculator->webSearchFee(0)->toString());
+        $this->assertSame('0.030000', $calculator->webSearchFee(3)->toString());
+        // 100K input at $0.10/MTok ($0.01) + 3 searches at $0.01
+        $this->assertSame('0.040000', $calculator->actualCost('claude-haiku-5-5', 100_000, 0, 3)->toString());
+    }
+
+    public function test_reservation_includes_the_maximum_number_of_web_searches(): void
+    {
+        $calculator = app(AiCostCalculator::class);
+        $payload = ['messages' => [['role' => 'user', 'content' => 'x']]];
+
+        $without = $calculator->estimateReservation('claude-haiku-5-5', $payload, 100);
+        $with = $calculator->estimateReservation('claude-haiku-5-5', $payload, 100, 0, 3);
+
+        $this->assertSame('0.030000', $with->sub($without)->toString());
+    }
+
+    /**
+     * 既定のモデルを料金表に入れ忘れると、月次上限が実際の金額とずれる。
+     */
+    public function test_every_configured_model_has_pricing(): void
+    {
+        foreach (config('ai.models') as $tier => $model) {
+            $this->assertIsArray(config('ai.pricing')[$model] ?? null, "ai.models.{$tier} ({$model}) is missing from ai.pricing");
+        }
     }
 }

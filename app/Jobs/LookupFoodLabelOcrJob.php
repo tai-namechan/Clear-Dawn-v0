@@ -76,7 +76,7 @@ PROMPT;
                 feature: 'meals.label_ocr',
                 prompt: PromptTemplate::make('meals.label_ocr.v1', self::SYSTEM_PROMPT, ''),
                 tier: 'cheap',
-                maxTokens: 300,
+                maxTokens: 420,
                 messages: [[
                     'role' => 'user',
                     'content' => [

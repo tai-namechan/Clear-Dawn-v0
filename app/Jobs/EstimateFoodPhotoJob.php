@@ -112,7 +112,7 @@ PROMPT;
                 feature: 'meals.photo_estimate',
                 prompt: PromptTemplate::make('meals.photo_estimate.v1', self::SYSTEM_PROMPT, ''),
                 tier: 'strong',
-                maxTokens: 512,
+                maxTokens: 720,
                 messages: [[
                     'role' => 'user',
                     'content' => [

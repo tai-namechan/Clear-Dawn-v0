@@ -4,38 +4,71 @@ namespace App\Domain\Shared\AI;
 
 use Illuminate\Support\Facades\Log;
 
+/**
+ * AI 呼び出しの料金を計算する（config/ai.php の pricing / tool_pricing が正）。
+ *
+ * 予約（呼び出し前）は多めに、確定（呼び出し後）は実際の使用量で計算する。
+ * 利用者ごとの月次上限はこの金額で管理するため、単価は実請求と揃えておく。
+ */
 final class AiCostCalculator
 {
     /**
-     * @param  array<string, mixed>  $payload
+     * 呼び出し前に予約する金額（多めの見積もり）。
+     *
+     * 入力は送る JSON のバイト数をトークン数とみなす（日本語ではトークン数より多くなるので安全側）。
+     *
+     * @param  array<string, mixed>  $payload  送る body（画像のデータは除いたもの）
+     * @param  int  $inputBuffer  バイト数に足す入力の見込み（Web 検索の結果・画像など）
+     * @param  int  $maxWebSearches  Web 検索の最大回数（その回数分の利用料も予約する）
      */
-    public function estimateReservation(string $model, array $payload, int $maxTokens, int $inputBuffer = 0): AiMoney
-    {
+    public function estimateReservation(
+        string $model,
+        array $payload,
+        int $maxTokens,
+        int $inputBuffer = 0,
+        int $maxWebSearches = 0,
+    ): AiMoney {
         $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($json === false) {
             throw new \RuntimeException('Failed to encode AI payload for cost estimation.');
         }
 
-        $rates = $this->ratesFor($model);
+        $estimatedInput = strlen($json) + $inputBuffer;
+        $rates = $this->ratesFor($model, $estimatedInput);
 
         return AiMoney::estimateFromTokensAndRates(
-            strlen($json) + $inputBuffer,
+            $estimatedInput,
             $maxTokens,
             $rates['input'],
             $rates['output'],
-        );
+        )->add($this->webSearchFee($maxWebSearches));
     }
 
-    public function actualCost(string $model, int $inputTokens, int $outputTokens): AiMoney
+    /**
+     * 呼び出し後の実際の金額（トークン代＋Web 検索の利用料）。
+     */
+    public function actualCost(string $model, int $inputTokens, int $outputTokens, int $webSearchRequests = 0): AiMoney
     {
-        $rates = $this->ratesFor($model);
+        $rates = $this->ratesFor($model, $inputTokens);
 
         return AiMoney::estimateFromTokensAndRates(
             $inputTokens,
             $outputTokens,
             $rates['input'],
             $rates['output'],
-        );
+        )->add($this->webSearchFee($webSearchRequests));
+    }
+
+    /**
+     * Web 検索 $requests 回分の利用料。
+     */
+    public function webSearchFee(int $requests): AiMoney
+    {
+        if ($requests <= 0) {
+            return AiMoney::zero();
+        }
+
+        return AiMoney::of((string) config('ai.tool_pricing.web_search_per_request', '0.01'))->times($requests);
     }
 
     public function monthlyLimit(): AiMoney
@@ -67,9 +100,12 @@ final class AiCostCalculator
      *
      * 課金経路はホットパスなので、同一モデルにつき1プロセス1回だけ出す。
      *
+     * 入力が長いと高い単価になるモデル（long_context）は、$inputTokens が閾値を超えたときに
+     * その単価を返す（閾値ちょうどは通常の単価）。
+     *
      * @return array{input: string, output: string}
      */
-    public function ratesFor(string $model): array
+    public function ratesFor(string $model, ?int $inputTokens = null): array
     {
         $pricing = config("ai.pricing.{$model}");
 
@@ -77,6 +113,15 @@ final class AiCostCalculator
             $this->warnOnceAboutMissingPricing($model);
 
             $pricing = config('ai.pricing.default');
+        }
+
+        $longContext = is_array($pricing) ? ($pricing['long_context'] ?? null) : null;
+        if (
+            $inputTokens !== null
+            && is_array($longContext)
+            && $inputTokens > (int) ($longContext['above_input_tokens'] ?? PHP_INT_MAX)
+        ) {
+            $pricing = $longContext;
         }
 
         $input = is_array($pricing) ? ($pricing['input'] ?? 3.0) : 3.0;
