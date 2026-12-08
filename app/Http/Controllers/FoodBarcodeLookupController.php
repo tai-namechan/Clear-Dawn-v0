@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Shared\AI\QuotaExceededException;
 use App\Enums\FoodLookupStatus;
+use App\Http\Controllers\Concerns\RespondsWithFoodLookup;
 use App\Http\Requests\FoodLookups\ConfirmFoodLookupRequest;
 use App\Http\Requests\FoodLookups\StoreFoodBarcodeLookupRequest;
 use App\Http\Requests\FoodLookups\StoreFoodLabelImageRequest;
@@ -19,23 +20,19 @@ use Illuminate\Http\Request;
 
 class FoodBarcodeLookupController extends Controller
 {
+    use RespondsWithFoodLookup;
+
     public function store(
         StoreFoodBarcodeLookupRequest $request,
         StartFoodBarcodeLookupService $service,
     ): JsonResponse {
         $result = $service->handle($request->user(), $request->validated('barcode'));
 
-        if ($result['status'] === 'hit') {
-            return response()->json([
-                'status' => 'hit',
-                'food' => FoodItemResource::make($result['food'])->resolve(),
-            ]);
+        if (isset($result['food'])) {
+            return $this->foundFoodResponse($result['food']);
         }
 
-        return response()->json([
-            'status' => 'pending',
-            'lookup_id' => $result['lookup']->id,
-        ], 202);
+        return $this->lookupStartedResponse($result['lookup'], FoodLookupStatus::Pending);
     }
 
     /**
@@ -48,14 +45,11 @@ class FoodBarcodeLookupController extends Controller
     ): JsonResponse {
         try {
             $lookup = $service->attachToLookup($request->user(), $lookupId, $request->validated('image'));
-        } catch (QuotaExceededException) {
-            return $this->quotaExceededResponse();
+        } catch (QuotaExceededException $exception) {
+            return $this->quotaExceededResponse($exception);
         }
 
-        return response()->json([
-            'status' => 'ocr_pending',
-            'lookup_id' => $lookup->id,
-        ], 202);
+        return $this->lookupStartedResponse($lookup, FoodLookupStatus::OcrPending);
     }
 
     /**
@@ -67,21 +61,11 @@ class FoodBarcodeLookupController extends Controller
     ): JsonResponse {
         try {
             $lookup = $service->startWithoutBarcode($request->user(), $request->validated('image'));
-        } catch (QuotaExceededException) {
-            return $this->quotaExceededResponse();
+        } catch (QuotaExceededException $exception) {
+            return $this->quotaExceededResponse($exception);
         }
 
-        return response()->json([
-            'status' => 'ocr_pending',
-            'lookup_id' => $lookup->id,
-        ], 202);
-    }
-
-    private function quotaExceededResponse(): JsonResponse
-    {
-        return response()->json([
-            'message' => '今月のAI利用枠を使い切りました。来月また利用できます。',
-        ], 422);
+        return $this->lookupStartedResponse($lookup, FoodLookupStatus::OcrPending);
     }
 
     public function show(Request $request, string $lookupId): JsonResponse

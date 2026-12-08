@@ -23,7 +23,7 @@ class StartFoodBarcodeLookupService
     ) {}
 
     /**
-     * @return array{status: 'hit', food: FoodItem}|array{status: 'pending', lookup: FoodLookupRequest}
+     * @return array{food: FoodItem}|array{lookup: FoodLookupRequest} food はすぐ見つかったとき、lookup は調べ始めたとき
      */
     public function handle(User $user, string $rawBarcode): array
     {
@@ -41,7 +41,7 @@ class StartFoodBarcodeLookupService
             ->first();
 
         if ($food !== null) {
-            return ['status' => 'hit', 'food' => $food];
+            return ['food' => $food];
         }
 
         return DB::transaction(function () use ($user, $normalized): array {
@@ -65,7 +65,7 @@ class StartFoodBarcodeLookupService
                 DB::afterCommit(fn () => LookupOpenFoodFactsJob::dispatch($lookup->id));
             }
 
-            return ['status' => 'pending', 'lookup' => $lookup];
+            return ['lookup' => $lookup];
         });
     }
 }

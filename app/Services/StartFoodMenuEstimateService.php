@@ -18,7 +18,7 @@ class StartFoodMenuEstimateService
     ) {}
 
     /**
-     * @return array{status: string, food?: FoodItem, lookup?: FoodLookupRequest}
+     * @return array{food: FoodItem}|array{lookup: FoodLookupRequest} food は保存済みの推定が見つかったとき、lookup は AI 推定を始めたとき
      *
      * @throws QuotaExceededException
      */
@@ -31,7 +31,7 @@ class StartFoodMenuEstimateService
             ->first();
 
         if ($cached !== null) {
-            return ['status' => 'hit', 'food' => $cached];
+            return ['food' => $cached];
         }
 
         $this->ai->assertWithinQuota($user->id);
@@ -51,6 +51,6 @@ class StartFoodMenuEstimateService
             return $lookup;
         });
 
-        return ['status' => 'ai_pending', 'lookup' => $lookup];
+        return ['lookup' => $lookup];
     }
 }
