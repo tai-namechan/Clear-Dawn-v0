@@ -18,6 +18,7 @@ alwaysApply: true
 | コードレビュー | 変更差分の妥当性確認・提案のみ | `review-only` |
 | テスト設計 | テストが壊れた・テストの書き方が不明 | `test-design-review` |
 | Vue実装 | .vue ファイルの作成・編集 | `vue-sfc-patterns` |
+| 実装・構造変更・セルフレビュー | 機能追加・修正・リファクタリング・AI 実装の見直し（他のスキルと併用） | `implement-with-engineering-judgment` |
 
 スキルは出力フォーマットの強制ではなく、**漏れなく考えるためのチェックリスト**として使う。
 

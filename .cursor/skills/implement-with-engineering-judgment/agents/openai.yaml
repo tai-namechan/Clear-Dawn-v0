@@ -1,0 +1,13 @@
+interface:
+  display_name: 設計意図を守る実装・セルフレビュー
+  short_description: 既存部品の再利用と責務の分離を徹底し、負荷・仕様・検証を根拠で確認する
+  default_prompt: $implement-with-engineering-judgment を使って、既存の設計意図と共通部品を確認し、実装からセルフレビューまで進めて。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
