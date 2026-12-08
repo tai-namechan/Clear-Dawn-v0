@@ -29,7 +29,7 @@ class MemoryExportController extends Controller
         $query = Memory::query()
             ->withoutUserScope()
             ->where('user_id', $userId)
-            ->where('status', 'ready')
+            ->ready()
             ->when(! $includeSensitive, fn ($q) => $q->where('sensitive', false))
             ->when($ids !== [], fn ($q) => $q->whereIn('id', $ids))
             ->orderByDesc('captured_at')

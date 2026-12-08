@@ -154,9 +154,7 @@ final class KiokuContextBuilder
         return Memory::query()
             ->withoutUserScope()
             ->where('user_id', $userId)
-            ->where('status', 'ready')
-            ->where('sensitive', false)
-            ->where('source_type', '!=', 'kioku_letter')
+            ->recallable()
             ->when($seedMemoryIds !== [], fn (Builder $q) => $q->whereNotIn('id', $seedMemoryIds))
             ->where(function (Builder $q) use ($terms, $tags, $linkedIds): void {
                 foreach ($terms as $term) {

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Kioku\Embedding\SearchDocumentBuilder;
 use App\Domain\Kioku\Jobs\GenerateMemoryEmbeddingJob;
+use App\Domain\Kioku\MemoryEmbeddingStatus;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Models\MemoryEmbedding;
 use Illuminate\Console\Command;
@@ -39,9 +40,7 @@ class KiokuEmbeddingsBackfillCommand extends Command
         Memory::query()
             ->withoutUserScope()
             ->where('user_id', $userIdInt)
-            ->where('status', 'ready')
-            ->where('sensitive', false)
-            ->where('source_type', '!=', 'kioku_letter')
+            ->recallable()
             ->orderBy('id')
             ->lazyById(100)
             ->each(function (Memory $memory) use (
@@ -74,7 +73,7 @@ class KiokuEmbeddingsBackfillCommand extends Command
 
                 if (
                     $existing !== null
-                    && $existing->status === 'ready'
+                    && $existing->status === MemoryEmbeddingStatus::Ready->value
                     && $existing->vector !== null
                     && $existing->content_hash === $built['content_hash']
                 ) {

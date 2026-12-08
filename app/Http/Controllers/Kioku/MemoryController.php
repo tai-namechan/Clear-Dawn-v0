@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Kioku;
 
-use App\Domain\Kioku\Jobs\EnrichMemoryJob;
-use App\Domain\Kioku\Jobs\TranscribeMemoryAudioJob;
 use App\Domain\Kioku\KiokuLetterMode;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Services\CaptureMemoryService;
 use App\Domain\Kioku\Services\KiokuLetterSummaryQuery;
 use App\Domain\Kioku\Services\KiokuSearchService;
+use App\Domain\Kioku\Services\MemoryReprocessService;
 use App\Domain\Kioku\Services\MemorySearchDocumentSyncService;
 use App\Domain\Kioku\Services\RelatedMemoryService;
 use App\Domain\Kioku\Types\MemoryTypeRegistry;
@@ -47,7 +46,7 @@ class MemoryController extends Controller
 
         $recent = Memory::query()
             ->where('user_id', $userId)
-            ->whereNotIn('status', ['archived'])
+            ->visible()
             ->orderByDesc('captured_at')
             ->limit(6)
             ->get();
@@ -224,36 +223,17 @@ class MemoryController extends Controller
         return redirect()->route('kioku.home');
     }
 
-    public function reenrich(Request $request, Memory $memory): RedirectResponse
+    /**
+     * AI 整理をやり直す（整理完了・失敗の記憶だけ。処理中ならやり直さない）。
+     */
+    public function reenrich(Request $request, Memory $memory, MemoryReprocessService $reprocess): RedirectResponse
     {
         abort_unless((int) $memory->user_id === (int) $request->user()->id, 404);
 
-        // Conditional update so an in-flight enrichment (captured/enriching)
-        // cannot be reset mid-run. Clearing memory_type is required: the job
-        // treats memory_type !== null as "classify done" and would skip it.
-        $reset = Memory::query()
-            ->whereKey($memory->id)
-            ->whereIn('status', ['ready', 'failed'])
-            ->update([
-                'memory_type' => null,
-                'summary' => null,
-                'structured_data' => null,
-                'tags' => null,
-                'status' => 'captured',
-            ]);
-
-        if ($reset === 1) {
-            EnrichMemoryJob::dispatch($memory->id);
-            Inertia::flash('toast', [
-                'type' => 'success',
-                'message' => 'AIがもう一度整理しています。',
-            ]);
-        } else {
-            Inertia::flash('toast', [
-                'type' => 'info',
-                'message' => 'この記憶は現在整理中です。',
-            ]);
-        }
+        $started = $reprocess->reenrich($memory) === MemoryReprocessService::STARTED;
+        Inertia::flash('toast', $started
+            ? ['type' => 'success', 'message' => 'AIがもう一度整理しています。']
+            : ['type' => 'info', 'message' => 'この記憶は現在整理中です。']);
 
         return redirect()->route('kioku.memories.show', $memory);
     }
@@ -282,41 +262,18 @@ class MemoryController extends Controller
         return redirect()->route('kioku.memories.show', $memory);
     }
 
-    public function retryTranscription(Request $request, Memory $memory): RedirectResponse
+    /**
+     * 文字起こしをやり直す（文字起こしに失敗した音声の記憶だけ）。
+     */
+    public function retryTranscription(Request $request, Memory $memory, MemoryReprocessService $reprocess): RedirectResponse
     {
         abort_unless((int) $memory->user_id === (int) $request->user()->id, 404);
 
-        if (config('kioku.transcription.provider', 'none') === 'none') {
-            Inertia::flash('toast', [
-                'type' => 'info',
-                'message' => '文字起こしは未設定です。原音声は保存されています。',
-            ]);
-
-            return redirect()->route('kioku.memories.show', $memory);
-        }
-
-        // Conditional update so an in-flight transcription cannot be reset.
-        $reset = Memory::query()
-            ->whereKey($memory->id)
-            ->where('source_type', 'voice')
-            ->where('transcription_status', 'failed')
-            ->update([
-                'transcription_status' => 'pending',
-                'status' => 'captured',
-            ]);
-
-        if ($reset === 1) {
-            TranscribeMemoryAudioJob::dispatch($memory->id);
-            Inertia::flash('toast', [
-                'type' => 'success',
-                'message' => '文字起こしをもう一度実行しています。',
-            ]);
-        } else {
-            Inertia::flash('toast', [
-                'type' => 'info',
-                'message' => 'この記憶は現在処理中か、再実行の対象ではありません。',
-            ]);
-        }
+        Inertia::flash('toast', match ($reprocess->retryTranscription($memory)) {
+            MemoryReprocessService::NOT_CONFIGURED => ['type' => 'info', 'message' => '文字起こしは未設定です。原音声は保存されています。'],
+            MemoryReprocessService::STARTED => ['type' => 'success', 'message' => '文字起こしをもう一度実行しています。'],
+            default => ['type' => 'info', 'message' => 'この記憶は現在処理中か、再実行の対象ではありません。'],
+        });
 
         return redirect()->route('kioku.memories.show', $memory);
     }

@@ -33,9 +33,7 @@ class KiokuEmbeddingsRebuildCommand extends Command
         $memoryIds = Memory::query()
             ->withoutUserScope()
             ->where('user_id', $userIdInt)
-            ->where('status', 'ready')
-            ->where('sensitive', false)
-            ->where('source_type', '!=', 'kioku_letter')
+            ->recallable()
             ->orderBy('id')
             ->pluck('id');
 
