@@ -150,6 +150,19 @@
     --color-os-sub: var(--os-sub);
     --color-os-faint: var(--os-faint);
     --color-os-line: var(--os-line);
+    --color-os-danger: var(--os-danger);
+    --color-os-danger-soft: var(--os-danger-soft);
+    --color-os-caution: var(--os-caution);
+    --color-os-caution-soft: var(--os-caution-soft);
+    --color-os-success: var(--os-success);
+    --color-os-success-soft: var(--os-success-soft);
+    --color-os-warning: var(--os-warning);
+    --color-os-warning-soft: var(--os-warning-soft);
+    --color-os-info: var(--os-info);
+    --color-os-gold: var(--os-gold);
+    --color-os-gold-soft: var(--os-gold-soft);
+    --color-os-chip: var(--os-chip);
+    --color-os-placeholder: var(--os-placeholder);
 }
 
 /*
@@ -306,8 +319,6 @@
 
     /* Seed K product accents (ProductSwitcher / OsShell) */
     --os-yoyu: #129488;
-    /* Seed K product accents (ProductSwitcher / OsShell) */
-    --os-yoyu: #129488;
     --os-kioku: #3e5688; /* 藍インク */
     --os-yoyu-bg: #f5f6f2;
     --os-kioku-bg: #f5f2ea; /* 生成り(和紙) */
@@ -318,6 +329,20 @@
     --os-sub: #6e6a5e;
     --os-faint: #a39e8f;
     --os-line: #e5e0d2;
+    /* OS の状態色（意味で選ぶ。文字は濃い色、背景は -soft）。 */
+    --os-danger: #c05a48; /* 失敗・削除・上限超過 */
+    --os-danger-soft: #f8e9e4;
+    --os-caution: #8a5a3b; /* 注意（お金の要確認など） */
+    --os-caution-soft: #f3e8df;
+    --os-success: #43a860; /* 完了・余裕あり */
+    --os-success-soft: #e8f5ec;
+    --os-warning: #df9a2e; /* 後回し・期限が近い */
+    --os-warning-soft: #fbf1de;
+    --os-info: #4a7dc4; /* 予定・リンク */
+    --os-gold: #b8862b; /* 重要度・印 */
+    --os-gold-soft: #fdf3e0;
+    --os-chip: #f0ece0; /* 選んでいないチップの地 */
+    --os-placeholder: #b3ac99; /* 入力欄の薄字 */
 
     /* Interactive surface tints — readability first, quiet lavender feedback */
     --cd-cell: hsl(45 33% 99%); /* near-white ivory cell base (#FCFBF9) */
