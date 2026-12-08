@@ -2,6 +2,7 @@
 
 namespace App\Domain\Connectors\Jobs;
 
+use App\Domain\Connectors\ConnectorStatus;
 use App\Domain\Kioku\Models\Connector;
 use App\Domain\Yoyu\Models\YoyuCalendarEvent;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -54,7 +55,7 @@ class DisconnectGoogleCalendarJob implements ShouldQueue
                 ->whereKey($this->connectorId)
                 ->where('source_type', Connector::SOURCE_GOOGLE_CALENDAR)
                 ->where('connection_version', $this->connectionVersion)
-                ->where('status', 'revoking')
+                ->where('status', ConnectorStatus::Revoking->value)
                 ->lockForUpdate()
                 ->first();
 
@@ -79,7 +80,7 @@ class DisconnectGoogleCalendarJob implements ShouldQueue
             ->whereKey($this->connectorId)
             ->where('source_type', Connector::SOURCE_GOOGLE_CALENDAR)
             ->where('connection_version', $this->connectionVersion)
-            ->where('status', 'revoking')
+            ->where('status', ConnectorStatus::Revoking->value)
             ->first();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Connectors\Calendar;
 
+use App\Domain\Connectors\ConnectorStatus;
 use App\Domain\Kioku\Models\Connector;
 use App\Domain\Yoyu\Models\YoyuCalendarEvent;
 use App\Models\User;
@@ -26,9 +27,9 @@ final class CachedGoogleCalendarProvider implements CalendarProvider
         }
 
         $status = match ($this->connector->status) {
-            'connected' => CalendarConnectionStatus::Connected,
-            'syncing', 'idle' => CalendarConnectionStatus::Syncing,
-            'revoking' => CalendarConnectionStatus::Revoking,
+            ConnectorStatus::Connected->value => CalendarConnectionStatus::Connected,
+            ConnectorStatus::Syncing->value, ConnectorStatus::Idle->value => CalendarConnectionStatus::Syncing,
+            ConnectorStatus::Revoking->value => CalendarConnectionStatus::Revoking,
             default => CalendarConnectionStatus::Error,
         };
 
