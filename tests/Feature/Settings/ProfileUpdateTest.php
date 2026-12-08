@@ -4,8 +4,11 @@ namespace Tests\Feature\Settings;
 
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Models\MemoryAsset;
+use App\Http\Controllers\Settings\ProfileController;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -26,6 +29,8 @@ class ProfileUpdateTest extends TestCase
 
     public function test_profile_information_can_be_updated()
     {
+        Notification::fake();
+
         $user = User::factory()->create();
 
         $response = $this
@@ -44,6 +49,60 @@ class ProfileUpdateTest extends TestCase
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    /**
+     * 2つのアドレスを往復しても、確認メールを無制限に送れない。
+     */
+    public function test_email_changes_are_rate_limited_per_user(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create(['email' => 'first@example.com']);
+        $addresses = ['second@example.com', 'first@example.com', 'second@example.com'];
+
+        foreach ($addresses as $address) {
+            $this->actingAs($user)
+                ->patch(route('profile.update'), ['name' => $user->name, 'email' => $address])
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => $user->name, 'email' => 'first@example.com'])
+            ->assertSessionHasErrors('email');
+
+        $this->assertSame('second@example.com', $user->refresh()->email);
+        Notification::assertSentToTimes($user, VerifyEmail::class, ProfileController::EMAIL_CHANGES_PER_WINDOW);
+    }
+
+    public function test_email_change_limit_is_per_user(): void
+    {
+        Notification::fake();
+
+        $busy = User::factory()->create();
+        for ($i = 0; $i < ProfileController::EMAIL_CHANGES_PER_WINDOW; $i++) {
+            $this->actingAs($busy)
+                ->patch(route('profile.update'), ['name' => $busy->name, 'email' => "busy{$i}@example.com"]);
+        }
+
+        $other = User::factory()->create();
+        $this->actingAs($other)
+            ->patch(route('profile.update'), ['name' => $other->name, 'email' => 'other-new@example.com'])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_name_only_updates_are_not_limited(): void
+    {
+        $user = User::factory()->create();
+
+        for ($i = 0; $i < ProfileController::EMAIL_CHANGES_PER_WINDOW + 2; $i++) {
+            $this->actingAs($user)
+                ->patch(route('profile.update'), ['name' => "Name {$i}", 'email' => $user->email])
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame('Name '.(ProfileController::EMAIL_CHANGES_PER_WINDOW + 1), $user->refresh()->name);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()
