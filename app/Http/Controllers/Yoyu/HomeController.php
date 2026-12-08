@@ -4,37 +4,49 @@ namespace App\Http\Controllers\Yoyu;
 
 use App\Domain\Connectors\Calendar\CalendarEventData;
 use App\Domain\Connectors\Calendar\CalendarSyncCoordinator;
-use App\Domain\Kioku\Jobs\EnrichMemoryJob;
-use App\Domain\Kioku\Models\Memory;
-use App\Domain\Kioku\Services\RecallService;
-use App\Domain\Shared\AI\AiGateway;
-use App\Domain\Shared\AI\PromptTemplate;
-use App\Domain\Shared\AI\QuotaExceededException;
 use App\Domain\Yoyu\Data\BriefingContext;
-use App\Domain\Yoyu\Data\ClearDawnHand;
+use App\Domain\Yoyu\Enums\YoyuFocusStatus;
 use App\Domain\Yoyu\Models\YoyuFocusItem;
 use App\Domain\Yoyu\Models\YoyuTask;
 use App\Domain\Yoyu\Services\BriefingContextBuilder;
-use App\Domain\Yoyu\Services\ClearDawnHandService;
+use App\Domain\Yoyu\Services\CaptureFocusItemService;
+use App\Domain\Yoyu\Services\ConvertFocusItemToTaskService;
 use App\Domain\Yoyu\Services\EnsureTodayBriefingService;
+use App\Domain\Yoyu\Services\YoyuChatService;
+use App\Domain\Yoyu\Services\YoyuTaskListQuery;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Yoyu\StoreYoyuFocusRequest;
+use App\Http\Requests\Yoyu\StoreYoyuTaskRequest;
+use App\Http\Requests\Yoyu\UpdateYoyuFocusRequest;
 use App\Http\Requests\Yoyu\UpdateYoyuTaskRequest;
+use App\Http\Requests\Yoyu\YoyuChatRequest;
 use App\Http\Resources\Yoyu\YoyuBriefingResource;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
-use Throwable;
 
+/**
+ * ヨユウのホーム画面（今日・タスク・頭の中・AI 秘書の各タブ）と、そこからの操作。
+ *
+ * 画面の組み立てと入出力だけを担当し、保存・変換・AI 呼び出しは
+ * Domain\Yoyu\Services の各 Service に任せる。
+ * 他人のタスク・項目は全体スコープ（BelongsToUser）で見つからず 404 になり、
+ * 各操作でも所有者を確かめる（二重の防御）。
+ */
 class HomeController extends Controller
 {
+    /**
+     * ホーム画面を表示する。重い値（予定・ブリーフィング等）は遅延評価し、
+     * タブ切替（partial reload）では再計算しない。
+     */
     public function index(
         Request $request,
         BriefingContextBuilder $contextBuilder,
         CalendarSyncCoordinator $syncCoordinator,
         EnsureTodayBriefingService $ensureTodayBriefing,
+        YoyuTaskListQuery $taskList,
     ): Response {
         $user = $request->user();
 
@@ -61,20 +73,11 @@ class HomeController extends Controller
         };
 
         return Inertia::render('Yoyu/Index', [
-            'tasks' => fn () => YoyuTask::query()
-                ->where('user_id', $user->id)
-                ->orderByDesc('created_at')
-                ->get()
-                ->map(fn (YoyuTask $task) => [
-                    'id' => $task->id,
-                    'title' => $task->title,
-                    'status' => $task->status,
-                    'estimate_minutes' => $task->estimate_minutes,
-                ]),
+            'tasks' => fn () => $taskList->forTasksTab($user),
             'focusItems' => fn () => YoyuFocusItem::query()
                 ->with('memory')
                 ->where('user_id', $user->id)
-                ->whereIn('status', ['open', 'snoozed'])
+                ->whereIn('status', YoyuFocusStatus::activeValues())
                 ->orderByDesc('created_at')
                 ->get()
                 ->map(fn (YoyuFocusItem $item) => [
@@ -110,19 +113,14 @@ class HomeController extends Controller
         ]);
     }
 
-    public function storeTask(Request $request): RedirectResponse
+    /**
+     * タスクを1件追加する。状態・見積もりを省略するとモデルの既定値になる。
+     */
+    public function storeTask(StoreYoyuTaskRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'estimate_minutes' => ['nullable', 'integer', 'min:5', 'max:480'],
-            'status' => ['nullable', 'string', 'in:inbox,planned,doing,done,snoozed,cancelled'],
-        ]);
-
         YoyuTask::query()->create([
             'user_id' => $request->user()->id,
-            'title' => $data['title'],
-            'estimate_minutes' => $data['estimate_minutes'] ?? 30,
-            'status' => $data['status'] ?? 'planned',
+            ...array_filter($request->safe()->only(['title', 'estimate_minutes', 'status']), fn ($value) => $value !== null),
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'タスクを追加しました。']);
@@ -130,6 +128,9 @@ class HomeController extends Controller
         return redirect()->route('yoyu.home', ['tab' => 'tasks']);
     }
 
+    /**
+     * タスクの状態・見積もりを更新する。
+     */
     public function updateTask(UpdateYoyuTaskRequest $request, YoyuTask $task): RedirectResponse
     {
         abort_unless((int) $task->user_id === (int) $request->user()->id, 404);
@@ -140,6 +141,9 @@ class HomeController extends Controller
         return redirect()->route('yoyu.home', ['tab' => 'tasks']);
     }
 
+    /**
+     * タスクを削除する。
+     */
     public function destroyTask(Request $request, YoyuTask $task): RedirectResponse
     {
         abort_unless((int) $task->user_id === (int) $request->user()->id, 404);
@@ -148,73 +152,51 @@ class HomeController extends Controller
         return redirect()->route('yoyu.home', ['tab' => 'tasks']);
     }
 
-    public function storeFocus(Request $request): RedirectResponse
+    /**
+     * 「頭の中」に書き出す。原文はキオクにも記憶として保存される。
+     */
+    public function storeFocus(StoreYoyuFocusRequest $request, CaptureFocusItemService $capture): RedirectResponse
     {
-        $data = $request->validate([
-            'text' => ['required', 'string', 'max:10000'],
-        ]);
-
-        $user = $request->user();
-
-        DB::transaction(function () use ($user, $data): void {
-            $memory = Memory::query()->create([
-                'user_id' => $user->id,
-                'source_type' => 'yoyu',
-                'memory_type' => null,
-                'title' => '整理中…',
-                'raw_content' => $data['text'],
-                'captured_at' => now(),
-                'status' => 'captured',
-            ]);
-
-            YoyuFocusItem::query()->create([
-                'user_id' => $user->id,
-                'memory_id' => $memory->id,
-                'status' => 'open',
-            ]);
-
-            EnrichMemoryJob::dispatch($memory->id)->afterCommit();
-        });
+        $capture->capture($request->user(), $request->validated('text'));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => '頭の中に下ろしました（キオクにも保存）。']);
 
         return redirect()->route('yoyu.home', ['tab' => 'mind']);
     }
 
-    public function updateFocus(Request $request, YoyuFocusItem $focus): RedirectResponse
-    {
+    /**
+     * 「頭の中」の項目の状態を変える。convert_to_task ならタスクに変換する
+     * （同じ項目を何度変換してもタスクは1件）。
+     */
+    public function updateFocus(
+        UpdateYoyuFocusRequest $request,
+        YoyuFocusItem $focus,
+        ConvertFocusItemToTaskService $convert,
+    ): RedirectResponse {
         abort_unless((int) $focus->user_id === (int) $request->user()->id, 404);
 
-        $data = $request->validate([
-            'status' => ['required', 'string', 'in:open,snoozed,done,tasked'],
-            'convert_to_task' => ['nullable', 'boolean'],
-        ]);
-
-        if (($data['convert_to_task'] ?? false) === true) {
-            $memory = $focus->memory;
-            $task = YoyuTask::query()->create([
-                'user_id' => $request->user()->id,
-                'title' => mb_substr($memory !== null ? $memory->raw_content : 'タスク', 0, 40),
-                'status' => 'planned',
-                'estimate_minutes' => 30,
+        if ($request->wantsTaskConversion()) {
+            $result = $convert->convert($focus);
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => $result['created'] ? 'タスクに変換しました。' : 'すでにタスクに変換済みです。',
             ]);
-            $focus->update([
-                'status' => 'tasked',
-                'converted_task_id' => $task->id,
-            ]);
-            Inertia::flash('toast', ['type' => 'success', 'message' => 'タスクに変換しました。']);
 
             return redirect()->route('yoyu.home', ['tab' => 'mind']);
         }
 
+        $status = YoyuFocusStatus::from($request->validated('status'));
         $focus->update([
-            'status' => $data['status'],
-            'snoozed_until' => $data['status'] === 'snoozed' ? now()->addDay() : null,
+            'status' => $status->value,
+            'snoozed_until' => $status === YoyuFocusStatus::Snoozed ? now()->addDay() : null,
         ]);
 
         return redirect()->route('yoyu.home', ['tab' => 'mind']);
     }
 
+    /**
+     * 今日のブリーフィングを作り直す（生成中なら何もしない）。
+     */
     public function regenerateBriefing(
         Request $request,
         EnsureTodayBriefingService $ensureTodayBriefing,
@@ -236,73 +218,20 @@ class HomeController extends Controller
         return redirect()->route('yoyu.home', ['tab' => 'today']);
     }
 
-    public function chat(
-        Request $request,
-        AiGateway $ai,
-        RecallService $recall,
-        ClearDawnHandService $handService,
-    ): RedirectResponse {
-        $data = $request->validate([
-            'message' => ['required', 'string', 'max:4000'],
-            'history' => ['nullable', 'array', 'max:30'],
-            'history.*.role' => ['required', 'string', 'in:user,assistant'],
-            'history.*.content' => ['required', 'string', 'max:4000'],
-        ]);
-
-        $user = $request->user();
-        $recallLines = $recall->for((int) $user->id, $data['message'], 5);
-        $tasks = YoyuTask::query()->where('user_id', $user->id)->whereNotIn('status', ['done', 'cancelled'])->get();
-        $hand = $handService->forUser($user);
-        $handLabel = $hand instanceof ClearDawnHand
-            ? $hand->title
-            : '（未設定）';
-
-        $live = "タスク:\n".$tasks->map(fn ($t) => "- [{$t->status}] {$t->title}")->implode("\n")
-            ."\nClear Dawnの一手: {$handLabel}\n過去:\n".implode("\n", $recallLines);
-
-        $history = array_slice($data['history'] ?? [], -30);
-        $messages = [
-            ['role' => 'user', 'content' => 'コンテキストを理解したら「準備OK」とだけ返してください。'],
-            ['role' => 'assistant', 'content' => '準備OK'],
-        ];
-        foreach ($history as $entry) {
-            $messages[] = [
-                'role' => (string) $entry['role'],
-                'content' => (string) $entry['content'],
-            ];
-        }
-        $messages[] = ['role' => 'user', 'content' => $data['message']];
-
-        try {
-            $result = $ai->complete(
-                userId: (int) $user->id,
-                feature: 'yoyu.chat',
-                prompt: PromptTemplate::make(
-                    'yoyu.chat.v1',
-                    "あなたはユーザー専属のAI秘書「ヨユウ」です。短く・優先順位を明確に・安心できる口調で答えます。タスク追加を提案する場合のみ末尾に [[TASK: 内容]] を付けます。\n\n{$live}",
-                    '',
-                ),
-                tier: 'strong',
-                maxTokens: 1100,
-                messages: $messages,
-            );
-            $reply = trim($result['text']);
-            $errorCode = null;
-        } catch (QuotaExceededException) {
-            $reply = '今月のAI利用上限に達しました。原文の保存やタスク操作など、AI以外の機能は引き続き使えます。';
-            $errorCode = 'quota_exceeded';
-        } catch (Throwable) {
-            $reply = '接続エラーです。少し待ってからもう一度送ってください。';
-            $errorCode = 'connection_error';
-        }
+    /**
+     * AI 秘書に1回質問する。返信はセッション経由で次の画面表示に渡す。
+     */
+    public function chat(YoyuChatRequest $request, YoyuChatService $chat): RedirectResponse
+    {
+        $result = $chat->reply($request->user(), $request->validated('message'), $request->history());
 
         $redirect = redirect()
             ->route('yoyu.home', ['tab' => 'chat'])
-            ->with('chat_reply', $reply)
-            ->with('chat_recall_count', count($recallLines));
+            ->with('chat_reply', $result['reply'])
+            ->with('chat_recall_count', $result['recall_count']);
 
-        if ($errorCode !== null) {
-            $redirect->with('chat_error_code', $errorCode);
+        if ($result['error_code'] !== null) {
+            $redirect->with('chat_error_code', $result['error_code']);
         }
 
         return $redirect;

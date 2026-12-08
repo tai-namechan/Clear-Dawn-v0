@@ -31,8 +31,19 @@ readonly class TextRaw extends CapturedRaw
         );
     }
 
+    /**
+     * テキストの記憶として memories.source_type に保存する値。
+     *
+     * 呼び出し元が legacy_source_type で入口を名乗れるのは、画面で出所を区別して
+     * 表示する入口（YOYU_FOCUS: ヨユウの「頭の中」）だけ。それ以外はすべて manual。
+     */
     public function legacySourceType(): string
     {
-        return 'manual';
+        return ($this->metadata['legacy_source_type'] ?? null) === self::YOYU_FOCUS_SOURCE
+            ? self::YOYU_FOCUS_SOURCE
+            : 'manual';
     }
+
+    /** ヨユウ「頭の中」から保存した記憶の source_type。 */
+    public const YOYU_FOCUS_SOURCE = 'yoyu';
 }
