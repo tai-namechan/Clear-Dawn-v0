@@ -88,3 +88,20 @@ describe('OS form controls are not re-implemented on pages', () => {
         assert.deepEqual(offenders, []);
     });
 });
+
+/**
+ * :value だけを渡して送信時にフォームの値を読む画面（例: ヨユウの設定）で、
+ * 入力のたびに初期値へ戻らないよう、部品は自分の中に値を持たない。
+ */
+describe('OS form controls keep no internal value', () => {
+    for (const name of ['OsInput', 'OsSelect', 'OsTextarea']) {
+        it(`${name} binds value only when v-model is used`, () => {
+            const source = readFileSync(
+                join(root, 'components/os/form', `${name}.vue`),
+                'utf8',
+            );
+            assert.doesNotMatch(source, /defineModel/);
+            assert.match(source, /props\.modelValue === undefined \? \{\}/);
+        });
+    }
+});
