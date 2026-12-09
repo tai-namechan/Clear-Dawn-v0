@@ -984,7 +984,7 @@ B. 2キャラクターのコンシェルジュ手紙実験MVP
 2. QC-1〜QC-3の保存・IndexedDB・voice upload・private storage・Job・retry・status・検索を作り直さない。
 3. Phase Aを実装して対象テストを通してからPhase Bへ進む。
 4. 文字起こしは既存TranscriptionGatewayへOpenAI adapterを追加する。
-5. provider key=`openai`、model=`gpt-4o-mini-transcribe-2025-12-15`、language=`ja`、Audio Transcriptions APIを使う。
+5. provider key=`openai`、model=`gpt-transcribe`（既定。旧 `gpt-4o-mini-transcribe-2025-12-15` も設定で選べる）、言語ヒント=`ja`、Audio Transcriptions APIを使う。言語ヒントは GPT-Transcribe では `languages[]`、旧モデルでは `language` で送る（両方は送らない）。
 6. private storageの音声をstreamでmultipart uploadし、base64化しない。
 7. 実外部APIをテストから呼ばない。Http::fakeまたは既存fakeを使う。
 8. OpenAI利用量を既存AI台帳へ統合し、独自usage tableを作らない。

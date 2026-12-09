@@ -71,6 +71,11 @@ final class OpenAiTranscriptionGateway implements TranscriptionGateway
      */
     private const DURATION_AUDIO_TOKENS_PER_SECOND = 40;
 
+    /**
+     * 言語ヒントを配列の `languages` で受け取るモデル名の接頭辞（日付付きスナップショットも含む）。
+     */
+    private const MULTI_LANGUAGE_HINT_MODEL_PREFIX = 'gpt-transcribe';
+
     public function __construct(
         private AiUsageLedger $ledger,
         private AiCostCalculator $costs,
@@ -147,7 +152,7 @@ final class OpenAiTranscriptionGateway implements TranscriptionGateway
                 ])
                 ->post('/audio/transcriptions', [
                     'model' => $model,
-                    'language' => (string) config('kioku.transcription.language', 'ja'),
+                    ...$this->languageHintFields($model),
                     'response_format' => 'json',
                 ]);
         } catch (Throwable $e) {
@@ -337,6 +342,28 @@ final class OpenAiTranscriptionGateway implements TranscriptionGateway
         }
 
         return $stream;
+    }
+
+    /**
+     * 言語ヒントの送り方はモデルで異なる。GPT-Transcribe は配列の `languages`
+     * （multipart では `languages[]`）が単数の `language` を置き換え、両方を送ってはいけない。
+     * 旧モデル（gpt-4o-*-transcribe / whisper-1）は単数の `language` を使う。
+     * 設定が空ならヒントを送らず、API の自動判定に任せる。
+     *
+     * @return array<string, string>
+     */
+    private function languageHintFields(string $model): array
+    {
+        $language = trim((string) config('kioku.transcription.language', 'ja'));
+        if ($language === '') {
+            return [];
+        }
+
+        if (str_starts_with($model, self::MULTI_LANGUAGE_HINT_MODEL_PREFIX)) {
+            return ['languages[]' => $language];
+        }
+
+        return ['language' => $language];
     }
 
     /**

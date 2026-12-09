@@ -39,6 +39,7 @@ return [
         // 既定は GPT-Transcribe（音声1分 $0.0045。旧 gpt-4o-mini-transcribe は OpenAI で Deprecated）。
         // 料金は config/ai.php の pricing（per_audio_minute）で計算する。
         'model' => env('KIOKU_TRANSCRIPTION_MODEL', 'gpt-transcribe'),
+        // 言語ヒント。GPT-Transcribe には languages[]、旧モデルには language として送る。空なら送らない。
         'language' => env('KIOKU_TRANSCRIPTION_LANGUAGE', 'ja'),
         'timeout_seconds' => (int) env('KIOKU_TRANSCRIPTION_TIMEOUT', 120),
     ],
