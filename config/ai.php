@@ -55,6 +55,11 @@ return [
         // (checked 2026-07-14). These rates settle actual_usd; the ledger
         // reservation stays intentionally higher via the gateway's
         // conservative token estimate.
+        // OpenAI GPT-Transcribe (kioku.transcription の既定): 音声1分あたり $0.0045。
+        // 出典: https://developers.openai.com/api/docs/models/gpt-transcribe（2026-12-09 確認）。
+        // トークン単価ではなく音声の長さで課金する（per_audio_minute）。
+        'gpt-transcribe' => ['per_audio_minute' => 0.0045],
+        // 旧モデル（OpenAI では Deprecated。停止日は未発表）。KIOKU_TRANSCRIPTION_MODEL で戻せるよう残す。
         'gpt-4o-mini-transcribe' => ['input' => 1.25, 'output' => 5.0],
         'gpt-4o-mini-transcribe-2025-12-15' => ['input' => 1.25, 'output' => 5.0],
         // OpenAI embeddings (kioku.embedding). Source checked 2026-07-29:

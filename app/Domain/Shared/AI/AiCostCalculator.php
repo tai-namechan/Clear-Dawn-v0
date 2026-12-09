@@ -71,6 +71,31 @@ final class AiCostCalculator
         return AiMoney::of((string) config('ai.tool_pricing.web_search_per_request', '0.01'))->times($requests);
     }
 
+    /**
+     * 音声の長さで課金するモデル（pricing に per_audio_minute があるもの）か。
+     */
+    public function isPricedPerAudioMinute(string $model): bool
+    {
+        $pricing = config('ai.pricing')[$model] ?? null;
+
+        return is_array($pricing) && isset($pricing['per_audio_minute']);
+    }
+
+    /**
+     * 音声 $seconds 秒分の料金（1分あたりの単価を秒割り。端数は切り上げ）。
+     * 音声の長さで課金しないモデルは null。
+     */
+    public function audioDurationCost(string $model, int $seconds): ?AiMoney
+    {
+        if (! $this->isPricedPerAudioMinute($model)) {
+            return null;
+        }
+
+        $perMinute = $this->rateToString(config('ai.pricing')[$model]['per_audio_minute']);
+
+        return AiMoney::of($perMinute)->times(max(0, $seconds))->divideCeil(60);
+    }
+
     public function monthlyLimit(): AiMoney
     {
         $limit = config('ai.limits.monthly_usd_per_user', '10');
