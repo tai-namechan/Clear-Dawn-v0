@@ -71,6 +71,11 @@ final class OpenAiTranscriptionGateway implements TranscriptionGateway
      */
     private const DURATION_AUDIO_TOKENS_PER_SECOND = 40;
 
+    /**
+     * 言語ヒントを配列の `languages` で受け取るモデル名の接頭辞（日付付きスナップショットも含む）。
+     */
+    private const MULTI_LANGUAGE_HINT_MODEL_PREFIX = 'gpt-transcribe';
+
     public function __construct(
         private AiUsageLedger $ledger,
         private AiCostCalculator $costs,
@@ -147,7 +152,7 @@ final class OpenAiTranscriptionGateway implements TranscriptionGateway
                 ])
                 ->post('/audio/transcriptions', [
                     'model' => $model,
-                    'language' => (string) config('kioku.transcription.language', 'ja'),
+                    ...$this->languageHintFields($model),
                     'response_format' => 'json',
                 ]);
         } catch (Throwable $e) {
@@ -207,6 +212,8 @@ final class OpenAiTranscriptionGateway implements TranscriptionGateway
     }
 
     /**
+     * 実際の料金で確定する。音声の長さで課金するモデルは秒数から計算する（下記の分岐の先頭）。
+     *
      * Settle the reservation from whichever usage shape the provider sent:
      * token-type ({input_tokens, output_tokens}), duration-type
      * ({type: "duration", seconds}), or none at all. A settle problem never
@@ -224,7 +231,14 @@ final class OpenAiTranscriptionGateway implements TranscriptionGateway
             $tokens = $this->parseTokenUsage($usage);
             $durationSeconds = $this->parseDurationUsage($usage);
 
-            if ($tokens !== null) {
+            if ($this->costs->isPricedPerAudioMinute($model)) {
+                // 音声の長さで課金するモデル（GPT-Transcribe 等）: 応答の秒数を優先し、
+                // 無ければサーバーで測った長さ（信用できない長さは予約と同じ上限）で計算する。
+                $seconds = $durationSeconds ?? $this->reservationDurationSeconds($asset);
+                $actual = $this->costs->audioDurationCost($model, $seconds) ?? $estimated;
+                [$inputTokens, $outputTokens] = $tokens ?? [0, 0];
+                $this->ledger->settle($usageRequest->id, $actual, $inputTokens, $outputTokens);
+            } elseif ($tokens !== null) {
                 [$inputTokens, $outputTokens] = $tokens;
                 $actual = $this->costs->actualCost($model, $inputTokens, $outputTokens);
                 $this->ledger->settle($usageRequest->id, $actual, $inputTokens, $outputTokens);
@@ -330,9 +344,41 @@ final class OpenAiTranscriptionGateway implements TranscriptionGateway
         return $stream;
     }
 
+    /**
+     * 言語ヒントの送り方はモデルで異なる。GPT-Transcribe は配列の `languages`
+     * （multipart では `languages[]`）が単数の `language` を置き換え、両方を送ってはいけない。
+     * 旧モデル（gpt-4o-*-transcribe / whisper-1）は単数の `language` を使う。
+     * 設定が空ならヒントを送らず、API の自動判定に任せる。
+     *
+     * @return array<string, string>
+     */
+    private function languageHintFields(string $model): array
+    {
+        $language = trim((string) config('kioku.transcription.language', 'ja'));
+        if ($language === '') {
+            return [];
+        }
+
+        if (str_starts_with($model, self::MULTI_LANGUAGE_HINT_MODEL_PREFIX)) {
+            return ['languages[]' => $language];
+        }
+
+        return ['language' => $language];
+    }
+
+    /**
+     * 呼び出し前に予約する金額。音声の長さで課金するモデルは「長さ × 1分単価」、
+     * トークンで課金するモデルは秒数をトークンに換算して多めに見積もる。
+     */
     private function estimateReservation(string $model, MemoryAsset $asset): AiMoney
     {
         $durationSeconds = $this->reservationDurationSeconds($asset);
+
+        $perMinute = $this->costs->audioDurationCost($model, $durationSeconds);
+        if ($perMinute !== null) {
+            return $perMinute;
+        }
+
         $rates = $this->costs->ratesFor($model);
 
         return AiMoney::estimateFromTokensAndRates(

@@ -157,4 +157,21 @@ class AiCostCalculatorTest extends TestCase
             $this->assertIsArray(config('ai.pricing')[$model] ?? null, "ai.models.{$tier} ({$model}) is missing from ai.pricing");
         }
     }
+
+    public function test_audio_minute_pricing_bills_by_the_second_rounding_up(): void
+    {
+        $calculator = app(AiCostCalculator::class);
+
+        $this->assertTrue($calculator->isPricedPerAudioMinute('gpt-transcribe'));
+        $this->assertFalse($calculator->isPricedPerAudioMinute('gpt-4o-mini-transcribe'));
+        $this->assertSame('0.004500', $calculator->audioDurationCost('gpt-transcribe', 60)?->toString());
+        $this->assertSame('0.000075', $calculator->audioDurationCost('gpt-transcribe', 1)?->toString());
+        $this->assertNull($calculator->audioDurationCost('gpt-4o-mini-transcribe', 60));
+    }
+
+    public function test_divide_ceil_never_rounds_money_down(): void
+    {
+        $this->assertSame('0.000001', AiMoney::of('0.000001')->divideCeil(60)->toString());
+        $this->assertSame('0.000075', AiMoney::of('0.0045')->divideCeil(60)->toString());
+    }
 }

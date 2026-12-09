@@ -9,6 +9,7 @@ use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Models\MemoryAsset;
 use App\Domain\Kioku\Transcription\OpenAiTranscriptionGateway;
 use App\Domain\Kioku\Transcription\TranscriptionGateway;
+use App\Domain\Shared\AI\AiMoney;
 use App\Domain\Shared\Models\AiUsageLog;
 use App\Domain\Shared\Models\AiUsageRequest;
 use App\Enums\AiUsageRequestStatus;
@@ -159,6 +160,7 @@ class OpenAiTranscriptionTest extends TestCase
                 && $request->hasFile('file', null, 'audio.wav')
                 && $this->multipartValue($request, 'model') === 'gpt-4o-mini-transcribe-2025-12-15'
                 && $this->multipartValue($request, 'language') === 'ja'
+                && $this->multipartValue($request, 'languages[]') === null
                 && $this->multipartValue($request, 'response_format') === 'json';
         });
 
@@ -490,6 +492,127 @@ class OpenAiTranscriptionTest extends TestCase
             ->sole();
         $this->assertSame(0, (int) $log->input_tokens);
         $this->assertSame(0, (int) $log->output_tokens);
+    }
+
+    /**
+     * 環境変数で上書きしていなければ GPT-Transcribe を使う（.env の値に左右されないよう設定ファイルを読む）。
+     */
+    public function test_gpt_transcribe_is_the_default_model(): void
+    {
+        $this->assertStringContainsString(
+            "env('KIOKU_TRANSCRIPTION_MODEL', 'gpt-transcribe')",
+            (string) file_get_contents(base_path('config/kioku.php')),
+        );
+    }
+
+    /**
+     * GPT-Transcribe は音声1分 $0.0045。9秒なら 9 × 0.0045 / 60 = $0.000675。
+     */
+    public function test_gpt_transcribe_reserves_and_settles_by_audio_length(): void
+    {
+        config(['kioku.transcription.model' => 'gpt-transcribe']);
+        Http::fake([
+            $this->openAiFakePattern() => Http::response([
+                'text' => '新しいモデルの文字起こし',
+                'usage' => ['type' => 'duration', 'seconds' => 9],
+            ]),
+        ]);
+        Bus::fake([EnrichMemoryJob::class]);
+        $user = User::factory()->create();
+        ['memory' => $memory] = $this->createVoiceMemoryWithAsset($user, durationMs: 9000);
+
+        (new TranscribeMemoryAudioJob($memory->id))->handle(app(TranscriptionGateway::class));
+
+        $this->assertSame('新しいモデルの文字起こし', $memory->fresh()->transcript_text);
+        $usageRequest = $this->transcriptionUsageRequest();
+        $this->assertSame('gpt-transcribe', $usageRequest?->model);
+        $this->assertSame(AiUsageRequestStatus::Settled, $usageRequest->status);
+        $this->assertSame('0.000675', AiMoney::of((string) $usageRequest->estimated_usd)->toString());
+        $this->assertSame('0.000675', AiMoney::of((string) $usageRequest->actual_usd)->toString());
+        Http::assertSent(fn (Request $request): bool => $this->multipartValue($request, 'model') === 'gpt-transcribe');
+    }
+
+    /**
+     * GPT-Transcribe は `languages` が単数の `language` を置き換える（両方は送らない）。
+     */
+    public function test_gpt_transcribe_sends_the_language_hint_as_languages_array(): void
+    {
+        config(['kioku.transcription.model' => 'gpt-transcribe']);
+        Http::fake([
+            $this->openAiFakePattern() => Http::response([
+                'text' => '日本語の文字起こし',
+                'languages' => [['code' => 'ja']],
+                'usage' => ['type' => 'duration', 'seconds' => 3],
+            ]),
+        ]);
+        Bus::fake([EnrichMemoryJob::class]);
+        $user = User::factory()->create();
+        ['memory' => $memory] = $this->createVoiceMemoryWithAsset($user, durationMs: 3000);
+
+        (new TranscribeMemoryAudioJob($memory->id))->handle(app(TranscriptionGateway::class));
+
+        $this->assertSame('日本語の文字起こし', $memory->fresh()->transcript_text);
+        Http::assertSent(fn (Request $request): bool => $this->multipartValue($request, 'languages[]') === 'ja'
+            && $this->multipartValue($request, 'language') === null);
+    }
+
+    public function test_empty_language_setting_sends_no_language_hint(): void
+    {
+        config([
+            'kioku.transcription.model' => 'gpt-transcribe',
+            'kioku.transcription.language' => '',
+        ]);
+        Http::fake([
+            $this->openAiFakePattern() => Http::response([
+                'text' => '自動判定',
+                'usage' => ['type' => 'duration', 'seconds' => 3],
+            ]),
+        ]);
+        Bus::fake([EnrichMemoryJob::class]);
+        $user = User::factory()->create();
+        ['memory' => $memory] = $this->createVoiceMemoryWithAsset($user, durationMs: 3000);
+
+        (new TranscribeMemoryAudioJob($memory->id))->handle(app(TranscriptionGateway::class));
+
+        Http::assertSent(fn (Request $request): bool => $this->multipartValue($request, 'languages[]') === null
+            && $this->multipartValue($request, 'language') === null
+            && $this->multipartValue($request, 'model') === 'gpt-transcribe');
+    }
+
+    public function test_gpt_transcribe_without_usage_settles_from_the_measured_length(): void
+    {
+        config(['kioku.transcription.model' => 'gpt-transcribe']);
+        Http::fake([
+            $this->openAiFakePattern() => Http::response(['text' => 'usage なし']),
+        ]);
+        Bus::fake([EnrichMemoryJob::class]);
+        $user = User::factory()->create();
+        ['memory' => $memory] = $this->createVoiceMemoryWithAsset($user, durationMs: 60_000);
+
+        (new TranscribeMemoryAudioJob($memory->id))->handle(app(TranscriptionGateway::class));
+
+        $usageRequest = $this->transcriptionUsageRequest();
+        // 60 秒 = 1 分 × $0.0045
+        $this->assertSame('0.004500', AiMoney::of((string) $usageRequest?->actual_usd)->toString());
+    }
+
+    public function test_gpt_transcribe_ignores_token_usage_and_still_bills_by_length(): void
+    {
+        config(['kioku.transcription.model' => 'gpt-transcribe']);
+        Http::fake([
+            $this->openAiFakePattern() => Http::response([
+                'text' => 'トークンの usage 付き',
+                'usage' => ['type' => 'tokens', 'input_tokens' => 999_999, 'output_tokens' => 10],
+            ]),
+        ]);
+        Bus::fake([EnrichMemoryJob::class]);
+        $user = User::factory()->create();
+        ['memory' => $memory] = $this->createVoiceMemoryWithAsset($user, durationMs: 30_000);
+
+        (new TranscribeMemoryAudioJob($memory->id))->handle(app(TranscriptionGateway::class));
+
+        // 30 秒 × $0.0045 / 60 = $0.00225（トークン数では計算しない）
+        $this->assertSame('0.002250', AiMoney::of((string) $this->transcriptionUsageRequest()?->actual_usd)->toString());
     }
 
     public function test_missing_usage_settles_at_the_reserved_estimate(): void
