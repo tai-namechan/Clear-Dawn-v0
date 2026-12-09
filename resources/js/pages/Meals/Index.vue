@@ -1,32 +1,15 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import {
-    Camera,
-    ChevronDown,
-    ChevronRight,
-    Coffee,
-    Cookie,
-    Copy,
-    Download,
-    Leaf,
-    MoreVertical,
-    Plus,
-    ScanBarcode,
-    Search,
-    Star,
-    Store,
-    Sun,
-    Utensils,
-} from '@lucide/vue';
+import { Camera, Download, Plus, ScanBarcode, Search, Star } from '@lucide/vue';
 import type { EChartsCoreOption } from 'echarts/core';
 import { computed, ref, watch } from 'vue';
-import type { Component } from 'vue';
 import BarcodeLookupModal from '@/components/BarcodeLookupModal.vue';
-import CdProgressRing from '@/components/CdProgressRing.vue';
 import DateNavigator from '@/components/DateNavigator.vue';
+import MealAddPanel from '@/components/meals/MealAddPanel.vue';
+import MealSectionCard from '@/components/meals/MealSectionCard.vue';
 import MealsSettingsPanel from '@/components/meals/MealsSettingsPanel.vue';
+import MealsSummaryStrip from '@/components/meals/MealsSummaryStrip.vue';
 import MealsTrendsPanel from '@/components/meals/MealsTrendsPanel.vue';
-import PageSectionCard from '@/components/PageSectionCard.vue';
 import PageTabShell from '@/components/PageTabShell.vue';
 import PageViewTabs from '@/components/PageViewTabs.vue';
 import BodyStoryExportButton from '@/components/records/BodyStoryExportButton.vue';
@@ -40,14 +23,15 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { apiFetch } from '@/lib/apiFetch';
 import {
     CHART_COLORS,
@@ -58,10 +42,8 @@ import {
     chartSplitLine,
     nutritionSeriesByDate,
 } from '@/lib/chartTheme';
-import { kcalAchievement as calculateKcalAchievement } from '@/lib/kcalAchievement.mjs';
 import { hapticSuccess } from '@/lib/native/haptics';
 import { PFC_COLORS } from '@/lib/pfcColors';
-import { nutrientProgress } from '@/lib/pfcShare.mjs';
 import type {
     FoodItem,
     MealEntry,
@@ -139,6 +121,66 @@ const restaurantInitialStep = ref<'photo_capture' | 'menu_input' | undefined>(
     undefined,
 );
 
+/** 追加パネル（スマホはシート、パソコンは右側）で選んでいる区分。 */
+const addMealType = ref<MealSection['meal_type']>(nextMealType());
+const addSheetOpen = ref(false);
+const addPanelAside = ref<HTMLElement | null>(null);
+
+/**
+ * 追加パネルを開く。パソコンでは右側のパネルの区分を切り替えて検索欄へ移り、
+ * スマホでは下からシートを出す。
+ */
+function openAddPanel(mealType?: MealSection['meal_type']): void {
+    addMealType.value = mealType ?? nextMealType();
+
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+        addPanelAside.value
+            ?.querySelector<HTMLInputElement>('input[type="search"]')
+            ?.focus();
+
+        return;
+    }
+
+    addSheetOpen.value = true;
+}
+
+/**
+ * シートの中から別の画面（モーダル）を開くときは、先にシートを閉じる（重ねて開かない）。
+ */
+function fromSheet(open: () => void | Promise<void>): void {
+    addSheetOpen.value = false;
+    void open();
+}
+
+/** 手入力（食品を登録せずに栄養を直接入れる）。 */
+function openManualEntry(): void {
+    openAddEntry(addMealType.value);
+    entryTab.value = 'direct';
+}
+
+/** スマホの食事画面で、合計の下に出す3つの登録方法（iOS 版の標準デザイン）。 */
+const quickMethods = [
+    {
+        key: 'barcode',
+        label: 'バーコード',
+        icon: ScanBarcode,
+        run: openBarcodeScanner,
+    },
+    {
+        key: 'search',
+        label: '食品検索',
+        icon: Search,
+        run: () => openAddPanel(),
+    },
+    { key: 'photo', label: '写真で記録', icon: Camera, run: openPhotoEstimate },
+] as const;
+
+function onPanelSaved(count: number): void {
+    addSheetOpen.value = false;
+    message.value = `${count}品を記録しました。`;
+    router.reload({ only: ['sections', 'totals', 'chartPoints', 'goal'] });
+}
+
 const entryPreview = computed(() => {
     const q = Number(entryForm.value.quantity) || 0;
     const baseKcal = Number(
@@ -177,61 +219,6 @@ watch(
         };
     },
 );
-
-const achievement = computed(() =>
-    calculateKcalAchievement(props.totals.kcal, props.goal?.kcal),
-);
-
-const pfcSummary = computed(() =>
-    [
-        {
-            key: 'p',
-            letter: 'P',
-            label: 'たんぱく質',
-            grams: props.totals.protein_g,
-            goal: props.goal ? Number(props.goal.protein_g) : null,
-        },
-        {
-            key: 'f',
-            letter: 'F',
-            label: '脂質',
-            grams: props.totals.fat_g,
-            goal: props.goal ? Number(props.goal.fat_g) : null,
-        },
-        {
-            key: 'c',
-            letter: 'C',
-            label: '炭水化物',
-            grams: props.totals.carb_g,
-            goal: props.goal ? Number(props.goal.carb_g) : null,
-        },
-    ].map((row) => ({
-        ...row,
-        progress: nutrientProgress(row.grams, row.goal),
-    })),
-);
-
-const mealTypeMeta: Record<
-    MealSection['meal_type'],
-    { icon: Component; className: string }
-> = {
-    breakfast: {
-        icon: Coffee,
-        className: 'bg-amber-50 text-amber-600',
-    },
-    lunch: {
-        icon: Sun,
-        className: 'bg-sky-50 text-sky-600',
-    },
-    snack: {
-        icon: Cookie,
-        className: 'bg-violet-50 text-violet-600',
-    },
-    dinner: {
-        icon: Leaf,
-        className: 'bg-emerald-50 text-emerald-600',
-    },
-};
 
 const kcalChartOption = computed<EChartsCoreOption>(() => {
     const { dates, values } = nutritionSeriesByDate(
@@ -418,20 +405,6 @@ function openAddEntry(mealType?: MealSection['meal_type']): void {
     void searchFoods('');
 }
 
-function openQuickFoodSearch(): void {
-    openAddEntry();
-    entryTab.value = 'food';
-    showUsualSections.value = false;
-    void searchFoods('');
-}
-
-function openUsualMeals(): void {
-    openAddEntry();
-    entryTab.value = 'food';
-    showUsualSections.value = true;
-    void loadUsualFoods();
-}
-
 function openBarcodeScanner(): void {
     showBarcodeModal.value = true;
 }
@@ -501,92 +474,6 @@ async function copyPreviousDay(): Promise<void> {
     } finally {
         saving.value = false;
     }
-}
-
-/** Mockup: three large tiles for the most common ways to log a meal. */
-const quickTiles = [
-    {
-        key: 'barcode',
-        title: 'バーコード',
-        subtitle: 'スキャン',
-        icon: ScanBarcode,
-        run: openBarcodeScanner,
-    },
-    {
-        key: 'search',
-        title: '食品を',
-        subtitle: '検索',
-        icon: Search,
-        run: openQuickFoodSearch,
-    },
-    {
-        key: 'photo',
-        title: '写真で',
-        subtitle: '栄養登録',
-        icon: Camera,
-        run: openPhotoEstimate,
-    },
-] as const;
-
-/** Shortcut rows under the tiles. */
-const quickRows = [
-    {
-        key: 'usual',
-        title: 'いつもの食事',
-        icon: Utensils,
-        run: openUsualMeals,
-    },
-    {
-        key: 'copy',
-        title: '前日の食事をコピー',
-        icon: Copy,
-        run: copyPreviousDay,
-    },
-    {
-        key: 'menu',
-        title: '外食メニューから推定',
-        icon: Store,
-        run: openMenuEstimate,
-    },
-    {
-        key: 'manual',
-        title: '食事を手入力',
-        icon: Plus,
-        run: () => openAddEntry(),
-    },
-] as const;
-
-const openMealSections = ref<MealSection['meal_type'][]>([]);
-
-/** Breakfast / lunch / dinner always show; snacks only when recorded. */
-const visibleSections = computed(() =>
-    props.sections.filter(
-        (section) =>
-            section.meal_type !== 'snack' || section.entries.length > 0,
-    ),
-);
-
-function isMealSectionOpen(mealType: MealSection['meal_type']): boolean {
-    return openMealSections.value.includes(mealType);
-}
-
-function onMealSectionClick(section: MealSection): void {
-    if (section.entries.length === 0) {
-        openAddEntry(section.meal_type);
-
-        return;
-    }
-
-    openMealSections.value = isMealSectionOpen(section.meal_type)
-        ? openMealSections.value.filter((type) => type !== section.meal_type)
-        : [...openMealSections.value, section.meal_type];
-}
-
-function sectionThumb(section: MealSection): string | null {
-    return (
-        section.entries.find((entry) => entry.has_photo && entry.photo_url)
-            ?.photo_url ?? null
-    );
 }
 
 function openEditEntry(entry: MealEntry): void {
@@ -841,113 +728,10 @@ function applyChartFilter(): void {
         >
             <PageTabShell
                 title="食事"
+                compact
                 :back-href="`/records?date=${date}`"
                 back-label="パフォーマンス管理"
             >
-                <template #hero>
-                    <div class="cd-meal-hero">
-                        <div class="flex items-center gap-4">
-                            <CdProgressRing
-                                :percent="achievement.ringPercent"
-                                size="xl"
-                                :label="
-                                    achievement.percent === null
-                                        ? `本日の摂取 ${formatNum(totals.kcal)} kcal`
-                                        : `本日の摂取 ${formatNum(totals.kcal)} kcal、目標の ${achievement.percent}%`
-                                "
-                            >
-                                <span class="cd-meal-ring-caption"
-                                    >本日の摂取</span
-                                >
-                                <span class="cd-meal-ring-value"
-                                    >{{ formatNum(totals.kcal)
-                                    }}<small>kcal</small></span
-                                >
-                                <span class="cd-meal-ring-caption">{{
-                                    goal
-                                        ? `/ ${formatNum(goal.kcal)} kcal`
-                                        : '目標未設定'
-                                }}</span>
-                            </CdProgressRing>
-                            <div class="ml-auto">
-                                <p
-                                    v-if="achievement.status === 'over'"
-                                    class="cd-meal-remaining cd-meal-remaining--over"
-                                >
-                                    <span>超過</span>
-                                    <strong
-                                        >+{{
-                                            formatNum(
-                                                achievement.difference ?? 0,
-                                            )
-                                        }}<small>kcal</small></strong
-                                    >
-                                </p>
-                                <p
-                                    v-else-if="achievement.status !== 'unset'"
-                                    class="cd-meal-remaining"
-                                >
-                                    <span>残り</span>
-                                    <strong
-                                        >{{
-                                            formatNum(
-                                                Math.abs(
-                                                    achievement.difference ?? 0,
-                                                ),
-                                            )
-                                        }}<small>kcal</small></strong
-                                    >
-                                </p>
-                                <Button
-                                    v-else
-                                    type="button"
-                                    size="sm"
-                                    class="rounded-full font-sans"
-                                    @click="openGoalModal"
-                                >
-                                    目標を設定
-                                </Button>
-                            </div>
-                        </div>
-                        <ul
-                            class="mt-4 grid grid-cols-3 gap-3"
-                            aria-label="PFC"
-                        >
-                            <li v-for="row in pfcSummary" :key="row.key">
-                                <p
-                                    class="flex items-center gap-1.5 font-sans text-[11px] text-cd-ink-muted"
-                                >
-                                    <span
-                                        :class="`cd-pfc-letter cd-pfc-letter--${row.key}`"
-                                        >{{ row.letter }}</span
-                                    >
-                                    {{ row.label }}
-                                </p>
-                                <p
-                                    class="mt-1 font-sans text-base font-bold whitespace-nowrap text-cd-ink tabular-nums"
-                                >
-                                    {{ formatNum(row.grams)
-                                    }}<small class="text-xs font-semibold">
-                                        g</small
-                                    ><span
-                                        v-if="row.goal !== null"
-                                        class="text-[11px] font-medium text-cd-ink-muted"
-                                    >
-                                        / {{ formatNum(row.goal) }} g</span
-                                    >
-                                </p>
-                                <div class="cd-pfc-bar">
-                                    <span
-                                        :class="`cd-pfc-bar-fill cd-pfc-bar-fill--${row.key}`"
-                                        :style="{
-                                            width: `${row.progress ?? 0}%`,
-                                        }"
-                                    />
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                </template>
                 <template #calendar>
                     <DateNavigator
                         compact
@@ -966,7 +750,16 @@ function applyChartFilter(): void {
                     <PageViewTabs
                         v-model="activeTab"
                         :tabs="viewTabs"
+                        variant="underline"
                         aria-label="食事記録表示切替"
+                    />
+                </template>
+                <template #hero>
+                    <MealsSummaryStrip
+                        v-show="activeTab === 'today'"
+                        :totals="totals"
+                        :goal="goal"
+                        @edit-goal="openGoalModal"
                     />
                 </template>
             </PageTabShell>
@@ -1014,271 +807,115 @@ function applyChartFilter(): void {
                 />
             </section>
 
-            <!-- 今日: quick logging, then today's meals by type (mockup) -->
-            <div v-show="activeTab === 'today'" class="flex flex-col gap-4">
-                <div class="grid grid-cols-3 gap-3">
+            <!-- 今日: 食べたものを最初に見せ、追加はパネル（スマホはシート、パソコンは右側）にまとめる -->
+            <div
+                v-show="activeTab === 'today'"
+                class="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-5"
+            >
+                <nav
+                    aria-label="よく使う登録方法"
+                    class="grid grid-cols-3 gap-2.5 lg:hidden"
+                >
                     <button
-                        v-for="tile in quickTiles"
-                        :key="tile.key"
+                        v-for="method in quickMethods"
+                        :key="method.key"
                         type="button"
-                        class="cd-panel cd-meal-tile"
-                        @click="tile.run()"
+                        class="cd-meals-card flex h-[76px] flex-col items-center justify-center gap-1.5 font-sans text-[13px] font-bold"
+                        @click="method.run()"
                     >
                         <component
-                            :is="tile.icon"
-                            :size="28"
-                            :stroke-width="1.6"
+                            :is="method.icon"
+                            :size="24"
+                            :stroke-width="1.8"
+                            class="cd-meals-link"
                             aria-hidden="true"
                         />
-                        <span class="mt-2 block">{{ tile.title }}</span>
-                        <span class="block">{{ tile.subtitle }}</span>
-                    </button>
-                </div>
-
-                <nav class="cd-panel overflow-hidden" aria-label="記録の近道">
-                    <button
-                        v-for="row in quickRows"
-                        :key="row.key"
-                        type="button"
-                        class="cd-meal-row"
-                        :disabled="row.key === 'copy' && saving"
-                        @click="row.run()"
-                    >
-                        <component
-                            :is="row.icon"
-                            :size="20"
-                            :stroke-width="1.7"
-                            aria-hidden="true"
-                            class="text-[var(--cd-gold)]"
-                        />
-                        <span class="flex-1 text-left">{{ row.title }}</span>
-                        <ChevronRight
-                            :size="18"
-                            :stroke-width="1.7"
-                            aria-hidden="true"
-                            class="text-cd-ink-muted/70"
-                        />
+                        <span class="cd-meals-ink">{{ method.label }}</span>
                     </button>
                 </nav>
-
-                <PageSectionCard padding="none" aria-label="今日の食事記録">
-                    <div
-                        class="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2"
-                    >
-                        <h2 class="font-sans text-lg font-bold text-cd-ink">
-                            本日の食事
-                        </h2>
-                        <p
-                            class="font-sans text-base font-bold text-cd-ink tabular-nums"
-                        >
-                            {{ formatNum(totals.kcal) }}
-                            <span class="text-xs font-medium text-cd-ink-muted"
-                                >kcal</span
-                            >
-                        </p>
-                    </div>
-
-                    <ul class="flex flex-col">
-                        <li
-                            v-for="section in visibleSections"
+                <section
+                    aria-label="今日の食事記録"
+                    class="flex min-w-0 flex-col gap-3 lg:flex-[3]"
+                >
+                    <div class="grid gap-3 lg:grid-cols-2 lg:items-start">
+                        <MealSectionCard
+                            v-for="section in sections"
                             :key="section.meal_type"
-                            class="border-t border-cd-line/70"
-                        >
-                            <button
-                                type="button"
-                                class="flex w-full items-center gap-3 px-4 py-3 text-left"
-                                :aria-expanded="
-                                    section.entries.length > 0
-                                        ? isMealSectionOpen(section.meal_type)
-                                        : undefined
-                                "
-                                @click="onMealSectionClick(section)"
-                            >
-                                <span
-                                    v-if="sectionThumb(section)"
-                                    class="size-14 shrink-0 overflow-hidden rounded-xl border border-cd-line bg-cd-surface"
-                                >
-                                    <img
-                                        :src="
-                                            sectionThumb(section) ?? undefined
-                                        "
-                                        alt=""
-                                        class="size-full object-cover"
-                                    />
-                                </span>
-                                <span
-                                    v-else
-                                    class="flex size-14 shrink-0 items-center justify-center rounded-xl"
-                                    :class="
-                                        mealTypeMeta[section.meal_type]
-                                            .className
-                                    "
-                                    aria-hidden="true"
-                                >
-                                    <component
-                                        :is="
-                                            mealTypeMeta[section.meal_type].icon
-                                        "
-                                        :size="22"
-                                        :stroke-width="1.7"
-                                    />
-                                </span>
-                                <span class="min-w-0 flex-1">
-                                    <span
-                                        class="block font-sans text-[15px] font-bold text-cd-ink"
-                                        >{{ section.label }}</span
-                                    >
-                                    <span
-                                        class="block truncate font-sans text-xs text-cd-ink-muted"
-                                        >{{
-                                            section.entries.length > 0
-                                                ? section.entries
-                                                      .map(
-                                                          (entry) => entry.name,
-                                                      )
-                                                      .join('・')
-                                                : '未記録 · タップして追加'
-                                        }}</span
-                                    >
-                                </span>
-                                <span
-                                    class="shrink-0 font-sans text-sm font-semibold text-cd-ink tabular-nums"
-                                    >{{
-                                        section.entries.length > 0
-                                            ? `${formatNum(section.subtotal.kcal)} kcal`
-                                            : '—'
-                                    }}</span
-                                >
-                                <ChevronDown
-                                    v-if="section.entries.length > 0"
-                                    :size="18"
-                                    :stroke-width="1.7"
-                                    aria-hidden="true"
-                                    class="shrink-0 text-cd-ink-muted/70 transition-transform"
-                                    :class="{
-                                        'rotate-180': isMealSectionOpen(
-                                            section.meal_type,
-                                        ),
-                                    }"
-                                />
-                                <Plus
-                                    v-else
-                                    :size="18"
-                                    :stroke-width="1.7"
-                                    aria-hidden="true"
-                                    class="shrink-0 text-cd-ink-muted/70"
-                                />
-                            </button>
-
-                            <ul
-                                v-if="
-                                    section.entries.length > 0 &&
-                                    isMealSectionOpen(section.meal_type)
-                                "
-                                class="mx-4 mb-3 flex flex-col rounded-2xl bg-[#f7f5fb]"
-                            >
-                                <li
-                                    v-for="entry in section.entries"
-                                    :key="entry.id"
-                                    class="flex items-center gap-3 border-b border-white px-3 py-2.5 last:border-b-0"
-                                >
-                                    <button
-                                        v-if="
-                                            entry.has_photo && entry.photo_url
-                                        "
-                                        type="button"
-                                        class="size-10 shrink-0 overflow-hidden rounded-lg border border-cd-line bg-cd-surface"
-                                        :aria-label="`${entry.name} の写真を見る`"
-                                        @click="openPhotoPreview(entry)"
-                                    >
-                                        <img
-                                            :src="entry.photo_url"
-                                            :alt="entry.name"
-                                            class="size-full object-cover"
-                                        />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="min-w-0 flex-1 text-left"
-                                        :aria-label="`${entry.name} を編集`"
-                                        @click="openEditEntry(entry)"
-                                    >
-                                        <span
-                                            class="block truncate font-sans text-sm text-cd-ink"
-                                        >
-                                            {{ entry.name }}
-                                            <span class="text-cd-ink-muted"
-                                                >×
-                                                {{
-                                                    formatNum(entry.quantity)
-                                                }}</span
-                                            >
-                                        </span>
-                                        <span
-                                            class="block font-sans text-[11px] text-cd-ink-muted tabular-nums"
-                                            >{{ formatNum(entry.kcal) }} kcal ·
-                                            P {{ formatNum(entry.protein_g) }} ·
-                                            F {{ formatNum(entry.fat_g) }} · C
-                                            {{ formatNum(entry.carb_g) }}</span
-                                        >
-                                    </button>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger as-child>
-                                            <button
-                                                type="button"
-                                                class="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-cd-ink-muted hover:bg-white"
-                                                :aria-label="`${entry.name} の操作`"
-                                            >
-                                                <MoreVertical
-                                                    :size="18"
-                                                    :stroke-width="1.8"
-                                                />
-                                            </button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuItem
-                                                @select="openEditEntry(entry)"
-                                                >編集</DropdownMenuItem
-                                            >
-                                            <DropdownMenuItem
-                                                @select="openCopyEntry(entry)"
-                                                >コピー</DropdownMenuItem
-                                            >
-                                            <DropdownMenuItem
-                                                class="text-destructive"
-                                                @select="deleteEntry(entry)"
-                                                >削除</DropdownMenuItem
-                                            >
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </li>
-                                <li class="px-3 py-2">
-                                    <button
-                                        type="button"
-                                        class="inline-flex items-center gap-1 font-sans text-xs font-semibold text-[var(--cd-hero-primary)]"
-                                        @click="openAddEntry(section.meal_type)"
-                                    >
-                                        <Plus :size="14" :stroke-width="1.8" />
-                                        {{ section.label }}に追加
-                                    </button>
-                                </li>
-                            </ul>
-                        </li>
-                    </ul>
-
-                    <div
-                        class="flex justify-end border-t border-cd-line/70 px-4 py-3"
-                    >
+                            :section="section"
+                            @add="openAddPanel"
+                            @edit="openEditEntry"
+                            @copy="openCopyEntry"
+                            @remove="deleteEntry"
+                            @preview-photo="openPhotoPreview"
+                        />
+                    </div>
+                    <div class="flex justify-end pb-16 lg:pb-0">
                         <BodyStoryExportButton
                             kind="nutrition"
                             :date="date"
                             label="今日の食事を画像にする"
                         />
                     </div>
-                </PageSectionCard>
+                </section>
+                <aside
+                    ref="addPanelAside"
+                    aria-label="食事を記録"
+                    class="cd-meals-soft sticky top-4 hidden max-h-[calc(100vh-6rem)] flex-col gap-3 p-4 lg:flex lg:flex-[2]"
+                >
+                    <h2 class="cd-meals-ink font-sans text-base font-bold">
+                        食事を記録
+                    </h2>
+                    <MealAddPanel
+                        v-model:meal-type="addMealType"
+                        :date="date"
+                        @barcode="openBarcodeScanner"
+                        @photo="openPhotoEstimate"
+                        @menu="openMenuEstimate"
+                        @manual="openManualEntry"
+                        @copy-previous-day="copyPreviousDay"
+                        @saved="onPanelSaved"
+                    />
+                </aside>
             </div>
         </div>
     </div>
+
+    <!-- スマホ: 右下の「記録する」と、下から出す追加シート -->
+    <button
+        v-show="activeTab === 'today'"
+        type="button"
+        class="cd-meals-action fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex h-[52px] items-center gap-1.5 rounded-full px-5 font-sans text-[15px] font-bold shadow-[0_6px_16px_rgba(41,39,53,0.22)] lg:hidden"
+        @click="openAddPanel()"
+    >
+        <Plus :size="18" :stroke-width="2.2" aria-hidden="true" />
+        記録する
+    </button>
+    <Sheet v-model:open="addSheetOpen">
+        <SheetContent
+            side="bottom"
+            class="h-[88dvh] rounded-t-[20px] bg-[var(--cd-theme-bg)] px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        >
+            <SheetHeader class="p-0">
+                <SheetTitle class="cd-meals-ink font-sans text-lg font-bold"
+                    >食事を記録</SheetTitle
+                >
+                <SheetDescription class="sr-only"
+                    >区分を選び、食品を選んでまとめて記録します。</SheetDescription
+                >
+            </SheetHeader>
+            <MealAddPanel
+                v-model:meal-type="addMealType"
+                :date="date"
+                class="min-h-0 flex-1"
+                @barcode="fromSheet(openBarcodeScanner)"
+                @photo="fromSheet(openPhotoEstimate)"
+                @menu="fromSheet(openMenuEstimate)"
+                @manual="fromSheet(openManualEntry)"
+                @copy-previous-day="fromSheet(copyPreviousDay)"
+                @saved="onPanelSaved"
+            />
+        </SheetContent>
+    </Sheet>
 
     <Dialog :open="showGoalModal" @update:open="(v) => (showGoalModal = v)">
         <DialogContent class="bg-cd-surface sm:max-w-md">
