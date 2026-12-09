@@ -10,6 +10,8 @@ export type UseAsyncPollOptions = {
     maxDurationMs?: number;
     /** Called on each tick. Must not overlap — in-flight ticks are skipped. */
     tick: () => void | Promise<void>;
+    /** maxDurationMs に達して止まったときに1回呼ぶ（待つのをやめたことを画面に出すため）。 */
+    onTimeout?: () => void;
 };
 
 /**
@@ -66,6 +68,7 @@ export function useAsyncPoll(options: UseAsyncPollOptions): {
 
         if (startedAt !== null && Date.now() - startedAt >= maxDurationMs) {
             stop();
+            options.onTimeout?.();
 
             return;
         }

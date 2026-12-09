@@ -8,7 +8,8 @@ const SCENE_RULES = [
     // The matrix sits on the calm pagoda washi so the cherry blossoms do not compete.
     [/^Dashboard$/, 'settings'],
     [/^(Goals\/|LifeAreas\/)/, 'today'],
-    [/^Meals\//, 'food'],
+    // 食事は毎日の記録が主役なので、テーマの無地の地にする（数字と一覧を読みやすく）。
+    [/^Meals\//, 'plain'],
     [/^Records\//, 'condition'],
     [
         /^(Routines|Plans|Sessions|Programs|RoutineItems|History|Videos)\//,
@@ -19,7 +20,7 @@ const SCENE_RULES = [
 
 /**
  * @param {string | null | undefined} component Inertia page component name
- * @returns {'today' | 'food' | 'condition' | 'practice' | 'settings'}
+ * @returns {'today' | 'food' | 'condition' | 'practice' | 'settings' | 'plain'}
  */
 export function backgroundScene(component) {
     const name = String(component ?? '');

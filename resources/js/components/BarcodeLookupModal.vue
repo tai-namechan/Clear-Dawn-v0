@@ -13,8 +13,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useBarcodeScan } from '@/composables/useBarcodeScan';
+import { useFoodLookupPoll } from '@/composables/useFoodLookupPoll';
 import { downscaleLabelImage } from '@/composables/useLabelImageCapture';
 import { apiFetch, ApiError } from '@/lib/apiFetch';
+import type { FoodLookupResult } from '@/lib/foodLookupPoll.mjs';
 import { scanNativeBarcode } from '@/lib/native/barcode';
 import { takeNativePhoto } from '@/lib/native/camera';
 import { hapticTap } from '@/lib/native/haptics';
@@ -31,16 +33,7 @@ type Step =
     | 'manual'
     | 'one_off';
 
-interface LookupResult {
-    name: string | null;
-    brands: string | null;
-    serving_label: string;
-    per: string;
-    kcal: number | null;
-    protein_g: number | null;
-    fat_g: number | null;
-    carb_g: number | null;
-}
+type LookupResult = FoodLookupResult;
 
 interface Props {
     open: boolean;
@@ -78,7 +71,6 @@ const errorMessage = ref<string | null>(null);
 const ocrFile = ref<File | null>(null);
 const ocrPreviewUrl = ref<string | null>(null);
 const labelFileInput = ref<HTMLInputElement | null>(null);
-let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
 const confirmForm = ref({
     name: '',
@@ -200,16 +192,9 @@ function reset(): void {
 }
 
 function cleanup(): void {
-    clearPollTimer();
+    lookupPoll.stop();
     stopCamera();
     clearOcrFile();
-}
-
-function clearPollTimer(): void {
-    if (pollTimer !== null) {
-        clearTimeout(pollTimer);
-        pollTimer = null;
-    }
 }
 
 function clearOcrFile(): void {
@@ -289,7 +274,6 @@ async function submitBarcode(code: string): Promise<void> {
         lookupId.value = data.lookup_id ?? null;
         pollingKind.value = 'off';
         step.value = 'polling';
-        startPolling();
     } catch (e) {
         if (e instanceof ApiError && e.status === 422) {
             const body = e.body as { errors?: Record<string, string[]> };
@@ -303,68 +287,51 @@ async function submitBarcode(code: string): Promise<void> {
     }
 }
 
-function startPolling(): void {
-    clearPollTimer();
-    pollTimer = setTimeout(() => void pollLookup(), 500);
-}
-
-async function pollLookup(): Promise<void> {
-    if (!lookupId.value || step.value !== 'polling') {
-        return;
-    }
-
-    try {
-        const data = await apiFetch<{
-            status: string;
-            result?: LookupResult;
-            source?: string;
-            error_code?: string;
-        }>(`/meals/barcode-lookup/${lookupId.value}`);
-
-        if (data.status === 'found' && data.result) {
-            lookupResult.value = data.result;
-            lookupSource.value = data.source ?? null;
-            prefillConfirmForm(data.result);
-            step.value = 'confirm';
-
-            return;
-        }
-
-        if (data.status === 'not_found') {
-            errorMessage.value = null;
+/**
+ * 調べている途中の結果を待つ（step が polling のあいだ。上限5分）。
+ */
+const lookupPoll = useFoodLookupPoll({
+    lookupId,
+    active: () => step.value === 'polling',
+    onFound: (result, source) => {
+        lookupResult.value = result;
+        lookupSource.value = source;
+        prefillConfirmForm(result);
+        step.value = 'confirm';
+    },
+    onNotFound: () => {
+        errorMessage.value = null;
+        step.value = 'not_found';
+    },
+    onFailed: (errorCode) => {
+        if (errorCode === 'ocr_unreadable') {
+            errorMessage.value =
+                '成分表を読み取れませんでした。明るい場所で成分表全体が写るように撮り直してください。';
+            step.value = 'ocr_capture';
+        } else if (errorCode === 'ocr_quota_exceeded') {
+            errorMessage.value =
+                '今月のAI利用枠を使い切ったため読み取れません。手入力で登録してください。';
             step.value = 'not_found';
-
-            return;
+        } else if (errorCode?.startsWith('ocr_')) {
+            errorMessage.value =
+                '読み取りに失敗しました。もう一度撮影するか、手入力で登録してください。';
+            step.value = 'ocr_capture';
+        } else {
+            errorMessage.value =
+                '照合に失敗しました。成分表撮影または手入力で続けられます。';
+            step.value = 'not_found';
         }
-
-        if (data.status === 'failed') {
-            if (data.error_code === 'ocr_unreadable') {
-                errorMessage.value =
-                    '成分表を読み取れませんでした。明るい場所で成分表全体が写るように撮り直してください。';
-                step.value = 'ocr_capture';
-            } else if (data.error_code === 'ocr_quota_exceeded') {
-                errorMessage.value =
-                    '今月のAI利用枠を使い切ったため読み取れません。手入力で登録してください。';
-                step.value = 'not_found';
-            } else if (data.error_code?.startsWith('ocr_')) {
-                errorMessage.value =
-                    '読み取りに失敗しました。もう一度撮影するか、手入力で登録してください。';
-                step.value = 'ocr_capture';
-            } else {
-                errorMessage.value =
-                    '照合に失敗しました。成分表撮影または手入力で続けられます。';
-                step.value = 'not_found';
-            }
-
-            return;
-        }
-
-        pollTimer = setTimeout(() => void pollLookup(), 1000);
-    } catch {
+    },
+    onTimeout: () => {
+        errorMessage.value =
+            '時間がかかっています。成分表撮影または手入力で続けてください。';
+        step.value = 'not_found';
+    },
+    onNetworkError: () => {
         errorMessage.value = '通信エラーが発生しました。';
         step.value = 'scan';
-    }
-}
+    },
+});
 
 function startOcrForMiss(): void {
     stopCamera();
@@ -484,7 +451,6 @@ async function submitLabelImage(): Promise<void> {
         clearOcrFile();
         pollingKind.value = 'ocr';
         step.value = 'polling';
-        startPolling();
     } catch (e) {
         if (e instanceof ApiError && e.status === 422) {
             const body = e.body as {
@@ -498,7 +464,6 @@ async function submitLabelImage(): Promise<void> {
         } else if (e instanceof ApiError && e.status === 409) {
             pollingKind.value = 'ocr';
             step.value = 'polling';
-            startPolling();
         } else {
             errorMessage.value = '送信に失敗しました。もう一度お試しください。';
         }
