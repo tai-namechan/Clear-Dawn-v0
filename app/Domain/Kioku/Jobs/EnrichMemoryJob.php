@@ -86,7 +86,7 @@ class EnrichMemoryJob implements ShouldBeUnique, ShouldQueue
                 feature: 'kioku.extract',
                 prompt: $extractPrompt,
                 tier: $tier,
-                maxTokens: 900,
+                maxTokens: 1260,
             );
 
             $payload = $this->decodeJson($extracted['text']);

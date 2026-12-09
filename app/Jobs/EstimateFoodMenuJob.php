@@ -128,10 +128,11 @@ PROMPT;
                 feature: 'meals.menu_estimate',
                 prompt: PromptTemplate::make('meals.menu_estimate.v1', self::SYSTEM_PROMPT, ''),
                 tier: 'cheap',
-                maxTokens: 512,
+                maxTokens: 720,
                 messages: [[
                     'role' => 'user',
-                    'content' => "店名: {$storeName}\nメニュー: {$menuName}\nこのメニューの栄養成分を推定してください。",
+                    // 検索ツールを使うときは今日の日付を渡す（新しい情報を優先して検索させるため。移行ガイドの推奨）。
+                    'content' => '今日の日付: '.now()->toDateString()."\n店名: {$storeName}\nメニュー: {$menuName}\nこのメニューの栄養成分を推定してください。",
                 ]],
                 tools: [[
                     'type' => 'web_search_20250305',

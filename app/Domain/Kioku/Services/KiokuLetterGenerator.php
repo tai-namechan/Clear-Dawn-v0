@@ -115,7 +115,7 @@ final class KiokuLetterGenerator
                 feature: self::FEATURE,
                 prompt: $this->prompt($deliveryDate, $cadence, $context, $candidates, $maxItems),
                 tier: 'strong',
-                maxTokens: 1600,
+                maxTokens: 2240,
             );
         } catch (Throwable $e) {
             $this->markFailed($letter, null, $e->getMessage());

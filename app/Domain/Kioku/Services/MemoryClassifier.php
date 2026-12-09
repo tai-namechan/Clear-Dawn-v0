@@ -29,7 +29,7 @@ final class MemoryClassifier
             feature: 'kioku.classify',
             prompt: $this->prompt($rawContent),
             tier: 'cheap',
-            maxTokens: 400,
+            maxTokens: 560,
         );
 
         return $this->normalize($this->decodeJson($result['text']));
