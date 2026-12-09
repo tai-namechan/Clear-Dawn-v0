@@ -94,13 +94,19 @@ flowchart TD
 | 項目 | 決定 |
 |---|---|
 | provider key | `openai` |
-| model | `gpt-4o-mini-transcribe-2025-12-15` |
+| model | `gpt-transcribe`（2026-12-09 変更。旧 `gpt-4o-mini-transcribe-2025-12-15`） |
 | endpoint | `POST https://api.openai.com/v1/audio/transcriptions` |
 | mode | 完成済み音声ファイルの非ストリーミング文字起こし |
 | language | `ja` |
 | response format | `json` |
 | realtime | 不採用 |
 | diarization | 不採用 |
+
+> **2026-12-09 モデル変更:** 旧 `gpt-4o-mini-transcribe` が OpenAI で Deprecated になったため、
+> 後継の `gpt-transcribe`（高精度の完成済み音声向け、音声1分 $0.0045。旧は約 $0.003/分）へ切り替えた。
+> 料金は音声の長さで計算する（`config/ai.php` の `per_audio_minute`）。旧モデルは
+> `KIOKU_TRANSCRIPTION_MODEL` で戻せる。以下の採用理由と手順の記載は当時のもの。
+> 出典: https://developers.openai.com/api/docs/models/gpt-transcribe
 
 採用理由:
 

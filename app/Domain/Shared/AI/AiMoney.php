@@ -72,6 +72,18 @@ final class AiMoney
         return new self($this->micros * $factor);
     }
 
+    /**
+     * 整数で割った金額（端数は切り上げ。料金を少なく数えないため）。
+     */
+    public function divideCeil(int $divisor): self
+    {
+        if ($divisor <= 0) {
+            throw new InvalidArgumentException('Divisor must be positive.');
+        }
+
+        return new self(intdiv($this->micros + $divisor - 1, $divisor));
+    }
+
     public function sub(self $other): self
     {
         return new self($this->micros - $other->micros);
