@@ -259,7 +259,7 @@ class ProgramDayPlanGenerationTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('today.index', ['date' => '2026-07-21']))
-            ->assertRedirect(route('routines.index'));
+            ->assertRedirect(route('routines.index', ['date' => '2026-07-21']));
 
         $this->actingAs($user)
             ->get(route('routines.index'))

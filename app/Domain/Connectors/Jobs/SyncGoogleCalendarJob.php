@@ -3,6 +3,7 @@
 namespace App\Domain\Connectors\Jobs;
 
 use App\Domain\Connectors\Calendar\CalendarEventData;
+use App\Domain\Connectors\ConnectorStatus;
 use App\Domain\Connectors\Google\GoogleCalendarApiClient;
 use App\Domain\Connectors\Google\GoogleTokenManager;
 use App\Domain\Connectors\Google\ReauthorizationRequiredException;
@@ -58,7 +59,7 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if (in_array($connector->status, ['revoking'], true)) {
+        if ($connector->status === ConnectorStatus::Revoking->value) {
             return;
         }
 
@@ -66,9 +67,9 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
             ->withoutUserScope()
             ->whereKey($this->connectorId)
             ->where('connection_version', $this->connectionVersion)
-            ->where('status', '!=', 'revoking')
+            ->where('status', '!=', ConnectorStatus::Revoking->value)
             ->update([
-                'status' => 'syncing',
+                'status' => ConnectorStatus::Syncing->value,
                 'last_sync_attempt_at' => now(),
             ]);
 
@@ -96,7 +97,7 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
                     ->withoutUserScope()
                     ->whereKey($this->connectorId)
                     ->where('connection_version', $this->connectionVersion)
-                    ->where('status', '!=', 'revoking')
+                    ->where('status', '!=', ConnectorStatus::Revoking->value)
                     ->update(['token_expires_at' => now()->subMinute()]);
 
                 if ($expired === 0) {
@@ -120,9 +121,9 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
                 ->withoutUserScope()
                 ->whereKey($this->connectorId)
                 ->where('connection_version', $this->connectionVersion)
-                ->where('status', '!=', 'revoking')
+                ->where('status', '!=', ConnectorStatus::Revoking->value)
                 ->update([
-                    'status' => 'connected',
+                    'status' => ConnectorStatus::Connected->value,
                     'last_synced_at' => now(),
                     'last_error_code' => null,
                     'last_error_at' => null,
@@ -139,9 +140,9 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
                 ->withoutUserScope()
                 ->whereKey($this->connectorId)
                 ->where('connection_version', $this->connectionVersion)
-                ->where('status', '!=', 'revoking')
+                ->where('status', '!=', ConnectorStatus::Revoking->value)
                 ->update([
-                    'status' => 'error',
+                    'status' => ConnectorStatus::Error->value,
                     'last_error_code' => 'sync_failed',
                     'last_error_at' => now(),
                 ]);
@@ -182,7 +183,7 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
 
             if ($connector === null
                 || (int) $connector->connection_version !== $this->connectionVersion
-                || $connector->status === 'revoking') {
+                || $connector->status === ConnectorStatus::Revoking->value) {
                 return;
             }
 
@@ -259,9 +260,9 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
             ->withoutUserScope()
             ->whereKey($this->connectorId)
             ->where('connection_version', $this->connectionVersion)
-            ->where('status', 'syncing')
+            ->where('status', ConnectorStatus::Syncing->value)
             ->update([
-                'status' => 'error',
+                'status' => ConnectorStatus::Error->value,
                 'last_error_code' => 'sync_failed',
                 'last_error_at' => now(),
             ]);
@@ -278,7 +279,7 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
             return null;
         }
 
-        if ($connector->status === 'revoking') {
+        if ($connector->status === ConnectorStatus::Revoking->value) {
             return null;
         }
 
@@ -292,7 +293,7 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
             ->whereKey($this->connectorId)
             ->where('source_type', Connector::SOURCE_GOOGLE_CALENDAR)
             ->where('connection_version', $this->connectionVersion)
-            ->where('status', '!=', 'revoking')
+            ->where('status', '!=', ConnectorStatus::Revoking->value)
             ->exists();
     }
 }

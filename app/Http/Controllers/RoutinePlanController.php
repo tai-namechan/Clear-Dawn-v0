@@ -22,8 +22,14 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 当日のプラン（その日にやるルーティンの実体）の表示・作成・編集・削除。
+ */
 class RoutinePlanController extends Controller
 {
+    /**
+     * プランの画面を表示する。
+     */
     public function show(
         Request $request,
         RoutinePlan $p,
@@ -56,6 +62,9 @@ class RoutinePlanController extends Controller
         ]);
     }
 
+    /**
+     * プランを作成する（ルーティンを元にする場合はその内容を写す）。
+     */
     public function store(StoreRoutinePlanRequest $request, CreateRoutinePlanService $service): JsonResponse
     {
         /** @var array{title: string, scheduled_on: string, life_area_id?: string|null, routine_id?: string|null, note?: string|null} $validated */
@@ -78,6 +87,9 @@ class RoutinePlanController extends Controller
         ]);
     }
 
+    /**
+     * プランを編集する。
+     */
     public function update(
         UpdateRoutinePlanRequest $request,
         RoutinePlan $p,
@@ -99,6 +111,9 @@ class RoutinePlanController extends Controller
         ]);
     }
 
+    /**
+     * プランを削除する。
+     */
     public function destroy(RoutinePlan $p, DeleteRoutinePlanService $service): JsonResponse
     {
         Gate::authorize('delete', $p);

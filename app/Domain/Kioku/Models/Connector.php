@@ -2,6 +2,7 @@
 
 namespace App\Domain\Kioku\Models;
 
+use App\Domain\Connectors\ConnectorStatus;
 use App\Domain\Shared\Models\BelongsToUser;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -61,7 +62,7 @@ class Connector extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'status' => 'idle',
+        'status' => ConnectorStatus::Idle->value,
         'connection_version' => 1,
     ];
 

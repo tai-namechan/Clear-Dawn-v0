@@ -17,13 +17,17 @@ use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse
 use Throwable;
 
 /**
- * Sign in with Apple (docs/product/ios-app.md).
- * Web: redirect + form_post callback. iOS app: native sheet → identity token.
+ * Apple でサインイン（docs/product/ios-app.md）。
+ * ブラウザ: Apple の画面へリダイレクトし、form_post で戻ってくる。
+ * iOS アプリ: ネイティブの画面で得た identity token をサーバーで検証する。
  */
 class AppleAuthController extends Controller
 {
     private const NATIVE_NONCE_SESSION_KEY = 'apple_native_nonce';
 
+    /**
+     * ブラウザで Apple の認可画面へ送る（Services ID、nonce は暗号化 Cookie に保存）。
+     */
     public function redirect(): SymfonyRedirectResponse
     {
         abort_unless(self::enabled(), 404);
@@ -31,6 +35,10 @@ class AppleAuthController extends Controller
         return $this->provider()->stateless()->cookieNonce()->redirect();
     }
 
+    /**
+     * Apple からの戻り先（form_post）。検証済みの Apple 利用者でログインし、元の画面へ戻す。
+     * キャンセル・期限切れ・既存メールとの衝突は、ログイン画面に理由を出して戻す。
+     */
     public function callback(Request $request, ResolveAppleUserService $resolver): RedirectResponse
     {
         abort_unless(self::enabled(), 404);
@@ -58,7 +66,8 @@ class AppleAuthController extends Controller
     }
 
     /**
-     * Single-use nonce the iOS app passes to Apple; the identity token must echo it.
+     * iOS アプリが Apple に渡す使い捨ての nonce を発行する。
+     * 返ってきた identity token にこの nonce が含まれていなければ受け付けない（使い回しの防止）。
      */
     public function nativeNonce(Request $request): JsonResponse
     {
@@ -70,6 +79,10 @@ class AppleAuthController extends Controller
         return response()->json(['nonce' => $nonce]);
     }
 
+    /**
+     * iOS アプリのネイティブ画面で得た identity token でログインする。
+     * 事前に発行した使い捨ての nonce と照合してから利用者を特定し、遷移先を JSON で返す。
+     */
     public function native(Request $request, ResolveAppleUserService $resolver): JsonResponse
     {
         abort_unless(self::enabled(), 404);

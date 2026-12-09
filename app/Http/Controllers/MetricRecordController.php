@@ -28,8 +28,15 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 記録（体重・睡眠・筋力などの指標）とコンディション画面の表示・保存。
+ */
 class MetricRecordController extends Controller
 {
+    /**
+     * 記録の画面（指定日の指標・前日比・食事・各グラフ）を表示する。
+     * 指標のマスタが無ければ先に用意する。
+     */
     public function index(
         ShowDailyRecordsRequest $request,
         GetDailyMetricsQuery $query,
@@ -92,6 +99,9 @@ class MetricRecordController extends Controller
         ]);
     }
 
+    /**
+     * コンディション画面（体調の指標・グラフ・最新の体組成）を表示する。
+     */
     public function condition(
         ShowDailyRecordsRequest $request,
         GetDailyMetricsQuery $query,
@@ -162,6 +172,9 @@ class MetricRecordController extends Controller
         ]);
     }
 
+    /**
+     * 指定日の指標をまとめて保存する。
+     */
     public function upsertDaily(UpsertDailyMetricsRequest $request, UpsertDailyMetricsService $service): JsonResponse
     {
         $validated = $request->validated();
@@ -175,6 +188,9 @@ class MetricRecordController extends Controller
         return response()->json(['saved' => true]);
     }
 
+    /**
+     * 指標1つの履歴とグラフを表示する。
+     */
     public function show(
         Request $request,
         Metric $metric,
@@ -200,6 +216,9 @@ class MetricRecordController extends Controller
         ]);
     }
 
+    /**
+     * 筋力の画面（種目別・日別の最大負荷の推移と、除脂肪量の推移）を表示する。
+     */
     public function strength(
         Request $request,
         GetStrengthChartQuery $chartQuery,
@@ -235,6 +254,9 @@ class MetricRecordController extends Controller
         ]);
     }
 
+    /**
+     * 指標の記録を1件削除する。URL の指標と記録が一致しないときは 404。
+     */
     public function destroy(Metric $metric, MetricRecord $metricRecord): JsonResponse
     {
         Gate::authorize('delete', $metricRecord);

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
 import { Button } from '@/components/ui/button';
 import MoneyPageShell from '@/components/yoyu-money/MoneyPageShell.vue';
 import { formatYen } from '@/lib/yoyuMoney/format';
@@ -73,22 +75,22 @@ defineOptions({
                 class="flex flex-wrap items-end gap-3"
                 @submit.prevent="applyFilters"
             >
-                <label class="text-[12px] text-os-sub">
-                    開始月
-                    <input
+                <OsField label="開始月" inline>
+                    <OsInput
                         v-model="filters.from"
                         type="month"
-                        class="mt-1 block rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block"
+                        size="sm"
                     />
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    終了月
-                    <input
+                </OsField>
+                <OsField label="終了月" inline>
+                    <OsInput
                         v-model="filters.to"
                         type="month"
-                        class="mt-1 block rounded-lg border border-os-line px-2 py-1.5 text-[13px] text-os-ink"
+                        class="block"
+                        size="sm"
                     />
-                </label>
+                </OsField>
                 <Button type="submit" size="sm" variant="outline">適用</Button>
             </form>
             <div class="mt-4 rounded-xl bg-os-yoyu-soft/50 px-4 py-3">

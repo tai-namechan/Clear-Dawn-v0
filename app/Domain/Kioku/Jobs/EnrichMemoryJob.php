@@ -2,6 +2,7 @@
 
 namespace App\Domain\Kioku\Jobs;
 
+use App\Domain\Kioku\MemoryStatus;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Services\MemoryClassifier;
 use App\Domain\Kioku\Services\RelatedMemoryService;
@@ -50,7 +51,7 @@ class EnrichMemoryJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if (in_array($memory->status, ['ready', 'failed', 'archived'], true)) {
+        if (in_array($memory->status, MemoryStatus::settledValues(), true)) {
             return;
         }
 
@@ -93,7 +94,7 @@ class EnrichMemoryJob implements ShouldBeUnique, ShouldQueue
             $memory->update([
                 'summary' => isset($payload['summary']) ? (string) $payload['summary'] : null,
                 'structured_data' => is_array($payload['structured_data'] ?? null) ? $payload['structured_data'] : null,
-                'status' => 'ready',
+                'status' => MemoryStatus::Ready->value,
             ]);
 
             $relatedMemoryService->cacheRelated($memory);
@@ -107,7 +108,7 @@ class EnrichMemoryJob implements ShouldBeUnique, ShouldQueue
             ]);
 
             if ($this->attempts() >= $this->tries) {
-                $memory->update(['status' => 'failed']);
+                $memory->update(['status' => MemoryStatus::Failed->value]);
 
                 return;
             }
@@ -115,7 +116,7 @@ class EnrichMemoryJob implements ShouldBeUnique, ShouldQueue
             // Release the claim so the retry can pick it up. Classification
             // already persisted on the memory is kept, so the classify AI
             // call is not billed again on retry.
-            $memory->update(['status' => 'captured']);
+            $memory->update(['status' => MemoryStatus::Captured->value]);
 
             throw $e;
         }
@@ -130,8 +131,8 @@ class EnrichMemoryJob implements ShouldBeUnique, ShouldQueue
         Memory::query()
             ->withoutUserScope()
             ->whereKey($this->memoryId)
-            ->whereIn('status', ['captured', 'enriching'])
-            ->update(['status' => 'failed']);
+            ->whereIn('status', MemoryStatus::inFlightValues())
+            ->update(['status' => MemoryStatus::Failed->value]);
     }
 
     /**
@@ -141,16 +142,16 @@ class EnrichMemoryJob implements ShouldBeUnique, ShouldQueue
      */
     private function claim(Memory $memory): bool
     {
-        $claimable = $this->attempts() > 1 ? ['captured', 'enriching'] : ['captured'];
+        $claimable = $this->attempts() > 1 ? MemoryStatus::inFlightValues() : [MemoryStatus::Captured->value];
 
         $claimed = Memory::query()
             ->withoutUserScope()
             ->whereKey($memory->id)
             ->whereIn('status', $claimable)
-            ->update(['status' => 'enriching']);
+            ->update(['status' => MemoryStatus::Enriching->value]);
 
         if ($claimed === 1) {
-            $memory->status = 'enriching';
+            $memory->status = MemoryStatus::Enriching->value;
 
             return true;
         }

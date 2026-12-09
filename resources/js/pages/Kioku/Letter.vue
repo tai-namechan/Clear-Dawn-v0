@@ -67,7 +67,7 @@ defineOptions({
 
         <div
             v-if="isPreview"
-            class="rounded-xl bg-[#F8E9E4] px-3.5 py-2.5 text-[13px] font-bold text-[#C05A48]"
+            class="rounded-xl bg-os-danger-soft px-3.5 py-2.5 text-[13px] font-bold text-os-danger"
             role="status"
         >
             [プレビュー] 表示確認用です。AI・DB・判定保存は行われません。

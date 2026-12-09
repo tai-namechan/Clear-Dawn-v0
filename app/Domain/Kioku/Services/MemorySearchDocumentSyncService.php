@@ -3,6 +3,7 @@
 namespace App\Domain\Kioku\Services;
 
 use App\Domain\Kioku\Jobs\GenerateMemoryEmbeddingJob;
+use App\Domain\Kioku\MemoryEmbeddingStatus;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Models\MemoryEmbedding;
 use Illuminate\Support\Facades\DB;
@@ -83,9 +84,9 @@ final class MemorySearchDocumentSyncService
             ->withoutUserScope()
             ->where('memory_id', $memory->id)
             ->where('user_id', $memory->user_id)
-            ->where('status', 'ready')
+            ->where('status', MemoryEmbeddingStatus::Ready->value)
             ->update([
-                'status' => 'pending',
+                'status' => MemoryEmbeddingStatus::Pending->value,
                 'error_code' => null,
             ]);
     }
@@ -100,7 +101,7 @@ final class MemorySearchDocumentSyncService
             return;
         }
 
-        if ($memory->sensitive || $memory->source_type === 'kioku_letter' || $memory->status !== 'ready') {
+        if (! $memory->isRecallable()) {
             return;
         }
 

@@ -8,6 +8,7 @@ use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Services\RecallService;
 use App\Domain\Yoyu\Data\BriefingContext;
 use App\Domain\Yoyu\Data\BriefingMemoryRef;
+use App\Domain\Yoyu\Enums\YoyuTaskStatus;
 use App\Domain\Yoyu\Models\YoyuTask;
 use App\Domain\Yoyu\Support\UserTimezoneResolver;
 use App\Models\User;
@@ -60,7 +61,7 @@ final class BriefingContextBuilder
         $tasks = YoyuTask::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
-            ->whereNotIn('status', ['done', 'cancelled'])
+            ->whereIn('status', YoyuTaskStatus::openValues())
             ->orderByDesc('created_at')
             ->orderBy('id')
             ->limit(20)
@@ -69,7 +70,7 @@ final class BriefingContextBuilder
         $taskEstimateSum = (int) YoyuTask::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
-            ->whereNotIn('status', ['done', 'cancelled'])
+            ->whereIn('status', YoyuTaskStatus::openValues())
             ->sum('estimate_minutes');
 
         $memoryModels = $this->recall->memories(

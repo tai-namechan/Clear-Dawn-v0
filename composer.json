@@ -107,6 +107,9 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "phpstan:baseline": [
+            "bash scripts/update-phpstan-baseline.sh"
         ]
     },
     "extra": {

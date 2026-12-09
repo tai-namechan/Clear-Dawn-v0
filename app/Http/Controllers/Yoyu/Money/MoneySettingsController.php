@@ -14,8 +14,14 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > 設定と初期設定。
+ */
 class MoneySettingsController extends Controller
 {
+    /**
+     * お金の設定を表示する（初期設定の行が無ければ用意する）。
+     */
     public function index(
         Request $request,
         MoneySetupService $setupService,
@@ -60,6 +66,9 @@ class MoneySettingsController extends Controller
         ]);
     }
 
+    /**
+     * お金の設定を保存する。
+     */
     public function update(
         UpdateMoneySettingsRequest $request,
         MoneySetupService $setupService,
@@ -75,6 +84,9 @@ class MoneySettingsController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * お金の初期設定を完了し、ダッシュボードへ移る。
+     */
     public function setup(
         SetupMoneySettingsRequest $request,
         MoneySetupService $setupService,

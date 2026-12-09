@@ -404,7 +404,7 @@ PROMPT,
 
             /** @var Memory|null $memory */
             $memory = $byId->get($memoryId);
-            if ($memory === null || $memory->sensitive || $memory->status !== 'ready') {
+            if ($memory === null || $memory->sensitive || ! $memory->isReady()) {
                 continue;
             }
 

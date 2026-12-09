@@ -10,8 +10,14 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * キオクの設定画面と、iOS ショートカット用のトークンの発行・取り消し。
+ */
 class CaptureTokenController extends Controller
 {
+    /**
+     * キオクの設定画面を表示する。
+     */
     public function index(Request $request): Response
     {
         $tokens = KiokuCaptureToken::query()
@@ -26,6 +32,9 @@ class CaptureTokenController extends Controller
         ]);
     }
 
+    /**
+     * iOS ショートカット用のトークンを発行する（平文は発行直後の1回だけ表示する）。
+     */
     public function store(Request $request, KiokuCaptureTokenService $tokens): RedirectResponse
     {
         abort_unless(config('kioku.ios_shortcut.enabled', false), 404);
@@ -42,6 +51,9 @@ class CaptureTokenController extends Controller
             ->with('kioku_plain_token', $issued['plain']);
     }
 
+    /**
+     * iOS ショートカット用のトークンを取り消す。
+     */
     public function destroy(Request $request, string $token, KiokuCaptureTokenService $tokens): RedirectResponse
     {
         abort_unless(config('kioku.ios_shortcut.enabled', false), 404);

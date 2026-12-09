@@ -143,7 +143,7 @@ class RoutinePlanTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('today.index', ['date' => $date]))
-            ->assertRedirect(route('routines.index'));
+            ->assertRedirect(route('routines.index', ['date' => $date]));
 
         $this->actingAs($user)
             ->get(route('routines.index'))

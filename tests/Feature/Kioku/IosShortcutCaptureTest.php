@@ -42,6 +42,21 @@ class IosShortcutCaptureTest extends TestCase
         $memory = Memory::query()->withoutUserScope()->where('user_id', $user->id)->sole();
         $this->assertSame('ios_shortcut', $memory->capture_channel);
         $this->assertSame('text', $memory->raw_kind);
+        // トークンの持ち主がこのリクエストのログイン中の利用者になる（全体スコープがこの人に絞る）。
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_resending_with_the_same_idempotency_key_keeps_one_memory(): void
+    {
+        Bus::fake([EnrichMemoryJob::class]);
+        $user = User::factory()->create();
+        $issued = app(KiokuCaptureTokenService::class)->issue($user, 'iPhone');
+        $headers = ['Authorization' => 'Bearer '.$issued['plain'], 'Idempotency-Key' => (string) Str::uuid()];
+
+        $this->postJson('/api/kioku/captures', ['kind' => 'text', 'text' => '再送テスト'], $headers)->assertCreated();
+        $this->postJson('/api/kioku/captures', ['kind' => 'text', 'text' => '再送テスト'], $headers)->assertSuccessful();
+
+        $this->assertSame(1, Memory::query()->withoutUserScope()->where('user_id', $user->id)->count());
     }
 
     public function test_revoked_token_is_rejected(): void

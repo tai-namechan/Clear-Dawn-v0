@@ -13,10 +13,16 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > シミュレーション（もし〜したら残高がどうなるか）の作成・計算・適用・破棄。
+ */
 class MoneySimulationController extends Controller
 {
     use EnsuresMoneyOwnership;
 
+    /**
+     * シミュレーションの一覧を表示する。
+     */
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -42,6 +48,9 @@ class MoneySimulationController extends Controller
         ]);
     }
 
+    /**
+     * シミュレーションを作成する。
+     */
     public function store(
         StoreMoneySimulationRequest $request,
         MoneySimulationService $simulationService,
@@ -53,6 +62,9 @@ class MoneySimulationController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * シミュレーションにアクション（支出・収入の仮定）を追加する。
+     */
     public function storeAction(
         StoreMoneySimulationActionRequest $request,
         MoneySimulation $simulation,
@@ -67,6 +79,9 @@ class MoneySimulationController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * シミュレーションを計算する。
+     */
     public function calculate(
         Request $request,
         MoneySimulation $simulation,
@@ -81,6 +96,10 @@ class MoneySimulationController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * 計算済みのシミュレーションのアクション（予定の延期など）を、実際の予定に反映する。
+     * 計算したときから前提が変わっていれば反映しない（409）。
+     */
     public function apply(
         Request $request,
         MoneySimulation $simulation,
@@ -95,6 +114,9 @@ class MoneySimulationController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * シミュレーションを破棄する。
+     */
     public function discard(
         Request $request,
         MoneySimulation $simulation,

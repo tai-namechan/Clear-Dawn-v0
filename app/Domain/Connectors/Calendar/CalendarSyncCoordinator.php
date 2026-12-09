@@ -2,6 +2,7 @@
 
 namespace App\Domain\Connectors\Calendar;
 
+use App\Domain\Connectors\ConnectorStatus;
 use App\Domain\Connectors\Jobs\SyncGoogleCalendarJob;
 use App\Domain\Kioku\Models\Connector;
 use App\Models\User;
@@ -24,7 +25,7 @@ final class CalendarSyncCoordinator
             ->where('source_type', Connector::SOURCE_GOOGLE_CALENDAR)
             ->first();
 
-        if ($connector === null || $connector->status === 'revoking') {
+        if ($connector === null || $connector->status === ConnectorStatus::Revoking->value) {
             return;
         }
 
@@ -64,7 +65,7 @@ final class CalendarSyncCoordinator
             ->where('source_type', Connector::SOURCE_GOOGLE_CALENDAR)
             ->first();
 
-        if ($connector === null || $connector->status === 'revoking') {
+        if ($connector === null || $connector->status === ConnectorStatus::Revoking->value) {
             return false;
         }
 

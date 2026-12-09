@@ -7,6 +7,7 @@ use App\Domain\Kioku\Embedding\EmbeddingGateway;
 use App\Domain\Kioku\Embedding\EmbeddingRequest;
 use App\Domain\Kioku\Embedding\SearchDocumentBuilder;
 use App\Domain\Kioku\Embedding\VectorStore;
+use App\Domain\Kioku\MemoryEmbeddingStatus;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Models\MemoryEmbedding;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -58,7 +59,7 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if ($memory->sensitive || $memory->source_type === 'kioku_letter') {
+        if ($memory->sensitive || $memory->source_type === Memory::SOURCE_KIOKU_LETTER) {
             $store->deleteForMemory($memory->id, (int) $memory->user_id);
 
             return;
@@ -79,20 +80,20 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
                 'schema_version' => $built['schema_version'],
             ], [
                 'user_id' => $memory->user_id,
-                'status' => 'pending',
+                'status' => MemoryEmbeddingStatus::Pending->value,
                 'content_hash' => $built['content_hash'],
             ]);
 
         if (! $embedding->exists) {
             $embedding->user_id = $memory->user_id;
             $embedding->content_hash = $built['content_hash'];
-            $embedding->status = 'pending';
+            $embedding->status = MemoryEmbeddingStatus::Pending->value;
             $embedding->save();
         }
 
         // Same hash already ready → zero API calls.
         if (
-            $embedding->status === 'ready'
+            $embedding->status === MemoryEmbeddingStatus::Ready->value
             && $embedding->content_hash === $built['content_hash']
             && $embedding->vector !== null
         ) {
@@ -124,9 +125,9 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
                 MemoryEmbedding::query()
                     ->withoutUserScope()
                     ->whereKey($embedding->id)
-                    ->where('status', 'processing')
+                    ->where('status', MemoryEmbeddingStatus::Processing->value)
                     ->update([
-                        'status' => 'pending',
+                        'status' => MemoryEmbeddingStatus::Pending->value,
                         'content_hash' => $rebuilt['content_hash'] ?? $built['content_hash'],
                         'error_code' => null,
                     ]);
@@ -145,12 +146,12 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
             $updated = MemoryEmbedding::query()
                 ->withoutUserScope()
                 ->whereKey($embedding->id)
-                ->where('status', 'processing')
+                ->where('status', MemoryEmbeddingStatus::Processing->value)
                 ->where('content_hash', $rebuilt['content_hash'])
                 ->update([
                     'vector' => json_encode($result->vector, JSON_THROW_ON_ERROR),
                     'dimensions' => $result->dimensions,
-                    'status' => 'ready',
+                    'status' => MemoryEmbeddingStatus::Ready->value,
                     'input_tokens' => $result->inputTokens,
                     'actual_usd' => $result->actualUsd,
                     'embedded_at' => now(),
@@ -184,8 +185,8 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
             MemoryEmbedding::query()
                 ->withoutUserScope()
                 ->whereKey($embedding->id)
-                ->where('status', 'processing')
-                ->update(['status' => 'pending', 'error_code' => $e->errorCode]);
+                ->where('status', MemoryEmbeddingStatus::Processing->value)
+                ->update(['status' => MemoryEmbeddingStatus::Pending->value, 'error_code' => $e->errorCode]);
 
             throw $e;
         } catch (Throwable $e) {
@@ -202,8 +203,8 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
             MemoryEmbedding::query()
                 ->withoutUserScope()
                 ->whereKey($embedding->id)
-                ->where('status', 'processing')
-                ->update(['status' => 'pending']);
+                ->where('status', MemoryEmbeddingStatus::Processing->value)
+                ->update(['status' => MemoryEmbeddingStatus::Pending->value]);
 
             throw $e;
         }
@@ -211,14 +212,16 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
 
     private function claim(MemoryEmbedding $embedding, string $contentHash): bool
     {
-        $claimable = $this->attempts() > 1 ? ['pending', 'processing', 'failed'] : ['pending', 'failed', 'ready'];
+        $claimable = $this->attempts() > 1
+            ? [MemoryEmbeddingStatus::Pending->value, MemoryEmbeddingStatus::Processing->value, MemoryEmbeddingStatus::Failed->value]
+            : [MemoryEmbeddingStatus::Pending->value, MemoryEmbeddingStatus::Failed->value, MemoryEmbeddingStatus::Ready->value];
 
         $claimed = MemoryEmbedding::query()
             ->withoutUserScope()
             ->whereKey($embedding->id)
             ->whereIn('status', $claimable)
             ->update([
-                'status' => 'processing',
+                'status' => MemoryEmbeddingStatus::Processing->value,
                 'content_hash' => $contentHash,
                 'claimed_at' => now(),
                 'error_code' => null,
@@ -232,9 +235,9 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
         MemoryEmbedding::query()
             ->withoutUserScope()
             ->whereKey($embeddingId)
-            ->whereIn('status', ['pending', 'processing'])
+            ->whereIn('status', [MemoryEmbeddingStatus::Pending->value, MemoryEmbeddingStatus::Processing->value])
             ->update([
-                'status' => 'failed',
+                'status' => MemoryEmbeddingStatus::Failed->value,
                 'error_code' => $errorCode,
             ]);
     }
@@ -245,7 +248,7 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
         $readyCount = MemoryEmbedding::query()
             ->withoutUserScope()
             ->where('user_id', $userId)
-            ->where('status', 'ready')
+            ->where('status', MemoryEmbeddingStatus::Ready->value)
             ->count();
 
         if ($readyCount <= $cap) {
@@ -260,7 +263,7 @@ class GenerateMemoryEmbeddingJob implements ShouldBeUnique, ShouldQueue
         $ids = MemoryEmbedding::query()
             ->withoutUserScope()
             ->where('user_id', $userId)
-            ->where('status', 'ready')
+            ->where('status', MemoryEmbeddingStatus::Ready->value)
             ->where('id', '!=', $keepId)
             ->orderBy('embedded_at')
             ->limit($overflow)

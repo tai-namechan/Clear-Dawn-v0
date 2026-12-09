@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { usePage, router } from '@inertiajs/vue3';
 import { onMounted, reactive, ref } from 'vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
+import OsSelect from '@/components/os/form/OsSelect.vue';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -190,18 +193,19 @@ defineOptions({
                                     class="flex items-center gap-2"
                                     @submit.prevent="submitBalance(account)"
                                 >
-                                    <input
+                                    <OsInput
                                         :value="draftFor(account)"
                                         type="text"
                                         inputmode="numeric"
                                         pattern="-?[0-9]*"
                                         required
-                                        class="w-28 rounded-lg border border-os-line bg-white px-2 py-1.5 text-[13px] text-os-ink outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
                                         @input="
                                             balanceDrafts[account.id] = (
                                                 $event.target as HTMLInputElement
                                             ).value
                                         "
+                                        class="w-28 bg-white"
+                                        size="sm"
                                     />
                                     <Button
                                         type="submit"
@@ -276,22 +280,22 @@ defineOptions({
                         class="flex flex-wrap items-end gap-2"
                         @submit.prevent="submitBalance(account)"
                     >
-                        <label class="text-[12px] text-os-sub">
-                            残高を更新
-                            <input
+                        <OsField label="残高を更新" inline>
+                            <OsInput
                                 :value="draftFor(account)"
                                 type="text"
                                 inputmode="numeric"
                                 pattern="-?[0-9]*"
                                 required
-                                class="mt-1 block w-32 rounded-lg border border-os-line bg-white px-2 py-1.5 text-[13px] text-os-ink outline-none focus-visible:ring-2 focus-visible:ring-os-yoyu/30"
                                 @input="
                                     balanceDrafts[account.id] = (
                                         $event.target as HTMLInputElement
                                     ).value
                                 "
+                                class="block w-32 bg-white"
+                                size="sm"
                             />
-                        </label>
+                        </OsField>
                         <Button type="submit" size="sm" variant="outline"
                             >更新</Button
                         >
@@ -323,38 +327,35 @@ defineOptions({
                     class="mt-4 space-y-3 px-1"
                     @submit.prevent="submitCreate"
                 >
-                    <label class="block text-[12px] text-os-sub">
-                        口座名
-                        <input
+                    <OsField label="口座名">
+                        <OsInput
                             v-model="createForm.name"
                             type="text"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        種別
-                        <select
+                    </OsField>
+                    <OsField label="種別">
+                        <OsSelect
                             v-model="createForm.type"
-                            class="mt-1 block w-full rounded-lg border border-os-line bg-white px-3 py-2 text-[13px]"
+                            class="block w-full bg-white"
                         >
                             <option value="bank">銀行</option>
                             <option value="cash">現金</option>
                             <option value="electronic_money">電子マネー</option>
                             <option value="other">その他</option>
-                        </select>
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        現在の残高（円・整数）
-                        <input
+                        </OsSelect>
+                    </OsField>
+                    <OsField label="現在の残高（円・整数）">
+                        <OsInput
                             v-model="createForm.current_balance_minor"
                             type="text"
                             inputmode="numeric"
                             pattern="-?[0-9]*"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
+                    </OsField>
                     <div class="flex justify-end gap-2 pt-2">
                         <Button
                             type="button"

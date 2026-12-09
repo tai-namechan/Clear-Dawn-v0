@@ -7,6 +7,8 @@ use App\Domain\Kioku\Capture\Dto\AudioRaw;
 use App\Domain\Kioku\Capture\Dto\CapturedRaw;
 use App\Domain\Kioku\Capture\Dto\TextRaw;
 use App\Domain\Kioku\Capture\Dto\UrlRaw;
+use App\Domain\Kioku\MemoryStatus;
+use App\Domain\Kioku\MemoryTranscriptionStatus;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Models\MemoryAsset;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -60,7 +62,7 @@ final class EloquentCanonicalRawStore implements CanonicalRawStore
                 'raw_content' => $content,
                 'captured_at' => $raw->capturedAt,
                 'sensitive' => $raw->sensitive,
-                'status' => 'captured',
+                'status' => MemoryStatus::Captured->value,
             ]);
         } catch (UniqueConstraintViolationException) {
             return [
@@ -106,8 +108,8 @@ final class EloquentCanonicalRawStore implements CanonicalRawStore
                     'raw_content' => null,
                     'captured_at' => $raw->capturedAt,
                     'sensitive' => $raw->sensitive,
-                    'status' => 'captured',
-                    'transcription_status' => 'pending',
+                    'status' => MemoryStatus::Captured->value,
+                    'transcription_status' => MemoryTranscriptionStatus::Pending->value,
                 ]);
 
                 MemoryAsset::query()->create([

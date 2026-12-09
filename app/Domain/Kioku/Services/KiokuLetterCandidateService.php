@@ -2,6 +2,7 @@
 
 namespace App\Domain\Kioku\Services;
 
+use App\Domain\Kioku\MemoryStatus;
 use App\Domain\Kioku\Models\Memory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -82,17 +83,15 @@ final class KiokuLetterCandidateService
             ->where('user_id', $userId);
 
         $total = $base()->count();
-        $notReady = $base()->where('status', '!=', 'ready')->count();
-        $sensitive = $base()->where('status', 'ready')->where('sensitive', true)->count();
+        $notReady = $base()->where('status', '!=', MemoryStatus::Ready->value)->count();
+        $sensitive = $base()->ready()->where('sensitive', true)->count();
         $letterLogs = $base()
-            ->where('status', 'ready')
+            ->ready()
             ->where('sensitive', false)
-            ->where('source_type', 'kioku_letter')
+            ->where('source_type', Memory::SOURCE_KIOKU_LETTER)
             ->count();
         $missingSummary = $base()
-            ->where('status', 'ready')
-            ->where('sensitive', false)
-            ->where('source_type', '!=', 'kioku_letter')
+            ->recallable()
             ->where(function (Builder $query): void {
                 $query->whereNull('summary')->orWhere('summary', '');
             })
@@ -126,9 +125,7 @@ final class KiokuLetterCandidateService
         return Memory::query()
             ->withoutUserScope()
             ->where('user_id', $userId)
-            ->where('status', 'ready')
-            ->where('sensitive', false)
-            ->where('source_type', '!=', 'kioku_letter')
+            ->recallable()
             ->whereNotNull('summary')
             ->where('summary', '!=', '')
             ->whereRaw('COALESCE(last_referenced_at, captured_at) <= ?', [$cutoff])

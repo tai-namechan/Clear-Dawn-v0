@@ -69,7 +69,7 @@ function formatShortDate(isoDate: string): string {
                     </p>
                     <p
                         v-if="event.is_shortfall"
-                        class="text-[11px] text-[#8A5A3B]"
+                        class="text-[11px] text-os-caution"
                     >
                         この時点で残高が不足する見込みです
                     </p>

@@ -27,9 +27,7 @@ class KiokuEmbeddingsStatusCommand extends Command
         $this->table(['status', 'count'], $counts->map(fn ($c, $s) => [$s, $c])->values()->all());
 
         $eligible = Memory::query()->withoutUserScope()
-            ->where('status', 'ready')
-            ->where('sensitive', false)
-            ->where('source_type', '!=', 'kioku_letter')
+            ->recallable()
             ->when($userId !== null, fn ($q) => $q->where('user_id', (int) $userId))
             ->count();
 

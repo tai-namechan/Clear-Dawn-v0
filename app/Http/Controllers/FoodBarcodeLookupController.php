@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Shared\AI\QuotaExceededException;
 use App\Enums\FoodLookupStatus;
+use App\Http\Controllers\Concerns\RespondsWithFoodLookup;
 use App\Http\Requests\FoodLookups\ConfirmFoodLookupRequest;
 use App\Http\Requests\FoodLookups\StoreFoodBarcodeLookupRequest;
 use App\Http\Requests\FoodLookups\StoreFoodLabelImageRequest;
@@ -17,25 +18,30 @@ use App\Services\StartFoodLabelOcrService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * 食品のバーコード・成分表の写真から栄養を調べる。
+ *
+ * 調べるのに時間がかかる処理はジョブで行い、画面は lookup_id で結果を問い合わせる
+ * （応答の形は Concerns\RespondsWithFoodLookup）。
+ */
 class FoodBarcodeLookupController extends Controller
 {
+    use RespondsWithFoodLookup;
+
+    /**
+     * バーコードから食品を探す。保存済みならすぐ返し、無ければ外部の食品データベースで調べ始める。
+     */
     public function store(
         StoreFoodBarcodeLookupRequest $request,
         StartFoodBarcodeLookupService $service,
     ): JsonResponse {
         $result = $service->handle($request->user(), $request->validated('barcode'));
 
-        if ($result['status'] === 'hit') {
-            return response()->json([
-                'status' => 'hit',
-                'food' => FoodItemResource::make($result['food'])->resolve(),
-            ]);
+        if (isset($result['food'])) {
+            return $this->foundFoodResponse($result['food']);
         }
 
-        return response()->json([
-            'status' => 'pending',
-            'lookup_id' => $result['lookup']->id,
-        ], 202);
+        return $this->lookupStartedResponse($result['lookup'], FoodLookupStatus::Pending);
     }
 
     /**
@@ -48,14 +54,11 @@ class FoodBarcodeLookupController extends Controller
     ): JsonResponse {
         try {
             $lookup = $service->attachToLookup($request->user(), $lookupId, $request->validated('image'));
-        } catch (QuotaExceededException) {
-            return $this->quotaExceededResponse();
+        } catch (QuotaExceededException $exception) {
+            return $this->quotaExceededResponse($exception);
         }
 
-        return response()->json([
-            'status' => 'ocr_pending',
-            'lookup_id' => $lookup->id,
-        ], 202);
+        return $this->lookupStartedResponse($lookup, FoodLookupStatus::OcrPending);
     }
 
     /**
@@ -67,23 +70,16 @@ class FoodBarcodeLookupController extends Controller
     ): JsonResponse {
         try {
             $lookup = $service->startWithoutBarcode($request->user(), $request->validated('image'));
-        } catch (QuotaExceededException) {
-            return $this->quotaExceededResponse();
+        } catch (QuotaExceededException $exception) {
+            return $this->quotaExceededResponse($exception);
         }
 
-        return response()->json([
-            'status' => 'ocr_pending',
-            'lookup_id' => $lookup->id,
-        ], 202);
+        return $this->lookupStartedResponse($lookup, FoodLookupStatus::OcrPending);
     }
 
-    private function quotaExceededResponse(): JsonResponse
-    {
-        return response()->json([
-            'message' => '今月のAI利用枠を使い切りました。来月また利用できます。',
-        ], 422);
-    }
-
+    /**
+     * 調べている途中の結果を返す（画面が定期的に問い合わせる）。本人の lookup だけ。
+     */
     public function show(Request $request, string $lookupId): JsonResponse
     {
         $lookup = FoodLookupRequest::query()
@@ -107,6 +103,9 @@ class FoodBarcodeLookupController extends Controller
         return response()->json($data);
     }
 
+    /**
+     * 調べた結果を利用者が確認して確定する。食事の記録まで一度に作る指定があれば、それも作る。
+     */
     public function confirm(
         ConfirmFoodLookupRequest $request,
         string $lookupId,

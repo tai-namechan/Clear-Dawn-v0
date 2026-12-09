@@ -9,8 +9,14 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 活動履歴（記録・操作のログ）の表示。
+ */
 class HistoryController extends Controller
 {
+    /**
+     * 活動履歴を絞り込み条件付きで表示する。
+     */
     public function index(Request $request, GetActivityHistoryQuery $query): Response
     {
         $filters = [];

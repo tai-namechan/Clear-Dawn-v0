@@ -81,7 +81,7 @@ final class KiokuConciergePilotService
             return ['schedule' => $draft, 'letter' => null];
         }
 
-        $schedule = KiokuConciergeSchedule::query()->updateOrCreate(
+        $schedule = KiokuConciergeSchedule::query()->withoutUserScope()->updateOrCreate(
             ['user_id' => $user->id],
             [
                 'state' => KiokuConciergeScheduleState::Active->value,
@@ -522,7 +522,7 @@ final class KiokuConciergePilotService
         $rows = Memory::query()
             ->withoutUserScope()
             ->where('user_id', $userId)
-            ->where('source_type', '!=', 'kioku_letter')
+            ->where('source_type', '!=', Memory::SOURCE_KIOKU_LETTER)
             ->whereDate('captured_at', '>=', $from->toDateString())
             ->whereDate('captured_at', '<=', $to->toDateString())
             ->get(['captured_at']);

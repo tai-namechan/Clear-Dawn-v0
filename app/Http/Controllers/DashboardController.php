@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * ダッシュボード（TOP のマトリクス）の表示。
+ */
 class DashboardController extends Controller
 {
     /**

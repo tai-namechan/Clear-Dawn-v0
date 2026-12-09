@@ -1,15 +1,15 @@
 # Larastan (level 7) の既存エラーを凍結するベースライン（監査 C-5）。
 #
-# 生成時点（2026-11-23）で 382 件。大半は nullsafe.neverNull /
+# 生成時点（2026-12-08）で 380 件。大半は nullsafe.neverNull /
 # missingType.iterableValue / Money ドメインの enum と string の型不一致で、
 # 挙動のバグではなく型情報の不足である。
 #
 # ベースラインにより「新しく増えた分だけ CI が落ちる」状態にする。
 # 既存分は別 PR で段階的に減らす（docs/audit/remediation-roadmap.md Phase 6）。
 #
-# 生成・更新は次のコマンドで行う。手で編集しないこと。
+# 生成・更新は次のコマンドで行う（冒頭のこの説明を保ったまま作り直す）。手で編集しないこと。
 #
-#     vendor/bin/phpstan analyse --generate-baseline
+#     composer phpstan:baseline
 #
 parameters:
 	ignoreErrors:
@@ -978,18 +978,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/RecommendationDecisionController.php
-
-		-
-			message: '#^Offset ''food'' might not exist on array\{status\: ''hit'', food\?\: App\\Models\\FoodItem, lookup\?\: App\\Models\\FoodLookupRequest\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: app/Http/Controllers/RestaurantLookupController.php
-
-		-
-			message: '#^Offset ''lookup'' might not exist on array\{status\: string, food\?\: App\\Models\\FoodItem, lookup\?\: App\\Models\\FoodLookupRequest\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: app/Http/Controllers/RestaurantLookupController.php
 
 		-
 			message: '#^Parameter \#2 \$attributes of method App\\Services\\CreateRoutinePlanStepService\:\:handle\(\) expects array\{routine_item_id\: string, title\?\: string\|null, video_id\?\: string\|null, purpose\?\: App\\Enums\\StepPurpose\|string\|null, target_load\?\: float\|string\|null, load_unit\?\: string\|null, target_amount\?\: float\|string\|null, amount_unit\?\: string\|null, \.\.\.\}, array\<string, mixed\> given\.$#'

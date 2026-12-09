@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
+import OsSelect from '@/components/os/form/OsSelect.vue';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -329,60 +332,61 @@ defineOptions({
             class="rounded-2xl border border-os-line bg-white p-4 shadow-[0_1px_3px_rgba(38,48,58,0.05)]"
         >
             <div class="flex flex-wrap items-end gap-3">
-                <label class="text-[12px] text-os-sub">
-                    表示
-                    <select
+                <OsField label="表示" inline>
+                    <OsSelect
                         v-model="localFilters.direction"
-                        class="mt-1 block rounded-lg border border-os-line bg-white px-2 py-1.5 text-[13px]"
                         @change="applyFilters"
+                        class="block bg-white"
+                        size="sm"
                     >
                         <option value="all">すべて</option>
                         <option value="outflow">支払い</option>
                         <option value="inflow">収入</option>
-                    </select>
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    状態
-                    <select
+                    </OsSelect>
+                </OsField>
+                <OsField label="状態" inline>
+                    <OsSelect
                         v-model="localFilters.status"
-                        class="mt-1 block rounded-lg border border-os-line bg-white px-2 py-1.5 text-[13px]"
                         @change="applyFilters"
+                        class="block bg-white"
+                        size="sm"
                     >
                         <option value="all">すべて</option>
                         <option value="open">未処理のみ</option>
                         <option value="settled">処理済み</option>
-                    </select>
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    確度
-                    <select
+                    </OsSelect>
+                </OsField>
+                <OsField label="確度" inline>
+                    <OsSelect
                         v-model="localFilters.certainty"
-                        class="mt-1 block rounded-lg border border-os-line bg-white px-2 py-1.5 text-[13px]"
                         @change="applyFilters"
+                        class="block bg-white"
+                        size="sm"
                     >
                         <option value="all">すべて</option>
                         <option value="confirmed">確定</option>
                         <option value="expected">見込み</option>
-                    </select>
-                </label>
-                <label class="text-[12px] text-os-sub">
-                    並び
-                    <select
+                    </OsSelect>
+                </OsField>
+                <OsField label="並び" inline>
+                    <OsSelect
                         v-model="localFilters.sort"
-                        class="mt-1 block rounded-lg border border-os-line bg-white px-2 py-1.5 text-[13px]"
                         @change="applyFilters"
+                        class="block bg-white"
+                        size="sm"
                     >
                         <option value="date">日付順</option>
                         <option value="amount">金額順</option>
-                    </select>
-                </label>
+                    </OsSelect>
+                </OsField>
                 <label class="min-w-[10rem] flex-1 text-[12px] text-os-sub">
                     検索
-                    <input
+                    <OsInput
                         v-model="localFilters.q"
                         type="search"
-                        class="mt-1 block w-full rounded-lg border border-os-line bg-white px-2 py-1.5 text-[13px]"
                         @keydown.enter.prevent="applyFilters"
+                        class="mt-1 block w-full bg-white"
+                        size="sm"
                     />
                 </label>
                 <Button
@@ -544,7 +548,7 @@ defineOptions({
                                     </a>
                                     <button
                                         type="button"
-                                        class="rounded-md border border-os-line px-2 py-1 text-[11px] font-semibold text-[#8A5A3B] hover:bg-[#F3E8DF]"
+                                        class="rounded-md border border-os-line px-2 py-1 text-[11px] font-semibold text-os-caution hover:bg-os-caution-soft"
                                         @click="cancelCashflow(cashflow)"
                                     >
                                         取消
@@ -599,7 +603,7 @@ defineOptions({
                         </button>
                         <button
                             type="button"
-                            class="rounded-lg border border-os-line px-3 py-2 text-[12px] font-semibold text-[#8A5A3B]"
+                            class="rounded-lg border border-os-line px-3 py-2 text-[12px] font-semibold text-os-caution"
                             @click="cancelCashflow(cashflow)"
                         >
                             取消
@@ -630,58 +634,54 @@ defineOptions({
                     class="mt-4 space-y-3 px-1"
                     @submit.prevent="submitCreate"
                 >
-                    <label class="block text-[12px] text-os-sub">
-                        名前
-                        <input
+                    <OsField label="名前">
+                        <OsInput
                             v-model="createForm.name"
                             type="text"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        金額（円）
-                        <input
+                    </OsField>
+                    <OsField label="金額（円）">
+                        <OsInput
                             v-model="createForm.amount_minor"
                             type="text"
                             inputmode="numeric"
                             pattern="[0-9]*"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        日付
-                        <input
+                    </OsField>
+                    <OsField label="日付">
+                        <OsInput
                             v-model="createForm.due_on"
                             type="date"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        確定／見込み
-                        <select
+                    </OsField>
+                    <OsField label="確定／見込み">
+                        <OsSelect
                             v-model="createForm.certainty"
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px]"
+                            class="block w-full"
                         >
                             <option value="confirmed">確定</option>
                             <option value="expected">見込み</option>
-                        </select>
-                    </label>
+                        </OsSelect>
+                    </OsField>
                     <label
                         v-if="composeMode === 'expense'"
                         class="block text-[12px] text-os-sub"
                     >
                         柔軟性
-                        <select
+                        <OsSelect
                             v-model="createForm.flexibility"
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px]"
+                            class="mt-1 block w-full"
                         >
                             <option value="required">必須</option>
                             <option value="adjustable">調整可能</option>
                             <option value="stoppable">停止可能</option>
-                        </select>
+                        </OsSelect>
                     </label>
                     <div class="flex justify-end gap-2 pt-2">
                         <Button
@@ -709,15 +709,14 @@ defineOptions({
                     </SheetDescription>
                 </SheetHeader>
                 <div class="mt-4 space-y-3 px-1">
-                    <label class="block text-[12px] text-os-sub">
-                        発生日
-                        <input
+                    <OsField label="発生日">
+                        <OsInput
                             v-model="settleOccurredOn"
                             type="date"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px]"
+                            class="block w-full"
                         />
-                    </label>
+                    </OsField>
                     <div class="flex justify-end gap-2">
                         <Button
                             type="button"

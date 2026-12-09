@@ -13,8 +13,14 @@ use App\Services\UpdateGoalMetricService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * 目標に付ける指標（何をどこまで測るか）の追加・編集・削除。
+ */
 class GoalMetricController extends Controller
 {
+    /**
+     * 目標に指標を追加する。
+     */
     public function store(StoreGoalMetricRequest $request, Goal $goal, CreateGoalMetricService $service): RedirectResponse
     {
         Gate::authorize('update', $goal);
@@ -35,6 +41,9 @@ class GoalMetricController extends Controller
         return redirect()->route('goals.show', $goal);
     }
 
+    /**
+     * 指標を編集する。変更理由は履歴に残る。
+     */
     public function update(
         UpdateGoalMetricRequest $request,
         GoalMetric $goalMetric,
@@ -55,6 +64,9 @@ class GoalMetricController extends Controller
         return redirect()->route('goals.show', $goalMetric->goal);
     }
 
+    /**
+     * 指標を削除する。
+     */
     public function destroy(GoalMetric $goalMetric, DeleteGoalMetricService $service): RedirectResponse
     {
         Gate::authorize('update', $goalMetric->goal);

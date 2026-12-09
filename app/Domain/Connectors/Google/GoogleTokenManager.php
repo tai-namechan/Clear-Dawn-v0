@@ -2,6 +2,7 @@
 
 namespace App\Domain\Connectors\Google;
 
+use App\Domain\Connectors\ConnectorStatus;
 use App\Domain\Kioku\Models\Connector;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -106,7 +107,7 @@ class GoogleTokenManager
     private function markReauthorizationRequired(Connector $connector, ?int $expectedConnectionVersion = null): void
     {
         $this->saveIfGenerationMatches($connector, [
-            'status' => 'error',
+            'status' => ConnectorStatus::Error->value,
             'last_error_code' => 'reauthorization_required',
             'last_error_at' => now(),
         ], $expectedConnectionVersion);
@@ -127,7 +128,7 @@ class GoogleTokenManager
             $query = Connector::query()
                 ->withoutUserScope()
                 ->whereKey($connector->id)
-                ->where('status', '!=', 'revoking')
+                ->where('status', '!=', ConnectorStatus::Revoking->value)
                 ->lockForUpdate();
 
             if ($expectedConnectionVersion !== null) {
@@ -147,7 +148,7 @@ class GoogleTokenManager
 
     private function isStaleGeneration(Connector $connector, ?int $expectedConnectionVersion): bool
     {
-        if ($connector->status === 'revoking') {
+        if ($connector->status === ConnectorStatus::Revoking->value) {
             return true;
         }
 

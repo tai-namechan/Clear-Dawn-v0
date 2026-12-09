@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 領域（Life Area: 仕事・健康などのマトリクスの行）の管理。
+ */
 class LifeAreaController extends Controller
 {
     /**

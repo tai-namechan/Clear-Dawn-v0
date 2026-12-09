@@ -16,8 +16,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * ルーティンのステップの追加・編集・削除・並べ替え。
+ */
 class RoutineStepController extends Controller
 {
+    /**
+     * ルーティンにステップを追加する。
+     */
     public function store(
         StoreRoutineStepRequest $request,
         Routine $routine,
@@ -33,6 +39,9 @@ class RoutineStepController extends Controller
         ]);
     }
 
+    /**
+     * ルーティンのステップを編集する。
+     */
     public function update(
         UpdateRoutineStepRequest $request,
         Routine $routine,
@@ -48,6 +57,9 @@ class RoutineStepController extends Controller
         ]);
     }
 
+    /**
+     * ルーティンのステップを削除する。
+     */
     public function destroy(
         Routine $routine,
         RoutineStep $routineStep,
@@ -60,6 +72,9 @@ class RoutineStepController extends Controller
         return response()->json(['deleted' => true]);
     }
 
+    /**
+     * ルーティンのステップを並べ替える。
+     */
     public function reorder(
         ReorderRoutineStepsRequest $request,
         Routine $routine,

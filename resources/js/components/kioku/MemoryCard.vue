@@ -115,7 +115,7 @@ watch(enriching, () => {
                 </span>
                 <span
                     v-else-if="memory.status === 'failed'"
-                    class="rounded-full bg-[#F8E9E4] px-2.5 py-1 text-[11.5px] font-bold text-[#C05A48]"
+                    class="rounded-full bg-os-danger-soft px-2.5 py-1 text-[11.5px] font-bold text-os-danger"
                 >
                     {{ failureLabel }}
                 </span>
@@ -148,7 +148,7 @@ watch(enriching, () => {
             class="mt-2.5 flex flex-wrap items-center justify-between gap-2.5"
         >
             <div class="flex flex-wrap items-center gap-2.5">
-                <span class="text-[11px] tracking-wide text-[#B8862B]">
+                <span class="text-[11px] tracking-wide text-os-gold">
                     <span>{{ '★'.repeat(memory.importance) }}</span>
                     <span class="text-os-line">{{
                         '★'.repeat(5 - memory.importance)

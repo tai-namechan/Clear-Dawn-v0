@@ -357,7 +357,7 @@ defineOptions({
                             ? 'あれなんだっけ…あいまいな手がかりで想起'
                             : '記憶を検索（例: Vite / 転職 / ヨガ）'
                     "
-                    class="min-w-0 flex-1 bg-transparent text-[13.5px] text-os-ink outline-none placeholder:text-[#B3AC99]"
+                    class="min-w-0 flex-1 bg-transparent text-[13.5px] text-os-ink outline-none placeholder:text-os-placeholder"
                     @keydown.enter.prevent="applyFilters"
                 />
                 <button
@@ -413,7 +413,7 @@ defineOptions({
             </div>
             <p
                 v-if="recallError"
-                class="mt-2 text-xs text-[#C05A48]"
+                class="mt-2 text-xs text-os-danger"
                 role="alert"
             >
                 {{ recallError }}
@@ -540,7 +540,7 @@ defineOptions({
                             :class="
                                 selectedTypes.length === 0
                                     ? 'border-os-kioku/40 bg-os-kioku-soft font-bold text-os-kioku'
-                                    : 'border-os-line bg-[#F0ECE0] text-os-sub'
+                                    : 'border-os-line bg-os-chip text-os-sub'
                             "
                             @click="clearTypes"
                         >
@@ -554,7 +554,7 @@ defineOptions({
                             :class="
                                 selectedTypes.includes(key)
                                     ? 'font-bold'
-                                    : 'border-os-line bg-[#F0ECE0] text-os-sub'
+                                    : 'border-os-line bg-os-chip text-os-sub'
                             "
                             :style="
                                 selectedTypes.includes(key)
@@ -595,7 +595,7 @@ defineOptions({
                             :class="
                                 selectedTags.includes(item.tag)
                                     ? 'border-os-kioku/40 bg-os-kioku-soft font-bold text-os-kioku'
-                                    : 'border-os-line bg-[#F0ECE0] text-os-sub'
+                                    : 'border-os-line bg-os-chip text-os-sub'
                             "
                             @click="toggleTag(item.tag)"
                         >
@@ -633,7 +633,7 @@ defineOptions({
                             :class="
                                 tagMode === 'and'
                                     ? 'border-os-kioku/40 bg-os-kioku-soft font-bold text-os-kioku'
-                                    : 'border-os-line bg-[#F0ECE0] text-os-sub'
+                                    : 'border-os-line bg-os-chip text-os-sub'
                             "
                             @click="setTagMode('and')"
                         >
@@ -645,7 +645,7 @@ defineOptions({
                             :class="
                                 tagMode === 'or'
                                     ? 'border-os-kioku/40 bg-os-kioku-soft font-bold text-os-kioku'
-                                    : 'border-os-line bg-[#F0ECE0] text-os-sub'
+                                    : 'border-os-line bg-os-chip text-os-sub'
                             "
                             @click="setTagMode('or')"
                         >
@@ -668,7 +668,7 @@ defineOptions({
                     :class="
                         viewMode === 'timeline'
                             ? 'border-os-kioku/40 bg-os-kioku-soft font-bold text-os-kioku'
-                            : 'border-os-line bg-[#F0ECE0] text-os-sub'
+                            : 'border-os-line bg-os-chip text-os-sub'
                     "
                     @click="viewMode = 'timeline'"
                 >
@@ -680,7 +680,7 @@ defineOptions({
                     :class="
                         viewMode === 'tags'
                             ? 'border-os-kioku/40 bg-os-kioku-soft font-bold text-os-kioku'
-                            : 'border-os-line bg-[#F0ECE0] text-os-sub'
+                            : 'border-os-line bg-os-chip text-os-sub'
                     "
                     @click="viewMode = 'tags'"
                 >

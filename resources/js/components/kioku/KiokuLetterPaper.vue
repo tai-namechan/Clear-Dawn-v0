@@ -132,7 +132,7 @@ function requestComplete(): void {
             >
                 <p
                     v-if="letter.status === 'failed'"
-                    class="py-6 text-[13.5px] leading-relaxed text-[#C05A48]"
+                    class="py-6 text-[13.5px] leading-relaxed text-os-danger"
                 >
                     この手紙の生成に失敗しました。この期間の手紙は作られていません。
                 </p>
@@ -223,7 +223,7 @@ function requestComplete(): void {
 
                     <div
                         v-if="letter.status === 'halted'"
-                        class="rounded-xl bg-[#F8E9E4] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#C05A48]"
+                        class="rounded-xl bg-os-danger-soft px-3.5 py-2.5 text-[12.5px] leading-relaxed text-os-danger"
                         role="status"
                     >
                         表示すべきでない記憶が報告されたため、手紙の生成は停止しています。除外条件を直すまで次の手紙は作られません。

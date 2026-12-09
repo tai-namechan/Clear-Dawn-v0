@@ -15,10 +15,16 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * お金 > 口座の一覧・追加・残高の更新・有効/無効の切り替え。
+ */
 class MoneyAccountController extends Controller
 {
     use EnsuresMoneyOwnership;
 
+    /**
+     * 口座の一覧を表示する。
+     */
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -53,6 +59,9 @@ class MoneyAccountController extends Controller
         ]);
     }
 
+    /**
+     * 口座を追加する。
+     */
     public function store(
         StoreMoneyAccountRequest $request,
         MoneyAccountService $accountService,
@@ -69,6 +78,9 @@ class MoneyAccountController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * 口座の残高を更新する（残高の記録が履歴として残る）。
+     */
     public function updateBalance(
         UpdateMoneyAccountBalanceRequest $request,
         MoneyAccount $account,
@@ -98,6 +110,9 @@ class MoneyAccountController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * 口座の有効・無効を切り替える。
+     */
     public function toggle(
         ToggleMoneyAccountRequest $request,
         MoneyAccount $account,

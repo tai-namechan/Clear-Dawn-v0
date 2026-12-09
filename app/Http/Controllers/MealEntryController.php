@@ -29,8 +29,14 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * 食事の記録の表示・登録・編集・コピー・写真の配信。
+ */
 class MealEntryController extends Controller
 {
+    /**
+     * 指定日（省略時は今日）の食事と、栄養のグラフを表示する。
+     */
     public function index(
         ShowMealsRequest $request,
         GetDailyMealsQuery $dailyQuery,
@@ -65,6 +71,9 @@ class MealEntryController extends Controller
         ]);
     }
 
+    /**
+     * 食事を1件記録する。
+     */
     public function store(StoreMealEntryRequest $request, CreateMealEntryService $service): JsonResponse
     {
         /** @var array{eaten_on: string, meal_type: string, food_item_id?: string|null, name?: string, quantity: float|int|string, kcal?: float|int|string|null, protein_g?: float|int|string|null, fat_g?: float|int|string|null, carb_g?: float|int|string|null, note?: string|null, register_as_food?: bool} $validated */
@@ -77,6 +86,9 @@ class MealEntryController extends Controller
         ], 201);
     }
 
+    /**
+     * 食事の記録を編集する。
+     */
     public function update(
         UpdateMealEntryRequest $request,
         MealEntry $mealEntry,
@@ -94,6 +106,9 @@ class MealEntryController extends Controller
         ]);
     }
 
+    /**
+     * 食事の記録を削除する。
+     */
     public function destroy(MealEntry $mealEntry, DeleteMealEntryService $service): JsonResponse
     {
         Gate::authorize('delete', $mealEntry);
@@ -103,6 +118,9 @@ class MealEntryController extends Controller
         return response()->json(['deleted' => true]);
     }
 
+    /**
+     * 前日の食事を、指定日にまとめてコピーする。
+     */
     public function copyPreviousDay(
         CopyPreviousDayMealsRequest $request,
         CopyPreviousDayMealsService $service,
@@ -115,6 +133,9 @@ class MealEntryController extends Controller
         return response()->json($result);
     }
 
+    /**
+     * 食事の写真を本人にだけ配信する（公開 URL は作らない）。
+     */
     public function photo(
         Request $request,
         MealEntry $mealEntry,
@@ -140,6 +161,9 @@ class MealEntryController extends Controller
         return $disk->response((string) $mealEntry->photo_path, null, $headers);
     }
 
+    /**
+     * 食事の記録1件を、別の日・別の食事区分にコピーする。
+     */
     public function copy(
         CopyMealEntryRequest $request,
         MealEntry $mealEntry,

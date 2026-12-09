@@ -17,6 +17,7 @@
 | `spec/` | 思考フレームワーク | 仕様検討・設計判断（論点分解・A/B比較） |
 | `test-design-review/` | 思考フレームワーク | テスト設計レビュー（握りつぶし禁止） |
 | `vue-sfc-patterns/` | 実装パターン | Vue 3 SFC・Inertia・Vitest |
+| `implement-with-engineering-judgment/` | 実装・レビューの原則 | 設計意図と前例の確認、共通部品の再利用、責務の分離、件数・並行性・認可・検証の確認（実装・修正・構造変更・セルフレビューで必ず使う） |
 | `_shared/` | 共有リファレンス | 全スキル共通の概念定義（スキルではない） |
 
 共通概念は [`_shared/analysis-concepts.md`](_shared/analysis-concepts.md)。定義の正は1箇所。

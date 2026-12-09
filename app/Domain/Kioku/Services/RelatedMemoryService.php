@@ -20,7 +20,7 @@ final class RelatedMemoryService
             ->withoutUserScope()
             ->where('user_id', $memory->user_id)
             ->where('id', '!=', $memory->id)
-            ->where('status', 'ready')
+            ->ready()
             ->orderByDesc('captured_at')
             ->limit(100)
             ->get();

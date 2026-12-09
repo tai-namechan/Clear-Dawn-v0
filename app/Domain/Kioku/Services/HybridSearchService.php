@@ -147,9 +147,7 @@ final class HybridSearchService
 
     private function isSearchable(Memory $memory): bool
     {
-        return $memory->status === 'ready'
-            && ! $memory->sensitive
-            && $memory->source_type !== 'kioku_letter';
+        return $memory->isRecallable();
     }
 
     /**
@@ -254,9 +252,7 @@ final class HybridSearchService
             ->withoutUserScope()
             ->where('user_id', $userId)
             ->whereIn('id', $memoryIds)
-            ->where('status', 'ready')
-            ->where('sensitive', false)
-            ->where('source_type', '!=', 'kioku_letter');
+            ->recallable();
 
         if ($types !== []) {
             $query->whereIn('memory_type', $types);
@@ -314,9 +310,7 @@ final class HybridSearchService
             ->withoutUserScope()
             ->where('user_id', $userId)
             ->whereIn('id', $ids)
-            ->where('status', 'ready')
-            ->where('sensitive', false)
-            ->where('source_type', '!=', 'kioku_letter')
+            ->recallable()
             ->limit(40)
             ->pluck('id');
 

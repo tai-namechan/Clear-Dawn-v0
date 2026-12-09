@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Domain\Kioku\IosShortcut\KiokuCaptureTokenService;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 final class AuthenticateKiokuCaptureToken
@@ -34,6 +35,9 @@ final class AuthenticateKiokuCaptureToken
         }
 
         $this->tokens->touch($token);
+        // このリクエストの間だけ、トークンの持ち主をログイン中の利用者にする（セッションは作らない）。
+        // キオク・ヨユウの全体スコープ（BelongsToUser）が、この利用者の行だけに絞るようにするため。
+        Auth::setUser($user);
         $request->setUserResolver(static fn () => $user);
         $request->attributes->set('kioku_capture_token_id', $token->id);
 

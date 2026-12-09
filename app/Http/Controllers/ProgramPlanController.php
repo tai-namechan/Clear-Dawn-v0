@@ -13,8 +13,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * プログラムから作った当日のプランへの操作（選択肢の選択・今日だけの調整）。
+ */
 class ProgramPlanController extends Controller
 {
+    /**
+     * 当日の選択肢を選び、その内容で当日のプランを作り直す。
+     */
     public function selectChoice(
         SelectProgramChoiceRequest $request,
         GenerateProgramDayPlansService $service,
@@ -31,6 +37,9 @@ class ProgramPlanController extends Controller
         ]);
     }
 
+    /**
+     * 当日のプランを今日だけ調整する（プログラム本体は変えない）。
+     */
     public function todayAdjust(
         TodayAdjustRequest $request,
         RoutinePlan $p,

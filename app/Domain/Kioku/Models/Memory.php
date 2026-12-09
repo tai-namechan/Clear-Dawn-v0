@@ -3,9 +3,11 @@
 namespace App\Domain\Kioku\Models;
 
 use App\Domain\Kioku\Embedding\VectorStore;
+use App\Domain\Kioku\MemoryStatus;
 use App\Domain\Shared\Models\BelongsToUser;
 use Database\Factories\Domain\Kioku\MemoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +17,11 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
+ * キオクの記憶1件。raw_content（原文）は作成後に変えない。
+ *
+ * 処理状態は MemoryStatus を参照する。検索・手紙・ベクトル生成の対象を選ぶ条件は、
+ * このモデルのスコープ（ready / recallable / visible）にまとめてある。
+ *
  * @property string $id
  * @property int $user_id
  * @property string|null $client_capture_id
@@ -89,7 +96,7 @@ class Memory extends Model
     protected $attributes = [
         'importance' => 3,
         'sensitive' => false,
-        'status' => 'captured',
+        'status' => MemoryStatus::Captured->value,
         'referenced_count' => 0,
     ];
 
@@ -133,6 +140,66 @@ class Memory extends Model
             }
         });
         static::deleted($bumpVersion);
+    }
+
+    /** コンシェルジュ手紙から作られた記憶の source_type。思い出す対象（recallable）から外す。 */
+    public const SOURCE_KIOKU_LETTER = 'kioku_letter';
+
+    /**
+     * AI 整理まで完了した記憶だけに絞る。
+     *
+     * @param  Builder<Memory>  $query
+     * @return Builder<Memory>
+     */
+    public function scopeReady(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('status'), MemoryStatus::Ready->value);
+    }
+
+    /**
+     * 一覧・検索に出す記憶（アーカイブ以外）に絞る。
+     *
+     * @param  Builder<Memory>  $query
+     * @return Builder<Memory>
+     */
+    public function scopeVisible(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('status'), '!=', MemoryStatus::Archived->value);
+    }
+
+    /**
+     * 思い出す対象（検索・AI 相談の文脈・手紙の候補・検索用ベクトル）にしてよい記憶に絞る。
+     * isRecallable() と同じ条件。
+     *
+     * @param  Builder<Memory>  $query
+     * @return Builder<Memory>
+     */
+    public function scopeRecallable(Builder $query): Builder
+    {
+        return $query
+            ->ready()
+            ->where($query->qualifyColumn('sensitive'), false)
+            ->where($query->qualifyColumn('source_type'), '!=', self::SOURCE_KIOKU_LETTER);
+    }
+
+    /**
+     * AI 整理まで完了しているか。
+     */
+    public function isReady(): bool
+    {
+        return $this->status === MemoryStatus::Ready->value;
+    }
+
+    /**
+     * 思い出す対象にしてよいか。整理完了で、機密でなく、手紙由来でない記憶だけ。
+     * （機密の記憶を検索・文脈・ベクトルに使うと、別の画面や AI 経由で内容が漏れ得る。
+     * 手紙由来の記憶を含めると、手紙が手紙を引用する循環になる。）
+     */
+    public function isRecallable(): bool
+    {
+        return $this->isReady()
+            && ! $this->sensitive
+            && $this->source_type !== self::SOURCE_KIOKU_LETTER;
     }
 
     protected static function newFactory(): MemoryFactory
@@ -207,7 +274,7 @@ class Memory extends Model
         }
 
         return match ($this->source_type) {
-            'manual', 'kioku_letter' => 'text',
+            'manual', self::SOURCE_KIOKU_LETTER => 'text',
             'url' => 'url',
             'voice' => 'audio',
             default => null,

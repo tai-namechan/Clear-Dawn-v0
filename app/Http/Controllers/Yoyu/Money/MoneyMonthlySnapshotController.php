@@ -8,8 +8,14 @@ use App\Http\Requests\Yoyu\Money\CloseMoneyMonthRequest;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
+/**
+ * お金の月次の締め。
+ */
 class MoneyMonthlySnapshotController extends Controller
 {
+    /**
+     * 指定月（YYYY-MM）を締めて、その月の集計を固定する。
+     */
     public function close(
         CloseMoneyMonthRequest $request,
         string $month,

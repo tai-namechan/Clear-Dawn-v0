@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { usePage, router } from '@inertiajs/vue3';
 import { onMounted, reactive, ref } from 'vue';
+import OsField from '@/components/os/form/OsField.vue';
+import OsInput from '@/components/os/form/OsInput.vue';
+import OsSelect from '@/components/os/form/OsSelect.vue';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -211,20 +214,18 @@ defineOptions({
                     class="mt-4 space-y-3 px-1"
                     @submit.prevent="submitCreate"
                 >
-                    <label class="block text-[12px] text-os-sub">
-                        名前
-                        <input
+                    <OsField label="名前">
+                        <OsInput
                             v-model="createForm.name"
                             type="text"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        種別
-                        <select
+                    </OsField>
+                    <OsField label="種別">
+                        <OsSelect
                             v-model="createForm.type"
-                            class="mt-1 block w-full rounded-lg border border-os-line bg-white px-3 py-2 text-[13px]"
+                            class="block w-full bg-white"
                         >
                             <option
                                 v-for="(label, value) in typeLabels"
@@ -233,39 +234,36 @@ defineOptions({
                             >
                                 {{ label }}
                             </option>
-                        </select>
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        残高（円）
-                        <input
+                        </OsSelect>
+                    </OsField>
+                    <OsField label="残高（円）">
+                        <OsInput
                             v-model="createForm.outstanding_principal_minor"
                             type="text"
                             inputmode="numeric"
                             pattern="[0-9]*"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        月々の返済額（円）
-                        <input
+                    </OsField>
+                    <OsField label="月々の返済額（円）">
+                        <OsInput
                             v-model="createForm.monthly_payment_minor"
                             type="text"
                             inputmode="numeric"
                             pattern="[0-9]*"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
-                    <label class="block text-[12px] text-os-sub">
-                        次回返済日
-                        <input
+                    </OsField>
+                    <OsField label="次回返済日">
+                        <OsInput
                             v-model="createForm.next_payment_on"
                             type="date"
                             required
-                            class="mt-1 block w-full rounded-lg border border-os-line px-3 py-2 text-[13px] focus-visible:ring-2 focus-visible:ring-os-yoyu/40 focus-visible:outline-none"
+                            class="block w-full"
                         />
-                    </label>
+                    </OsField>
                     <div class="flex justify-end gap-2 pt-2">
                         <Button
                             type="button"
