@@ -1272,3 +1272,118 @@
     height: 3rem;
     border-radius: 999px;
 }
+
+/* ---------------------------------------------------------------- Theme tokens (2026-12-09)
+ * テーマで変わるのは見た目だけ（背景・カード・文字・主な操作の色）。画面の構成と操作の位置は全テーマ共通。
+ * 既定はスタンダード（白・青の iOS らしいデザイン）。テーマを足すときは [data-cd-theme="…"] で
+ * 同じトークンを上書きする（docs/design/theme-system.md）。
+ * PFC・エラー・警告など意味を持つ色はテーマで変えない（下の --cd-sem-*）。
+ * 下から出すシートなどアプリの枠の外に描かれる部品でも効くよう、:root に置く。
+ */
+:root {
+    --cd-theme-bg: #f5f6f8; /* 画面の地 */
+    --cd-theme-card: #ffffff;
+    --cd-theme-soft: #ffffff; /* 要約などのカード */
+    --cd-theme-line: #e3e6ea;
+    --cd-theme-line-faint: #eef0f3;
+    --cd-theme-ink: #20242b; /* 本文 */
+    --cd-theme-sub: #5f6672; /* 補足（地の上でも 4.5:1 以上） */
+    --cd-theme-accent: #0878da; /* 主な操作・選んでいるもの */
+    --cd-theme-accent-hover: #0665b8;
+    --cd-theme-selected: #eaf3fd; /* 選んでいる行 */
+    --cd-theme-track: #e6ecf3; /* 進み具合の溝 */
+    --cd-theme-title-font: var(--font-sans);
+
+    --cd-sem-over: #b42318; /* 目標の超過・エラー */
+}
+.cd-meals-over {
+    color: var(--cd-sem-over);
+}
+/* PFC のラベル文字（棒より濃い色にして、小さい文字でも読めるようにする。テーマで変えない）。 */
+.cd-pfc-text--p {
+    color: #2f6b47;
+}
+.cd-pfc-text--f {
+    color: #95561a;
+}
+.cd-pfc-text--c {
+    color: #2f5c96;
+}
+span.cd-pfc-bar {
+    display: block;
+}
+.cd-meals-card {
+    background: var(--cd-theme-card);
+    border: 1px solid var(--cd-theme-line);
+    border-radius: 14px;
+}
+.cd-meals-soft {
+    background: var(--cd-theme-soft);
+    border: 1px solid var(--cd-theme-line);
+    border-radius: 16px;
+}
+.cd-meals-action {
+    background: var(--cd-theme-accent);
+    color: #fff;
+}
+.cd-meals-action:hover {
+    background: var(--cd-theme-accent-hover);
+}
+.cd-meals-action:disabled {
+    opacity: 0.55;
+}
+.cd-meals-link {
+    color: var(--cd-theme-accent);
+}
+.cd-meals-chip {
+    border: 1px solid var(--cd-theme-line);
+    background: var(--cd-theme-card);
+    color: var(--cd-theme-ink);
+}
+.cd-meals-chip[aria-checked='true'] {
+    border-color: var(--cd-theme-accent);
+    background: var(--cd-theme-accent);
+    color: #fff;
+    font-weight: 700;
+}
+.cd-meals-ink {
+    color: var(--cd-theme-ink);
+}
+.cd-meals-sub {
+    color: var(--cd-theme-sub);
+}
+.cd-meals-track {
+    background: var(--cd-theme-track);
+}
+/* 食事画面はテーマの地（スタンダードでは無地のライトグレー。数字と一覧を読みやすくする）。 */
+.cd-clear-app.cd-wa-plain {
+    background-image: none;
+    background-color: var(--cd-theme-bg);
+    box-shadow: none;
+}
+/* 下線のタブ（PageViewTabs variant="underline"）。 */
+.cd-view-tabs-underline {
+    display: flex;
+    gap: 1.25rem;
+    border-bottom: 1px solid var(--cd-theme-line);
+}
+.cd-view-tabs-underline button {
+    margin-bottom: -1px;
+    padding: 0.5rem 0.125rem;
+    border-bottom: 2px solid transparent;
+    font-size: 0.875rem;
+    color: var(--cd-theme-sub);
+}
+.cd-view-tabs-underline button[aria-selected='true'] {
+    border-bottom-color: var(--cd-theme-accent);
+    color: var(--cd-theme-ink);
+    font-weight: 700;
+}
+.cd-view-tabs-underline button:focus-visible {
+    outline: 2px solid var(--cd-theme-accent);
+    outline-offset: 2px;
+}
+/* 要約の PFC の溝もテーマの色に揃える（棒の色は意味の色なので変えない）。 */
+.cd-clear-app .cd-meals-soft .cd-pfc-bar {
+    background: var(--cd-theme-track);
+}

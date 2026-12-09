@@ -6,8 +6,8 @@ describe('backgroundScene', () => {
     it('maps each page group to its wa-modern background', () => {
         assert.equal(backgroundScene('Dashboard'), 'settings');
         assert.equal(backgroundScene('Goals/Index'), 'today');
-        assert.equal(backgroundScene('Meals/Index'), 'food');
-        assert.equal(backgroundScene('Meals/Foods'), 'food');
+        assert.equal(backgroundScene('Meals/Index'), 'plain');
+        assert.equal(backgroundScene('Meals/Foods'), 'plain');
         assert.equal(backgroundScene('Records/Index'), 'condition');
         assert.equal(backgroundScene('Records/Condition'), 'condition');
         assert.equal(backgroundScene('Routines/Index'), 'practice');

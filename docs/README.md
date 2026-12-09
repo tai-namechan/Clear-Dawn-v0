@@ -33,6 +33,7 @@ Clear Dawn v0（プロトタイプ）の仕様・設計・デザインに関す�
 | ドキュメント | 内容 |
 |---|---|
 | [design-system.md](./design/design-system.md) | デザイントークン・フォント・アイコン・コンポーネント規約 |
+| [theme-system.md](./design/theme-system.md) | テーマシステム（スタンダード＝白・青の iOS デザインが標準、ほかは着せ替え） |
 | [ui-quality-checklist.md](./design/ui-quality-checklist.md) | 実装時の UI 品質チェックリスト |
 | [assets.md](./design/assets.md) | 素材ディレクトリ・命名・変換ルール |
 | [ai-features-completion-design.md](./design/ai-features-completion-design.md) | AI機能の完成設計（ヨユウ／キオク／食事／取込） |

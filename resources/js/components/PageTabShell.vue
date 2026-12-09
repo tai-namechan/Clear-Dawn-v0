@@ -10,6 +10,11 @@ interface Props {
     backHref?: string;
     backLabel?: string;
     ariaLabel?: string;
+    /**
+     * 詰めた表示（食事画面）。スマホでも見出しと日付を1行に並べ、タブを要約の前に
+     * カードなしで置き、戻るリンクはパソコンだけに出す。毎日の記録を画面の上に早く出すため。
+     */
+    compact?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
@@ -17,6 +22,7 @@ withDefaults(defineProps<Props>(), {
     backHref: undefined,
     backLabel: '戻る',
     ariaLabel: undefined,
+    compact: false,
 });
 
 const slots = useSlots();
@@ -28,7 +34,36 @@ const hasBodyCard = computed(() => Boolean(slots.tabs) || hasBody.value);
 </script>
 
 <template>
-    <section :aria-label="ariaLabel" class="cd-page-tab-shell">
+    <section
+        v-if="compact"
+        :aria-label="ariaLabel"
+        class="cd-page-tab-shell cd-page-tab-shell--compact flex flex-col gap-3"
+    >
+        <div class="flex flex-col gap-1">
+            <Link
+                v-if="backHref"
+                :href="backHref"
+                class="cd-meals-sub hidden self-start font-sans text-sm font-medium hover:opacity-80 md:inline-flex"
+            >
+                ← {{ backLabel }}
+            </Link>
+            <div class="flex items-center justify-between gap-3">
+                <h1
+                    class="cd-meals-ink [font-family:var(--cd-theme-title-font)] text-[28px] font-bold tracking-tight md:text-[32px]"
+                >
+                    {{ title }}
+                </h1>
+                <div v-if="hasHeaderRight" class="flex items-center gap-2">
+                    <slot name="calendar" />
+                    <slot name="actions" />
+                </div>
+            </div>
+        </div>
+        <slot name="tabs" />
+        <slot name="hero" />
+        <slot />
+    </section>
+    <section v-else :aria-label="ariaLabel" class="cd-page-tab-shell">
         <!-- On the dawn sky: title, date and page actions -->
         <div class="cd-hero-stage">
             <div class="flex flex-col gap-3">

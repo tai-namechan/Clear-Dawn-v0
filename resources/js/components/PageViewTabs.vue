@@ -8,9 +8,14 @@ interface Props {
     tabs: PageViewTab[];
     modelValue: string;
     ariaLabel?: string;
+    /** segment: 塗りの丸いタブ（既定）。underline: 下線だけの控えめなタブ（食事画面など）。 */
+    variant?: 'segment' | 'underline';
 }
 
-defineProps<Props>();
+withDefaults(defineProps<Props>(), {
+    ariaLabel: undefined,
+    variant: 'segment',
+});
 
 const emit = defineEmits<{
     'update:modelValue': [value: string];
@@ -18,9 +23,12 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <!-- Same pill segment as the home and records tabs (cd-segment). -->
+    <!-- segment: same pill as the home and records tabs. underline: quiet tabs. -->
     <div
-        class="cd-segment w-full font-sans"
+        :class="[
+            variant === 'underline' ? 'cd-view-tabs-underline' : 'cd-segment',
+            'w-full font-sans',
+        ]"
         role="tablist"
         :aria-label="ariaLabel ?? '表示切替'"
     >
