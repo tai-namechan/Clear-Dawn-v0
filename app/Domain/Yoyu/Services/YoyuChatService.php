@@ -26,8 +26,8 @@ final class YoyuChatService
     /** 会話履歴として AI に渡す最大件数（古いものから捨てる）。 */
     public const HISTORY_LIMIT = 30;
 
-    /** 返信の最大トークン数。 */
-    public const MAX_OUTPUT_TOKENS = 1100;
+    /** 返信の最大トークン数（Claude 5.5 世代の tokenizer に合わせ、4.x 世代で決めた 1100 の約1.4倍）。 */
+    public const MAX_OUTPUT_TOKENS = 1540;
 
     public const QUOTA_EXCEEDED = 'quota_exceeded';
 
