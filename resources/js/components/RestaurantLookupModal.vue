@@ -19,8 +19,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useFoodLookupPoll } from '@/composables/useFoodLookupPoll';
 import { downscaleLabelImage } from '@/composables/useLabelImageCapture';
 import { apiFetch, ApiError } from '@/lib/apiFetch';
+import type { FoodLookupResult } from '@/lib/foodLookupPoll.mjs';
 import { takeNativePhoto } from '@/lib/native/camera';
 import { hapticTap } from '@/lib/native/haptics';
 import { isNativeApp } from '@/lib/native/platform';
@@ -28,15 +30,7 @@ import type { FoodItem, MealEntry, MealSection } from '@/types/routine';
 
 type Step = 'choose' | 'photo_capture' | 'menu_input' | 'polling' | 'confirm';
 
-interface LookupResult {
-    name: string;
-    serving_label: string;
-    per: string;
-    kcal: number | null;
-    protein_g: number | null;
-    fat_g: number | null;
-    carb_g: number | null;
-}
+type LookupResult = FoodLookupResult;
 
 interface Props {
     open: boolean;
@@ -107,8 +101,6 @@ const previewTotals = computed(() => {
         carb_g: Math.round(c * q * 10) / 10,
     };
 });
-
-let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
 const canConfirm = computed(() => {
     const f = confirmForm.value;
@@ -202,7 +194,7 @@ function reset(): void {
 }
 
 function cleanup(): void {
-    clearPollTimer();
+    lookupPoll.stop();
     clearPhotoFile();
 
     if (submittedPhotoUrl.value !== null) {
@@ -218,13 +210,6 @@ function clearPhotoFile(): void {
 
     photoFile.value = null;
     photoPreviewUrl.value = null;
-}
-
-function clearPollTimer(): void {
-    if (pollTimer !== null) {
-        clearTimeout(pollTimer);
-        pollTimer = null;
-    }
 }
 
 function close(): void {
@@ -292,7 +277,6 @@ async function submitPhoto(): Promise<void> {
         photoPreviewUrl.value = null;
         photoFile.value = null;
         step.value = 'polling';
-        startPolling();
     } catch (e) {
         if (e instanceof ApiError && e.status === 422) {
             const body = e.body as {
@@ -347,7 +331,6 @@ async function submitMenu(): Promise<void> {
 
         lookupId.value = data.lookup_id!;
         step.value = 'polling';
-        startPolling();
     } catch (e) {
         if (e instanceof ApiError && e.status === 422) {
             const body = e.body as {
@@ -365,62 +348,47 @@ async function submitMenu(): Promise<void> {
     }
 }
 
-function startPolling(): void {
-    clearPollTimer();
-    pollTimer = setTimeout(() => void pollLookup(), 500);
-}
-
-async function pollLookup(): Promise<void> {
-    if (!lookupId.value || step.value !== 'polling') {
-        return;
-    }
-
-    try {
-        const data = await apiFetch<{
-            status: string;
-            result?: LookupResult;
-            source?: string;
-            error_code?: string;
-        }>(`/meals/barcode-lookup/${lookupId.value}`);
-
-        if (data.status === 'found' && data.result) {
-            lookupResult.value = data.result;
-            lookupSource.value = data.source ?? null;
-            prefillConfirmForm(data.result);
-            step.value = 'confirm';
-
-            return;
+/**
+ * 推定の結果を待つ（step が polling のあいだ。上限5分）。
+ */
+const lookupPoll = useFoodLookupPoll({
+    lookupId,
+    active: () => step.value === 'polling',
+    onFound: (result, source) => {
+        lookupResult.value = result;
+        lookupSource.value = source;
+        prefillConfirmForm(result);
+        step.value = 'confirm';
+    },
+    onFailed: (errorCode) => {
+        if (
+            errorCode === 'photo_unrecognizable' ||
+            errorCode === 'menu_unknown'
+        ) {
+            errorMessage.value =
+                '推定できませんでした。別の写真を試すか、直接入力で登録してください。';
+        } else if (
+            errorCode === 'photo_quota_exceeded' ||
+            errorCode === 'menu_quota_exceeded'
+        ) {
+            errorMessage.value =
+                '今月のAI利用枠を使い切りました。直接入力で登録してください。';
+        } else {
+            errorMessage.value = '推定に失敗しました。もう一度お試しください。';
         }
 
-        if (data.status === 'failed') {
-            if (
-                data.error_code === 'photo_unrecognizable' ||
-                data.error_code === 'menu_unknown'
-            ) {
-                errorMessage.value =
-                    '推定できませんでした。別の写真を試すか、直接入力で登録してください。';
-            } else if (
-                data.error_code === 'photo_quota_exceeded' ||
-                data.error_code === 'menu_quota_exceeded'
-            ) {
-                errorMessage.value =
-                    '今月のAI利用枠を使い切りました。直接入力で登録してください。';
-            } else {
-                errorMessage.value =
-                    '推定に失敗しました。もう一度お試しください。';
-            }
-
-            step.value = 'choose';
-
-            return;
-        }
-
-        pollTimer = setTimeout(() => void pollLookup(), 1000);
-    } catch {
+        step.value = 'choose';
+    },
+    onTimeout: () => {
+        errorMessage.value =
+            '推定に時間がかかっています。もう一度試すか、直接入力で登録してください。';
+        step.value = 'choose';
+    },
+    onNetworkError: () => {
         errorMessage.value = '通信エラーが発生しました。';
         step.value = 'choose';
-    }
-}
+    },
+});
 
 function prefillConfirmForm(result: LookupResult): void {
     confirmForm.value = {
