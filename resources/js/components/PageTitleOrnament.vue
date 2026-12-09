@@ -32,7 +32,7 @@ withDefaults(defineProps<Props>(), {
         <h1
             class="font-normal text-primary"
             :class="[
-                tone === 'brand' ? 'font-serif' : 'font-sans font-semibold',
+                tone === 'brand' ? 'font-title' : 'font-sans font-semibold',
                 align === 'center'
                     ? 'text-4xl tracking-[0.08em] md:text-5xl'
                     : size === 'prominent'

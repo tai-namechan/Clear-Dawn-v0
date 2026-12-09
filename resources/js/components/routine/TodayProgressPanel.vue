@@ -90,13 +90,13 @@ function onDatePicked(event: Event): void {
                     <li
                         v-for="item in checklist"
                         :key="item.id"
-                        class="flex items-center gap-2 border-b border-[#f0edf5] py-1.5 last:border-b-0"
+                        class="flex items-center gap-2 border-b border-[var(--cd-theme-line-faint)] py-1.5 last:border-b-0"
                     >
                         <Check
                             v-if="item.done"
                             :size="15"
                             :stroke-width="2.4"
-                            class="shrink-0 text-[var(--cd-gold)]"
+                            class="shrink-0 text-[var(--cd-theme-highlight)]"
                             aria-label="完了"
                         />
                         <Minus
@@ -129,7 +129,7 @@ function onDatePicked(event: Event): void {
         </div>
 
         <div
-            class="flex min-w-0 items-center gap-1 border-t border-[#efecf5] px-2 py-1.5"
+            class="flex min-w-0 items-center gap-1 border-t border-[var(--cd-theme-line-faint)] px-2 py-1.5"
         >
             <Button
                 type="button"
@@ -148,7 +148,7 @@ function onDatePicked(event: Event): void {
                 <div class="inline-flex max-w-full items-center gap-1.5">
                     <button
                         type="button"
-                        class="inline-flex shrink-0 items-center justify-center rounded-md p-1 text-[var(--cd-hero-primary)] transition-colors hover:bg-[var(--cd-hero-primary-soft)]"
+                        class="inline-flex shrink-0 items-center justify-center rounded-md p-1 text-[var(--cd-theme-accent)] transition-colors hover:bg-[var(--cd-theme-accent-soft)]"
                         aria-label="日付を選択"
                         @click="openDatePicker"
                     >
@@ -162,7 +162,7 @@ function onDatePicked(event: Event): void {
                     <button
                         v-if="!isToday"
                         type="button"
-                        class="font-sans text-[11px] font-semibold text-[var(--cd-hero-primary)] hover:underline"
+                        class="font-sans text-[11px] font-semibold text-[var(--cd-theme-accent)] hover:underline"
                         @click="goToday"
                     >
                         今日に戻る

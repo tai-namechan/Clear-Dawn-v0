@@ -73,7 +73,7 @@ function toneClass(tone: DeltaTone): string {
             <li
                 v-for="card in statusCards"
                 :key="card.key"
-                class="cd-condition-card rounded-2xl border border-[#efecf5] bg-white"
+                class="cd-condition-card rounded-2xl border border-[var(--cd-theme-line-faint)] bg-white"
             >
                 <span class="cd-condition-icon" aria-hidden="true">
                     <component :is="card.icon" :size="18" :stroke-width="1.7" />

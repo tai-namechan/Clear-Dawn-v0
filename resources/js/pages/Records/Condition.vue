@@ -695,7 +695,7 @@ async function saveAll(): Promise<void> {
                         <li
                             v-for="entry in primaryMetrics"
                             :key="entry.metric.key"
-                            class="border-t border-[#f0edf5] px-4 py-4 first:border-t-0 sm:px-5"
+                            class="border-t border-[var(--cd-theme-line-faint)] px-4 py-4 first:border-t-0 sm:px-5"
                         >
                             <div class="flex items-center gap-3">
                                 <span
@@ -883,7 +883,7 @@ async function saveAll(): Promise<void> {
                                 <button
                                     v-else
                                     type="button"
-                                    class="inline-flex items-center gap-1 font-sans text-xs font-semibold text-[var(--cd-hero-primary)]"
+                                    class="inline-flex items-center gap-1 font-sans text-xs font-semibold text-[var(--cd-theme-accent)]"
                                     @click="openNote(entry.metric.key)"
                                 >
                                     <Plus :size="13" :stroke-width="2" />

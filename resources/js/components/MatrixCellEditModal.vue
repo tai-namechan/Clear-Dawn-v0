@@ -170,7 +170,7 @@ function deleteItem(itemId: string): void {
         >
             <DialogHeader class="items-center gap-2 text-center sm:text-center">
                 <DialogTitle
-                    class="font-serif text-xl font-normal tracking-[0.16em] text-primary"
+                    class="font-title text-xl font-semibold tracking-[0.04em] text-cd-ink"
                 >
                     {{ areaName }} / {{ rowLabel }}
                 </DialogTitle>

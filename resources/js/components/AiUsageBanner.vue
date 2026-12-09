@@ -40,7 +40,7 @@ const message = computed(() => {
         :class="
             banner.at_limit
                 ? 'border-destructive/30 bg-destructive/10 text-cd-ink'
-                : 'border-cd-lavender-mist/50 bg-cd-lavender-mist/20 text-cd-dawn-deep'
+                : 'border-[var(--cd-theme-line)] bg-[var(--cd-theme-accent-soft)] text-cd-ink'
         "
         :role="banner.at_limit ? 'alert' : 'status'"
         data-test="ai-usage-banner"

@@ -22,6 +22,7 @@ import PageTabShell from '@/components/PageTabShell.vue';
 import BodyStoryExportButton from '@/components/records/BodyStoryExportButton.vue';
 import { Button } from '@/components/ui/button';
 import {
+    CHART_COLORS,
     STRENGTH_SERIES_COLORS,
     chartAxisLabel,
     chartAxisLine,
@@ -211,13 +212,13 @@ type TrendDefinition = {
     formatAverage: (value: number) => string;
 };
 
-/** Mockup: sleep (violet), weight (gold) and fatigue (violet) for 7 days. */
+/** 睡眠・体重・疲労度の7日間の推移（色はテーマのグラフの色）。 */
 const TRENDS: TrendDefinition[] = [
     {
         key: 'sleep_minutes',
         label: '睡眠時間',
         icon: BedDouble,
-        color: '#7D76BB',
+        color: CHART_COLORS.primary,
         unit: '時間',
         padding: 1,
         toChartValue: (minutes) => Math.round((minutes / 60) * 10) / 10,
@@ -227,7 +228,7 @@ const TRENDS: TrendDefinition[] = [
         key: 'weight',
         label: '体重',
         icon: Scale,
-        color: '#C29D55',
+        color: CHART_COLORS.secondary,
         unit: 'kg',
         padding: 1,
         toChartValue: (value) => value,
@@ -238,7 +239,7 @@ const TRENDS: TrendDefinition[] = [
         key: 'fatigue_level',
         label: '疲労度',
         icon: Zap,
-        color: '#7D76BB',
+        color: CHART_COLORS.primary,
         unit: '/ 5',
         range: [1, 5],
         toChartValue: (value) => value,

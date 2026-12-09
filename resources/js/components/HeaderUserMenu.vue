@@ -70,7 +70,7 @@ const showAvatar = computed(
                     </AvatarFallback>
                 </Avatar>
                 <span
-                    class="hidden max-w-[10rem] truncate font-serif tracking-[0.06em] text-cd-ink md:inline"
+                    class="hidden max-w-[10rem] truncate font-title tracking-[0.02em] text-cd-ink md:inline"
                     :class="compact ? 'text-sm' : 'text-base'"
                 >
                     {{ user.name }}

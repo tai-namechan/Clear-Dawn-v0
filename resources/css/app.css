@@ -1,3 +1,4 @@
+@import './clear-dawn-theme.css';
 @import './clear-dawn-hero.css';
 @import 'tailwindcss';
 
@@ -30,8 +31,12 @@
         'Cormorant Garamond', 'Shippori Mincho', 'Noto Serif JP',
         'Times New Roman', serif;
 
-    --font-matrix:
-        'Zen Kurenaido', 'Zen Kaku Gothic New', 'Noto Sans JP', cursive;
+    /* マトリクスの文字はテーマで変わる（和モダンでは手書き風）。 */
+    --font-matrix: var(--cd-theme-matrix-font);
+
+    /* テーマの見出し・ロゴの書体（clear-dawn-theme.css）。font-serif の代わりに使う。 */
+    --font-title: var(--cd-theme-title-font);
+    --font-wordmark: var(--cd-theme-wordmark-font);
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -196,75 +201,71 @@
 
 :root {
     /*
-     * Clear Dawn palette — quiet pre-dawn purples, greige paper, navy-grey ink.
-     * Semantic roles:
-     *   Primary   = deep dawn purple (登録・保存・主要CTA)
-     *   Secondary = soft lavender grey (補助操作)
-     *   Warning   = restrained gold (注意・下書き)
-     *   Danger    = soft rose red (削除・破壊的操作)
+     * shadcn/ui の色はテーマのトークン（clear-dawn-theme.css の --cd-theme-*）から取る。
+     *   Primary   = 主な操作の色（登録・保存・主要CTA）
+     *   Secondary = 切り替えタブの溝の色（補助操作）
+     *   Warning / Danger = 意味を持つ色（テーマで変えない）
      */
-    --background: hsl(266 10% 94%);
-    --foreground: hsl(227 28% 16%);
-    --card: hsl(40 40% 99%);
-    --card-foreground: hsl(227 28% 16%);
-    --popover: hsl(40 40% 99%);
-    --popover-foreground: hsl(227 28% 16%);
-    /* Primary = matrix column header purple (#5b5577), hover wash (#d6d3de) */
-    --primary: #5b5577;
-    --primary-foreground: #fffcf8;
-    --secondary: hsl(255 18% 88%);
-    --secondary-foreground: #5b5577;
-    --muted: hsl(260 14% 93%);
-    --muted-foreground: hsl(232 14% 34%);
-    --accent: #d6d3de;
-    --accent-foreground: #5b5577;
+    --background: var(--cd-theme-bg);
+    --foreground: var(--cd-theme-ink);
+    --card: var(--cd-theme-card);
+    --card-foreground: var(--cd-theme-ink);
+    --popover: var(--cd-theme-card);
+    --popover-foreground: var(--cd-theme-ink);
+    --primary: var(--cd-theme-accent);
+    --primary-foreground: var(--cd-theme-on-accent);
+    --secondary: var(--cd-theme-segment);
+    --secondary-foreground: var(--cd-theme-ink);
+    --muted: var(--cd-theme-line-faint);
+    --muted-foreground: var(--cd-theme-sub);
+    --accent: var(--cd-theme-accent-soft);
+    --accent-foreground: var(--cd-theme-ink);
     --destructive: hsl(4 52% 46%);
     --destructive-foreground: hsl(0 0% 98%);
     --warning: hsl(38 62% 46%);
     --warning-foreground: hsl(40 30% 98%);
-    --border: hsl(260 12% 80%);
-    --input: hsl(260 12% 78%);
-    --ring: #5b5577;
-    --chart-1: #5b5577;
-    --chart-2: #4d8fcb;
-    --chart-3: #81779f;
-    --chart-4: #aaa3bd;
-    --chart-5: #716d79;
+    --border: var(--cd-theme-line);
+    --input: var(--cd-theme-line-strong);
+    --ring: var(--cd-theme-accent);
+    --chart-1: var(--cd-theme-chart-primary);
+    --chart-2: var(--cd-theme-chart-secondary);
+    --chart-3: var(--cd-theme-chart-tertiary);
+    --chart-4: var(--cd-theme-chart-light);
+    --chart-5: var(--cd-theme-chart-label);
     --radius: 0.5rem;
-    --sidebar-background: hsl(256 14% 85%);
-    --sidebar-foreground: hsl(233 20% 25%);
-    --sidebar-primary: hsl(238 29% 21%);
-    --sidebar-primary-foreground: hsl(40 30% 98%);
-    --sidebar-accent: hsl(256 14% 79%);
-    --sidebar-accent-foreground: hsl(238 29% 21%);
-    --sidebar-border: hsl(256 12% 77%);
-    --sidebar-ring: hsl(250 20% 55%);
-    --sidebar: hsl(256 14% 85%);
+    --sidebar-background: var(--cd-theme-sidebar-bg);
+    --sidebar-foreground: var(--cd-theme-sidebar-ink);
+    --sidebar-primary: var(--cd-theme-accent);
+    --sidebar-primary-foreground: var(--cd-theme-on-accent);
+    --sidebar-accent: var(--cd-theme-sidebar-hover);
+    --sidebar-accent-foreground: var(--cd-theme-sidebar-ink);
+    --sidebar-border: var(--cd-theme-sidebar-edge);
+    --sidebar-ring: var(--cd-theme-accent);
+    --sidebar: var(--cd-theme-card);
 
     /* Clear Dawn specific tokens */
     --cd-dawn-deep: hsl(237 32% 16%); /* sidebar top: deep pre-dawn purple */
     --cd-dawn-mid: hsl(240 29% 24%);
     --cd-dawn-soft: hsl(251 17% 40%);
     --cd-lavender-mist: hsl(255 24% 76%); /* sidebar bottom: pale lavender */
-    --cd-ink: hsl(227 28% 16%); /* body text: darker navy for contrast */
-    --cd-ink-pen: hsl(228 36% 13%); /* ballpoint ink: deep blue-black */
-    --cd-ink-muted: hsl(
-        232 14% 34%
-    ); /* secondary text — readable, not washed out */
-    --cd-line: hsl(260 12% 80%); /* hairline borders */
-    --cd-surface: #ffffff; /* opaque white card surface */
-    --cd-primary: #5b5577;
-    --cd-primary-strong: #49435f;
-    --cd-primary-subtle: #efecf5;
-    /* Light lavender wash — pair with dark text on hover */
-    --cd-primary-hover: #d6d3de;
-    --cd-secondary: hsl(255 18% 88%);
-    --cd-secondary-hover: hsl(255 16% 82%);
+    /* 文字・線・面・主な色はテーマのトークンから取る（clear-dawn-theme.css）。 */
+    --cd-ink: var(--cd-theme-ink);
+    --cd-ink-pen: var(--cd-theme-ink);
+    --cd-ink-muted: var(--cd-theme-sub);
+    --cd-line: var(--cd-theme-line);
+    --cd-surface: var(--cd-theme-card);
+    --cd-primary: var(--cd-theme-accent);
+    --cd-primary-strong: var(--cd-theme-accent-hover);
+    --cd-primary-subtle: var(--cd-theme-accent-soft);
+    /* 薄い色の押した時（濃い文字と組み合わせる） */
+    --cd-primary-hover: var(--cd-theme-accent-soft);
+    --cd-secondary: var(--cd-theme-segment);
+    --cd-secondary-hover: var(--cd-theme-line);
     --cd-warning: hsl(38 62% 46%);
     --cd-warning-hover: hsl(36 64% 40%);
     --cd-danger: hsl(4 52% 46%);
     --cd-danger-hover: hsl(4 55% 40%);
-    --cd-gilt: hsl(43 33% 66%); /* restrained pale gold accent */
+    --cd-gilt: var(--cd-theme-highlight); /* 区切りの飾り */
     --cd-antique-gold: #c9ae78;
     --cd-sunrise: hsl(22 62% 61%); /* dawn accent (design-system --cd-accent) */
     --cd-sunrise-soft: hsl(
@@ -284,38 +285,37 @@
     --cd-carbs: #3b82c4;
 
     /* Performance charts */
-    --cd-chart-primary: #5b5577;
-    --cd-chart-secondary: #4d8fcb;
-    --cd-chart-tertiary: #81779f;
-    --cd-chart-light: #aaa3bd;
-    --cd-chart-grid: #e9e6ec;
-    --cd-chart-axis: #cec9d3;
-    --cd-chart-label: #716d79;
+    --cd-chart-primary: var(--cd-theme-chart-primary);
+    --cd-chart-secondary: var(--cd-theme-chart-secondary);
+    --cd-chart-tertiary: var(--cd-theme-chart-tertiary);
+    --cd-chart-light: var(--cd-theme-chart-light);
+    --cd-chart-grid: var(--cd-theme-chart-grid);
+    --cd-chart-axis: var(--cd-theme-chart-axis);
+    --cd-chart-label: var(--cd-theme-chart-label);
 
     /* Performance icons */
-    --cd-icon-primary: #5b5577;
-    --cd-icon-secondary: #858094;
-    --cd-icon-muted: #b5b1be;
-    --cd-icon-bg: #f0edf5;
-    --cd-icon-bg-hover: #e8e3f0;
+    --cd-icon-primary: var(--cd-theme-accent);
+    --cd-icon-secondary: var(--cd-theme-sub);
+    --cd-icon-muted: var(--cd-theme-faint);
+    --cd-icon-bg: var(--cd-theme-accent-soft);
+    --cd-icon-bg-hover: var(--cd-theme-selected);
 
     /* Clear Dawn chrome (sidebar + header) */
-    --cd-sidebar-text: #f5f2ec;
-    --cd-sidebar-text-muted: #bbb7c4;
-    --cd-sidebar-icon: #e5e1e8;
-    --cd-sidebar-active-bg: rgba(91, 85, 119, 0.48);
-    --cd-sidebar-active-border: rgba(232, 224, 207, 0.52);
-    --cd-sidebar-hover-bg: rgba(255, 255, 255, 0.07);
-    --cd-sidebar-divider: rgba(255, 255, 255, 0.1);
-    /* Desktop default: translucent white over marble */
-    --cd-header-bg: rgba(255, 255, 255, 0.68);
-    --cd-header-control-bg: #fffefc;
-    --cd-header-border: #e5dfd7;
-    --cd-header-text: var(--cd-text-primary);
-    --cd-header-text-muted: var(--cd-ink-muted);
-    --cd-text-primary: #292735;
-    --cd-text-secondary: #696572;
-    --cd-text-muted: #8d8993;
+    --cd-sidebar-text: var(--cd-theme-sidebar-ink);
+    --cd-sidebar-text-muted: var(--cd-theme-sidebar-sub);
+    --cd-sidebar-icon: var(--cd-theme-sidebar-sub);
+    --cd-sidebar-active-bg: var(--cd-theme-sidebar-active-bg);
+    --cd-sidebar-active-border: var(--cd-theme-sidebar-active-edge);
+    --cd-sidebar-hover-bg: var(--cd-theme-sidebar-hover);
+    --cd-sidebar-divider: var(--cd-theme-sidebar-edge);
+    --cd-header-bg: var(--cd-theme-header-bg);
+    --cd-header-control-bg: var(--cd-theme-control-bg);
+    --cd-header-border: var(--cd-theme-control-line);
+    --cd-header-text: var(--cd-theme-ink);
+    --cd-header-text-muted: var(--cd-theme-sub);
+    --cd-text-primary: var(--cd-theme-ink);
+    --cd-text-secondary: var(--cd-theme-sub);
+    --cd-text-muted: var(--cd-theme-faint);
 
     /* Seed K product accents (ProductSwitcher / OsShell) */
     --os-yoyu: #129488;
@@ -365,14 +365,18 @@
      * Dashboard matrix only — ivory / beige palette from the redesign spec.
      * Scoped tokens so settings / life-areas cards keep the global greige surface.
      */
-    --cd-matrix-surface: #fcf9f1; /* card shell */
-    --cd-matrix-line: #5b5577; /* grid borders */
-    --cd-matrix-column-header: #5b5577; /* column headers (仕事 / 野球 …) */
-    --cd-matrix-row-header: #d6d3de; /* monthly / future row labels */
+    --cd-matrix-surface: var(--cd-theme-matrix-surface); /* card shell */
+    --cd-matrix-line: var(--cd-theme-matrix-line); /* grid borders */
+    --cd-matrix-column-header: var(
+        --cd-theme-matrix-header
+    ); /* column headers (仕事 / 野球 …) */
+    --cd-matrix-row-header: var(
+        --cd-theme-matrix-row-header
+    ); /* monthly / future row labels */
     --cd-matrix-row-current: #f5efe5; /* 今やるべきこと row label */
     --cd-matrix-header-foreground: hsl(40 30% 98%); /* column header text */
-    --cd-matrix-cell: hsl(40 22% 99%); /* near-white cell body */
-    --cd-matrix-cell-hover: #d6d3de; /* cell hover */
+    --cd-matrix-cell: var(--cd-theme-matrix-surface); /* cell body */
+    --cd-matrix-cell-hover: var(--cd-theme-matrix-cell-hover); /* cell hover */
     --cd-matrix-accent: hsl(28 49% 53%); /* action orange (#C98245) */
     --cd-matrix-accent-soft: hsl(33 67% 90%); /* accent wash (#F7E7D5) */
     --cd-danger-surface: hsl(2 65% 97%); /* pale rose danger card */
@@ -479,7 +483,7 @@
 
     /* Routine / registration screens: solid readable surface (not frosted). */
     .cd-panel {
-        background-color: #ffffff;
+        background-color: var(--cd-theme-card);
         border: 1px solid var(--cd-line);
         border-radius: 1rem;
         box-shadow:
@@ -489,7 +493,7 @@
     }
 
     .cd-panel-muted {
-        background-color: #ffffff;
+        background-color: var(--cd-theme-card);
         border: 1px solid var(--cd-line);
         border-radius: 0.75rem;
         color: var(--cd-ink);
@@ -569,7 +573,7 @@
         overflow: hidden;
         border-radius: 0.75rem;
         border: 1px solid var(--cd-line);
-        background: #fff;
+        background: var(--cd-theme-card);
         padding: 1rem;
     }
 
@@ -701,11 +705,12 @@
         background-repeat: no-repeat;
     }
 
+    /* マトリクスの文字（和モダンでは手書き風、スタンダードではゴシック）。 */
     .font-matrix {
-        font-family: var(--font-matrix);
+        font-family: var(--cd-theme-matrix-font);
         letter-spacing: 0.015em;
         color: var(--cd-ink-pen);
-        -webkit-text-stroke: 0.45px currentColor;
+        -webkit-text-stroke: var(--cd-theme-matrix-stroke) currentColor;
         paint-order: stroke fill;
     }
 
@@ -771,7 +776,7 @@
 }
 
 /*
- * Clear Dawn sidebar — original dawn gradient (deep purple → pale lavender).
+ * Clear Dawn sidebar — the surface comes from the theme (--cd-theme-sidebar-*).
  * Kept outside @layer so it wins over the `bg-sidebar` utility applied inside
  * the ui/sidebar component (which must not be modified directly).
  * Desktop: scoped by `.cd-sidebar` on <Sidebar> in AppSidebar.vue.
@@ -780,93 +785,82 @@
  */
 .cd-sidebar [data-sidebar='sidebar'],
 [data-sidebar='sidebar'][data-mobile='true']:has(.cd-sidebar-panel) {
-    --sidebar-foreground: var(--cd-sidebar-text);
-    --sidebar-accent: var(--cd-sidebar-hover-bg);
-    --sidebar-accent-foreground: var(--cd-sidebar-text);
-    --sidebar-border: var(--cd-sidebar-divider);
-    --sidebar-ring: var(--cd-primary);
-    background:
-        radial-gradient(
-            ellipse 120% 40% at 50% 0%,
-            hsl(0 0% 100% / 0.06),
-            transparent 70%
-        ),
-        linear-gradient(
-            180deg,
-            var(--cd-dawn-deep) 0%,
-            var(--cd-dawn-deep) 22%,
-            var(--cd-dawn-mid) 46%,
-            var(--cd-dawn-soft) 72%,
-            var(--cd-lavender-mist) 100%
-        );
-    color: var(--cd-sidebar-text);
+    --sidebar-foreground: var(--cd-theme-sidebar-ink);
+    --sidebar-accent: var(--cd-theme-sidebar-hover);
+    --sidebar-accent-foreground: var(--cd-theme-sidebar-ink);
+    --sidebar-border: var(--cd-theme-sidebar-edge);
+    --sidebar-ring: var(--cd-theme-accent);
+    background: var(--cd-theme-sidebar-bg);
+    border-right: 1px solid var(--cd-theme-sidebar-edge);
+    color: var(--cd-theme-sidebar-ink);
 }
 
-/* Footer sits on the pale lavender end of the gradient. */
 .cd-sidebar [data-sidebar='footer'],
 [data-sidebar='sidebar'][data-mobile='true']:has(.cd-sidebar-panel)
     [data-sidebar='footer'] {
-    --sidebar-foreground: var(--cd-dawn-deep);
-    --sidebar-accent: hsl(237 32% 16% / 0.08);
-    --sidebar-accent-foreground: var(--cd-dawn-deep);
-    color: var(--cd-dawn-deep);
+    color: var(--cd-theme-sidebar-ink);
+}
+
+/* 星と月の飾りは和モダンだけ（スタンダードでは出さない）。 */
+.cd-sidebar .cd-sidebar-decor {
+    display: var(--cd-theme-sidebar-decor);
 }
 
 .cd-sidebar .cd-sidebar-brand,
 .cd-sidebar .cd-sidebar-wordmark {
-    color: var(--cd-sidebar-text);
+    color: var(--cd-theme-sidebar-ink);
 }
 
 .cd-sidebar .cd-sidebar-nav-link {
     border: 1px solid transparent;
     background: transparent;
-    color: var(--cd-sidebar-text-muted);
+    color: var(--cd-theme-sidebar-sub);
 }
 
 .cd-sidebar .cd-sidebar-nav-link svg {
-    color: var(--cd-sidebar-icon);
+    color: var(--cd-theme-sidebar-sub);
 }
 
 .cd-sidebar .cd-sidebar-nav-link:hover {
-    background: var(--cd-sidebar-hover-bg);
-    color: var(--cd-sidebar-text);
+    background: var(--cd-theme-sidebar-hover);
+    color: var(--cd-theme-sidebar-ink);
 }
 
 .cd-sidebar .cd-sidebar-nav-link:hover svg {
-    color: var(--cd-sidebar-text);
+    color: var(--cd-theme-sidebar-ink);
 }
 
 .cd-sidebar .cd-sidebar-nav-link.is-active {
-    border-color: var(--cd-sidebar-active-border);
-    background: var(--cd-sidebar-active-bg);
-    color: var(--cd-sidebar-text);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.06),
-        0 4px 14px rgba(10, 10, 25, 0.14);
+    border-color: var(--cd-theme-sidebar-active-edge);
+    background: var(--cd-theme-sidebar-active-bg);
+    color: var(--cd-theme-sidebar-active-ink);
+    box-shadow: var(--cd-theme-sidebar-active-shadow);
 }
 
 .cd-sidebar .cd-sidebar-nav-link.is-active svg {
-    color: var(--cd-sidebar-text);
+    color: var(--cd-theme-sidebar-active-ink);
 }
 
 .cd-sidebar .cd-sidebar-nav-link:focus-visible {
-    outline: 2px solid rgba(91, 85, 119, 0.45);
+    outline: 2px solid var(--cd-theme-accent);
     outline-offset: 2px;
 }
 
 /*
- * Clear Dawn app header — translucent white over marble on desktop;
- * mobile (< md) matches the sidebar dawn palette for product continuity.
+ * Clear Dawn app header — sits on the screen background; controls are small
+ * cards in the theme's control colours (same on phones and desktop).
  */
 .cd-app-header {
     background: var(--cd-header-bg);
-    border-bottom: 1px solid rgba(229, 223, 215, 0.65);
-    box-shadow: 0 1px 8px rgba(38, 34, 50, 0.03);
+    border-bottom: 1px solid var(--cd-theme-line);
     color: var(--cd-header-text);
 }
 
 .cd-app-header .cd-app-header-title {
     color: var(--cd-header-text);
+    font-family: var(--cd-theme-wordmark-font);
+    font-weight: var(--cd-theme-wordmark-weight);
+    letter-spacing: var(--cd-theme-wordmark-tracking);
 }
 
 .cd-app-header [data-sidebar='trigger'],
@@ -875,7 +869,7 @@
 }
 
 .cd-app-header [data-sidebar='trigger']:hover {
-    background: rgba(38, 34, 50, 0.06);
+    background: var(--cd-theme-control-bg-hover);
     color: var(--cd-header-text);
 }
 
@@ -885,22 +879,20 @@
     background: var(--cd-header-control-bg);
     border: 1px solid var(--cd-header-border);
     color: var(--cd-header-text);
-    box-shadow:
-        0 1px 2px rgba(38, 34, 50, 0.03),
-        0 4px 12px rgba(38, 34, 50, 0.035);
+    box-shadow: var(--cd-theme-control-shadow);
 }
 
 .cd-app-header .cd-header-control:hover,
 .cd-app-header [data-test='product-switcher-trigger']:hover,
 .cd-app-header [data-test='header-user-menu-button']:hover {
-    border-color: rgba(91, 85, 119, 0.48);
-    background: #ffffff;
+    border-color: var(--cd-theme-card-edge-hover);
+    background: var(--cd-theme-control-bg-hover);
 }
 
 .cd-app-header .cd-header-control:focus-visible,
 .cd-app-header [data-test='product-switcher-trigger']:focus-visible,
 .cd-app-header [data-test='header-user-menu-button']:focus-visible {
-    outline: 2px solid rgba(91, 85, 119, 0.22);
+    outline: 2px solid var(--cd-theme-accent);
     outline-offset: 2px;
 }
 
@@ -912,60 +904,4 @@
 .cd-app-header .cd-header-control a,
 .cd-app-header .cd-header-control svg {
     color: var(--cd-header-text);
-}
-
-@media (max-width: 767px) {
-    :root {
-        --cd-header-bg: linear-gradient(
-            180deg,
-            var(--cd-dawn-deep) 0%,
-            var(--cd-dawn-mid) 70%,
-            var(--cd-dawn-soft) 100%
-        );
-        --cd-header-control-bg: rgba(255, 255, 255, 0.1);
-        --cd-header-border: rgba(255, 255, 255, 0.22);
-        --cd-header-text: var(--cd-sidebar-text);
-        --cd-header-text-muted: var(--cd-sidebar-text-muted);
-    }
-
-    .cd-app-header {
-        border-bottom: 1px solid var(--cd-header-border);
-        box-shadow: 0 1px 8px rgba(18, 14, 36, 0.18);
-    }
-
-    .cd-app-header [data-sidebar='trigger']:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: var(--cd-header-text);
-    }
-
-    .cd-app-header .cd-header-control,
-    .cd-app-header [data-test='product-switcher-trigger'],
-    .cd-app-header [data-test='header-user-menu-button'] {
-        box-shadow: none;
-    }
-
-    .cd-app-header .cd-header-control:hover,
-    .cd-app-header [data-test='product-switcher-trigger']:hover,
-    .cd-app-header [data-test='header-user-menu-button']:hover {
-        border-color: rgba(255, 255, 255, 0.4);
-        background: rgba(255, 255, 255, 0.16);
-    }
-
-    .cd-app-header .cd-header-control:focus-visible,
-    .cd-app-header [data-test='product-switcher-trigger']:focus-visible,
-    .cd-app-header [data-test='header-user-menu-button']:focus-visible {
-        outline: 2px solid rgba(245, 242, 236, 0.35);
-    }
-
-    .cd-app-header [data-test='header-user-menu-button'] .text-cd-ink,
-    .cd-app-header [data-test='header-user-menu-button'] svg,
-    .cd-app-header [data-test='product-switcher-trigger'],
-    .cd-app-header [data-test='product-switcher-trigger'] span,
-    .cd-app-header [data-test='product-switcher-trigger'] svg {
-        color: var(--cd-header-text);
-    }
-
-    .cd-app-header [data-test='header-user-menu-button'] .text-cd-ink-muted {
-        color: var(--cd-header-text-muted);
-    }
 }

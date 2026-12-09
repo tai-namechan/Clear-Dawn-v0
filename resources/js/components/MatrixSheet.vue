@@ -43,7 +43,7 @@ function toggleCompletion(item: MatrixCellItem): void {
                         class="border-l border-cd-matrix-line bg-cd-matrix-column-header px-3 py-4 text-center align-middle font-normal landscape-compact:px-1.5 landscape-compact:py-2"
                     >
                         <span
-                            class="font-serif text-base tracking-[0.14em] text-cd-matrix-header-foreground md:text-lg landscape-compact:text-sm landscape-compact:tracking-[0.1em] landscape-compact:md:text-sm"
+                            class="font-title text-base tracking-[0.06em] text-cd-matrix-header-foreground md:text-lg landscape-compact:text-sm landscape-compact:tracking-[0.1em] landscape-compact:md:text-sm"
                         >
                             {{ area.name }}
                         </span>
