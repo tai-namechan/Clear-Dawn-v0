@@ -124,6 +124,11 @@ const restaurantInitialStep = ref<'photo_capture' | 'menu_input' | undefined>(
 /** 追加パネル（スマホはシート、パソコンは右側）で選んでいる区分。 */
 const addMealType = ref<MealSection['meal_type']>(nextMealType());
 const addSheetOpen = ref(false);
+/**
+ * バーコード・写真・外食のモーダルで使う区分。開くときに決める
+ * （追加パネルから開いたらパネルで選んでいる区分、それ以外は空いている区分）。
+ */
+const lookupMealType = ref<MealSection['meal_type']>(nextMealType());
 const addPanelAside = ref<HTMLElement | null>(null);
 
 /**
@@ -164,7 +169,7 @@ const quickMethods = [
         key: 'barcode',
         label: 'バーコード',
         icon: ScanBarcode,
-        run: openBarcodeScanner,
+        run: () => openBarcodeScanner(),
     },
     {
         key: 'search',
@@ -172,12 +177,22 @@ const quickMethods = [
         icon: Search,
         run: () => openAddPanel(),
     },
-    { key: 'photo', label: '写真で記録', icon: Camera, run: openPhotoEstimate },
+    {
+        key: 'photo',
+        label: '写真で記録',
+        icon: Camera,
+        run: () => openPhotoEstimate(),
+    },
 ] as const;
 
 function onPanelSaved(count: number): void {
     addSheetOpen.value = false;
     message.value = `${count}品を記録しました。`;
+    router.reload({ only: ['sections', 'totals', 'chartPoints', 'goal'] });
+}
+
+/** 一部だけ記録できたとき。合計は更新し、残りを選び直せるようパネルは開いたままにする。 */
+function onPanelPartiallySaved(): void {
     router.reload({ only: ['sections', 'totals', 'chartPoints', 'goal'] });
 }
 
@@ -405,16 +420,19 @@ function openAddEntry(mealType?: MealSection['meal_type']): void {
     void searchFoods('');
 }
 
-function openBarcodeScanner(): void {
+function openBarcodeScanner(mealType?: MealSection['meal_type']): void {
+    lookupMealType.value = mealType ?? nextMealType();
     showBarcodeModal.value = true;
 }
 
-function openPhotoEstimate(): void {
+function openPhotoEstimate(mealType?: MealSection['meal_type']): void {
+    lookupMealType.value = mealType ?? nextMealType();
     restaurantInitialStep.value = 'photo_capture';
     showRestaurantModal.value = true;
 }
 
-function openMenuEstimate(): void {
+function openMenuEstimate(mealType?: MealSection['meal_type']): void {
+    lookupMealType.value = mealType ?? nextMealType();
     restaurantInitialStep.value = 'menu_input';
     showRestaurantModal.value = true;
 }
@@ -440,7 +458,7 @@ function onMealAdded(payload: {
 
 function onBarcodeHit(food: FoodItem): void {
     selectFood(food);
-    entryMealType.value = nextMealType();
+    entryMealType.value = lookupMealType.value;
     showUsualSections.value = false;
     showEntryModal.value = true;
 }
@@ -868,12 +886,13 @@ function applyChartFilter(): void {
                     <MealAddPanel
                         v-model:meal-type="addMealType"
                         :date="date"
-                        @barcode="openBarcodeScanner"
-                        @photo="openPhotoEstimate"
-                        @menu="openMenuEstimate"
+                        @barcode="openBarcodeScanner(addMealType)"
+                        @photo="openPhotoEstimate(addMealType)"
+                        @menu="openMenuEstimate(addMealType)"
                         @manual="openManualEntry"
                         @copy-previous-day="copyPreviousDay"
                         @saved="onPanelSaved"
+                        @partially-saved="onPanelPartiallySaved"
                     />
                 </aside>
             </div>
@@ -907,12 +926,13 @@ function applyChartFilter(): void {
                 v-model:meal-type="addMealType"
                 :date="date"
                 class="min-h-0 flex-1"
-                @barcode="fromSheet(openBarcodeScanner)"
-                @photo="fromSheet(openPhotoEstimate)"
-                @menu="fromSheet(openMenuEstimate)"
+                @barcode="fromSheet(() => openBarcodeScanner(addMealType))"
+                @photo="fromSheet(() => openPhotoEstimate(addMealType))"
+                @menu="fromSheet(() => openMenuEstimate(addMealType))"
                 @manual="fromSheet(openManualEntry)"
                 @copy-previous-day="fromSheet(copyPreviousDay)"
                 @saved="onPanelSaved"
+                @partially-saved="onPanelPartiallySaved"
             />
         </SheetContent>
     </Sheet>
@@ -987,7 +1007,7 @@ function applyChartFilter(): void {
     <BarcodeLookupModal
         v-model:open="showBarcodeModal"
         :date="date"
-        :default-meal-type="nextMealType()"
+        :default-meal-type="lookupMealType"
         @food-registered="onBarcodeRegistered"
         @food-hit="onBarcodeHit"
         @meal-added="onMealAdded"
@@ -996,7 +1016,7 @@ function applyChartFilter(): void {
     <RestaurantLookupModal
         v-model:open="showRestaurantModal"
         :date="date"
-        :default-meal-type="nextMealType()"
+        :default-meal-type="lookupMealType"
         :initial-step="restaurantInitialStep"
         @food-registered="onRestaurantRegistered"
         @food-hit="onBarcodeHit"

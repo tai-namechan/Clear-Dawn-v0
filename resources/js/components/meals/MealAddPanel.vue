@@ -35,8 +35,13 @@ const emit = defineEmits<{
     menu: [];
     manual: [];
     'copy-previous-day': [];
-    /** 記録し終えた（count 品）。親は一覧を読み直す。 */
+    /** 選んだ分をすべて記録した（count 品）。親は一覧を読み直して閉じてよい。 */
     saved: [count: number];
+    /**
+     * 一部だけ記録できた（count 品）。残りは選んだまま、失敗のお知らせを出しているので、
+     * 親は一覧と合計だけ読み直し、パネル（シート）は閉じない。
+     */
+    'partially-saved': [count: number];
 }>();
 
 const mealTypes: { value: MealType; label: string }[] = [
@@ -190,7 +195,7 @@ async function save(): Promise<void> {
                 : '記録できませんでした。もう一度お試しください。';
 
         if (saved > 0) {
-            emit('saved', saved);
+            emit('partially-saved', saved);
         }
     } finally {
         saving.value = false;
