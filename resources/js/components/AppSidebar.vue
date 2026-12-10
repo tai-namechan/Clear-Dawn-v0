@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
+import CdSidebarNavLink from '@/components/CdSidebarNavLink.vue';
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
 } from '@/components/ui/sidebar';
-import { clearDawnNavIcons } from '@/lib/clearDawnNavIcons';
 import {
     clearDawnNavItems as navItems,
-    isNavPathActive,
+    clearDawnSettingsNavItem as settingsItem,
 } from '@/lib/clearDawnNavigation.mjs';
 import { dashboard } from '@/routes';
-
-const page = usePage();
 </script>
 
 <template>
@@ -75,42 +73,21 @@ const page = usePage();
                     aria-label="メインメニュー"
                     class="mt-8 flex flex-col items-center gap-5 group-data-[collapsible=icon]:mt-8 group-data-[collapsible=icon]:gap-5 landscape-compact:mt-10 landscape-compact:gap-2"
                 >
-                    <template v-for="item in navItems" :key="item.key">
-                        <Link
-                            :href="item.href"
-                            :aria-current="
-                                isNavPathActive(item.paths, page.url)
-                                    ? 'page'
-                                    : undefined
-                            "
-                            class="cd-sidebar-nav-link flex w-24 flex-col items-center justify-center gap-2 rounded-2xl px-3 py-3 transition-colors group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-2 landscape-compact:w-20 landscape-compact:gap-1 landscape-compact:rounded-xl landscape-compact:px-2 landscape-compact:py-1.5"
-                            :class="{
-                                'is-active': isNavPathActive(
-                                    item.paths,
-                                    page.url,
-                                ),
-                            }"
-                        >
-                            <component
-                                :is="clearDawnNavIcons[item.key]"
-                                :size="26"
-                                :stroke-width="2.2"
-                                class="landscape-compact:size-5"
-                            />
-                            <span
-                                class="font-title text-xs font-semibold tracking-[0.06em] whitespace-nowrap group-data-[collapsible=icon]:hidden landscape-compact:text-[0.65rem] landscape-compact:tracking-[0.12em]"
-                            >
-                                {{ item.label }}
-                            </span>
-                        </Link>
-                    </template>
+                    <CdSidebarNavLink
+                        v-for="item in navItems"
+                        :key="item.key"
+                        :item="item"
+                    />
                 </nav>
             </SidebarContent>
 
             <SidebarFooter
-                class="relative z-10 min-h-20 pb-6 landscape-compact:min-h-8 landscape-compact:pb-2"
-                aria-hidden="true"
-            />
+                class="relative z-10 items-center pb-6 landscape-compact:pb-2"
+            >
+                <nav aria-label="設定" class="flex flex-col items-center">
+                    <CdSidebarNavLink :item="settingsItem" />
+                </nav>
+            </SidebarFooter>
         </div>
     </Sidebar>
     <slot />

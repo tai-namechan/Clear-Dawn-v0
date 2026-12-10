@@ -25,7 +25,7 @@ const page = usePage();
                 :stroke-width="1.8"
                 aria-hidden="true"
             />
-            <span>{{ item.shortLabel }}</span>
+            <span>{{ item.label }}</span>
         </Link>
     </nav>
 </template>

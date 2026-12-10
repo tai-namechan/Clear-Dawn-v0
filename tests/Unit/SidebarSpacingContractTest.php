@@ -95,7 +95,9 @@ class SidebarSpacingContractTest extends TestCase
 
     public function test_clear_dawn_sidebar_keeps_top_breathing_room(): void
     {
-        $source = $this->componentSource('resources/js/components/AppSidebar.vue');
+        // 項目の見た目は CdSidebarNavLink（主な行き先と設定で共通）にある。
+        $source = $this->componentSource('resources/js/components/AppSidebar.vue')
+            .$this->componentSource('resources/js/components/CdSidebarNavLink.vue');
 
         $this->assertStringContainsString(
             'cd-sidebar-nav-link',
@@ -179,11 +181,21 @@ class SidebarSpacingContractTest extends TestCase
             'Header surface comes from the theme tokens',
         );
 
+        // スマホの引き出しは body 直下に描かれるので、サイドバーの部品は .cd-sidebar の中に限らない。
+        $this->assertStringNotContainsString('.cd-sidebar .cd-sidebar-decor', $source);
+        $this->assertStringNotContainsString('.cd-sidebar .cd-sidebar-nav-link', $source);
+        $this->assertStringContainsString('.cd-sidebar-decor {', $source);
+
         $theme = $this->componentSource('resources/css/clear-dawn-theme.css');
         $this->assertStringContainsString(
-            '--cd-theme-sidebar-bg: #ffffff;',
+            '--cd-theme-sidebar-bg: #0878da;',
             $theme,
-            'Standard theme uses a white sidebar',
+            'Standard theme paints the sidebar in its blue',
+        );
+        $this->assertStringContainsString(
+            '--cd-theme-header-bg: #0878da;',
+            $theme,
+            'Standard theme paints the header in the same blue as the sidebar',
         );
         $this->assertStringContainsString(
             'hsl(255 24% 76%) 100%',
@@ -193,7 +205,7 @@ class SidebarSpacingContractTest extends TestCase
         $this->assertStringNotContainsString(
             '--cd-header-text: var(--cd-sidebar-text)',
             $source,
-            'The header stays light on phones too: every theme uses the same header layout',
+            'The header takes its own header tokens on phones and desktop alike',
         );
         $this->assertStringContainsString(
             '.cd-app-header',

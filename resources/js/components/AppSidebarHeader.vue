@@ -42,7 +42,7 @@ const todayIso = [
     >
         <div class="flex min-w-0 flex-1 items-center gap-2 md:gap-4">
             <SidebarTrigger
-                class="shrink-0 text-cd-ink-muted hover:bg-muted/40 hover:text-[var(--cd-header-text)] max-md:hover:bg-white/10"
+                class="shrink-0 text-[var(--cd-header-text-muted)] hover:text-[var(--cd-header-text)]"
             />
             <h1
                 class="cd-app-header-title hidden truncate text-[1.6rem] leading-none md:block md:text-[1.75rem] landscape-compact:md:text-[1.35rem]"
@@ -62,7 +62,7 @@ const todayIso = [
             >
                 <time
                     :datetime="todayIso"
-                    class="cursor-default font-title text-base tracking-[0.04em] text-[var(--cd-header-text)] lining-nums select-none landscape-compact:text-sm"
+                    class="cursor-default font-title text-base tracking-[0.04em] text-cd-ink lining-nums select-none landscape-compact:text-sm"
                 >
                     {{ today }}
                 </time>
@@ -75,12 +75,12 @@ const todayIso = [
                 <Link
                     :href="lifeAreasIndex()"
                     aria-label="領域管理"
-                    class="group inline-flex items-center gap-1.5 font-title text-base tracking-[0.04em] text-[var(--cd-header-text)] transition-colors hover:text-[var(--cd-primary-strong)] max-md:hover:text-white landscape-compact:text-sm"
+                    class="group inline-flex items-center gap-1.5 font-title text-base tracking-[0.04em] text-cd-ink transition-colors hover:text-[var(--cd-primary-strong)] landscape-compact:text-sm"
                 >
                     <SlidersHorizontal
                         :size="16"
                         :stroke-width="1.6"
-                        class="text-[var(--cd-header-text)] opacity-80 transition-opacity group-hover:opacity-100"
+                        class="text-cd-ink opacity-80 transition-opacity group-hover:opacity-100"
                         aria-hidden="true"
                     />
                     <span class="underline-offset-4 group-hover:underline">

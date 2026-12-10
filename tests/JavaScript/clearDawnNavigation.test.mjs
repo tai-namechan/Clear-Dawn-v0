@@ -3,24 +3,40 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
     clearDawnNavItems,
+    clearDawnSettingsNavItem,
     isNavPathActive,
 } from '../../resources/js/lib/clearDawnNavigation.mjs';
 
-const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const read = (path) =>
+    readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 function activeKey(path) {
-    return clearDawnNavItems.find((item) => isNavPathActive(item.paths, path))?.key ?? null;
+    return (
+        clearDawnNavItems.find((item) => isNavPathActive(item.paths, path))
+            ?.key ?? null
+    );
 }
 
 describe('clearDawnNavItems', () => {
-    it('lists the five shared destinations in order', () => {
+    it('lists the four main destinations in a fixed order', () => {
         assert.deepEqual(
             clearDawnNavItems.map((item) => item.label),
-            ['ダッシュボード', 'ルーティン', 'パフォーマンス管理', '食事', '設定'],
+            ['今日', '食事', 'コンディション', '実行・練習'],
         );
         assert.deepEqual(
-            clearDawnNavItems.map((item) => item.shortLabel),
-            ['ホーム', 'ルーティン', '記録', '食事', '設定'],
+            clearDawnNavItems.map((item) => item.href),
+            ['/dashboard', '/meals', '/records', '/routines'],
+        );
+    });
+
+    it('keeps settings out of the main destinations', () => {
+        assert.ok(!clearDawnNavItems.some((item) => item.key === 'settings'));
+        assert.equal(clearDawnSettingsNavItem.href, '/settings/profile');
+        assert.ok(
+            isNavPathActive(
+                clearDawnSettingsNavItem.paths,
+                '/settings/appearance',
+            ),
         );
     });
 
@@ -31,26 +47,36 @@ describe('clearDawnNavItems', () => {
         assert.ok(!hrefs.includes('/videos'));
     });
 
-    it('marks routines active on goals and videos pages', () => {
-        assert.equal(activeKey('/goals'), 'routines');
-        assert.equal(activeKey('/goals/01J000/edit'), 'routines');
-        assert.equal(activeKey('/videos?page=2'), 'routines');
-        assert.equal(activeKey('/programs/1'), 'routines');
+    it('marks practice active on routines, history, goals and videos pages', () => {
+        assert.equal(activeKey('/goals'), 'practice');
+        assert.equal(activeKey('/goals/01J000/edit'), 'practice');
+        assert.equal(activeKey('/videos?page=2'), 'practice');
+        assert.equal(activeKey('/programs/1'), 'practice');
+        assert.equal(activeKey('/history'), 'practice');
     });
 
     it('matches each destination by path prefix only', () => {
-        assert.equal(activeKey('/dashboard'), 'dashboard');
-        assert.equal(activeKey('/history'), 'records');
+        assert.equal(activeKey('/dashboard'), 'today');
+        assert.equal(activeKey('/life-areas'), 'today');
+        assert.equal(activeKey('/records/weight'), 'condition');
         assert.equal(activeKey('/meals?date=2026-11-22'), 'meals');
-        assert.equal(activeKey('/settings/password'), 'settings');
+        assert.equal(activeKey('/settings/password'), null);
         assert.equal(activeKey('/mealsx'), null);
     });
 });
 
 describe('navigation wiring', () => {
     it('sidebar and mobile nav both read the shared definition', () => {
-        assert.match(read('resources/js/components/AppSidebar.vue'), /clearDawnNavigation/);
-        assert.match(read('resources/js/components/CdMobileNav.vue'), /clearDawnNavigation/);
+        const sidebar = read('resources/js/components/AppSidebar.vue');
+        assert.match(sidebar, /clearDawnNavigation/);
+        // 設定はサイドバーの下に分けて置き、下部ナビには置かない。
+        assert.match(
+            sidebar,
+            /<SidebarFooter[\s\S]*<CdSidebarNavLink :item="settingsItem" \/>[\s\S]*<\/SidebarFooter>/,
+        );
+        const mobile = read('resources/js/components/CdMobileNav.vue');
+        assert.match(mobile, /clearDawnNavigation/);
+        assert.doesNotMatch(mobile, /settings/i);
     });
 
     it('routines page links to goals and videos', () => {

@@ -138,6 +138,38 @@ class ThemeTokensContractTest extends TestCase
     }
 
     /**
+     * ヘッダーとサイドバーはテーマの色で塗り、上の文字の色も各テーマで持つ（PC・スマホ共通）。
+     */
+    public function test_header_and_sidebar_are_painted_in_every_theme(): void
+    {
+        foreach (AppTheme::colorThemeKeys() as $key) {
+            $declarations = $key === AppTheme::Standard->value
+                ? $this->declarationsOf($this->rules()[0]['body'])
+                : $this->declarationsFor($key);
+
+            foreach (['--cd-theme-header-bg', '--cd-theme-header-ink', '--cd-theme-header-sub', '--cd-theme-sidebar-bg', '--cd-theme-sidebar-ink'] as $token) {
+                $this->assertArrayHasKey($token, $declarations, "{$key} の {$token}");
+                $this->assertNotSame('transparent', $declarations[$token], "{$key} の {$token}");
+            }
+        }
+
+        // 色で塗ったサイドバーの上では、選んでいる項目も白の文字で読めるよう、白を薄く重ねる。
+        foreach (AppTheme::colorThemeKeys() as $key) {
+            if (in_array($key, [AppTheme::Standard->value, AppTheme::Elegant->value], true)) {
+                continue;
+            }
+
+            $declarations = $this->declarationsFor($key);
+            $this->assertSame('#ffffff', $declarations['--cd-theme-sidebar-active-ink'], "{$key} の選んでいる項目の文字");
+            $this->assertStringStartsWith('rgba(255, 255, 255,', $declarations['--cd-theme-sidebar-active-bg'], "{$key} の選んでいる項目の地");
+        }
+
+        // 季節・スポーツは主な色で塗る。
+        $this->assertSame('var(--cd-theme-accent)', $this->declarationsFor('season-spring')['--cd-theme-header-bg']);
+        $this->assertSame('var(--cd-theme-accent)', $this->declarationsFor('sports-soccer')['--cd-theme-sidebar-bg']);
+    }
+
+    /**
      * clear-dawn-theme.css の規則（セレクタと中身）。最初の規則がスタンダード。
      *
      * @return list<array{selectors: list<string>, body: string}>

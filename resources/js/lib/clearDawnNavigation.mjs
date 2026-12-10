@@ -1,15 +1,17 @@
 /**
- * Clear Dawn のメインナビ定義。サイドバーとモバイル下部ナビで共有する。
- * 目標・動画はナビに置かず、ルーティン画面に入口を置く（表示中はルーティンを選択状態にする）。
+ * Clear Dawn のメインナビ定義（docs/product/information-architecture.md）。サイドバーとモバイル下部ナビで共有する。
+ *
+ * - 主な行き先は「今日・食事・コンディション・実行・練習」の 4 つ。テーマを変えても順番と位置は変えない。
+ * - 設定は主な行き先に入れない。サイドバーでは下に分けて置き、スマホではヘッダーのユーザーメニューから開く。
+ * - 目標・動画はナビに置かず、ルーティン画面に入口を置く（表示中は「実行・練習」を選択状態にする）。
  */
 
-/** @typedef {'dashboard' | 'routines' | 'records' | 'meals' | 'settings'} ClearDawnNavKey */
+/** @typedef {'today' | 'meals' | 'condition' | 'practice' | 'settings'} ClearDawnNavKey */
 
 /**
  * @typedef {object} ClearDawnNavItem
  * @property {ClearDawnNavKey} key
- * @property {string} label サイドバーの表示名
- * @property {string} shortLabel 下部ナビの表示名
+ * @property {string} label 表示名（サイドバー・下部ナビ共通）
  * @property {string} href
  * @property {string[]} paths 選択状態にするパスの前方一致
  */
@@ -17,16 +19,26 @@
 /** @type {ClearDawnNavItem[]} */
 export const clearDawnNavItems = [
     {
-        key: 'dashboard',
-        label: 'ダッシュボード',
-        shortLabel: 'ホーム',
+        key: 'today',
+        label: '今日',
         href: '/dashboard',
         paths: ['/dashboard', '/life-areas'],
     },
     {
-        key: 'routines',
-        label: 'ルーティン',
-        shortLabel: 'ルーティン',
+        key: 'meals',
+        label: '食事',
+        href: '/meals',
+        paths: ['/meals'],
+    },
+    {
+        key: 'condition',
+        label: 'コンディション',
+        href: '/records',
+        paths: ['/records'],
+    },
+    {
+        key: 'practice',
+        label: '実行・練習',
         href: '/routines',
         paths: [
             '/routines',
@@ -34,32 +46,20 @@ export const clearDawnNavItems = [
             '/plans',
             '/sessions',
             '/routine-items',
+            '/history',
             '/goals',
             '/videos',
         ],
     },
-    {
-        key: 'records',
-        label: 'パフォーマンス管理',
-        shortLabel: '記録',
-        href: '/records',
-        paths: ['/records', '/history'],
-    },
-    {
-        key: 'meals',
-        label: '食事',
-        shortLabel: '食事',
-        href: '/meals',
-        paths: ['/meals'],
-    },
-    {
-        key: 'settings',
-        label: '設定',
-        shortLabel: '設定',
-        href: '/settings/profile',
-        paths: ['/settings'],
-    },
 ];
+
+/** サイドバーの下に分けて置く設定（下部ナビには置かない）。 @type {ClearDawnNavItem} */
+export const clearDawnSettingsNavItem = {
+    key: 'settings',
+    label: '設定',
+    href: '/settings/profile',
+    paths: ['/settings'],
+};
 
 /**
  * @param {string[]} paths
