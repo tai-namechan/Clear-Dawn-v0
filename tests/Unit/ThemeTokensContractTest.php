@@ -109,6 +109,21 @@ class ThemeTokensContractTest extends TestCase
     }
 
     /**
+     * マトリクスの表の文字は、どのテーマでも手書きの書体（従来どおり）。
+     */
+    public function test_matrix_text_is_handwritten_in_every_theme(): void
+    {
+        foreach (AppTheme::colorThemeKeys() as $key) {
+            $declarations = $key === AppTheme::Standard->value
+                ? $this->declarationsOf($this->rules()[0]['body'])
+                : $this->declarationsFor($key);
+
+            $this->assertSame('var(--cd-font-handwriting)', $declarations['--cd-theme-matrix-font'] ?? null, "{$key} のマトリクスの書体");
+            $this->assertSame('0.45px', $declarations['--cd-theme-matrix-stroke'] ?? null, "{$key} のマトリクスの文字の太さ");
+        }
+    }
+
+    /**
      * clear-dawn-theme.css の規則（セレクタと中身）。最初の規則がスタンダード。
      *
      * @return list<array{selectors: list<string>, body: string}>

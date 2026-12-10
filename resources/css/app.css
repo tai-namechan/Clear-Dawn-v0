@@ -705,7 +705,7 @@
         background-repeat: no-repeat;
     }
 
-    /* マトリクスの文字（和モダンでは手書き風、スタンダードではゴシック）。 */
+    /* マトリクスの文字（どのテーマでも手書き風。書体は --cd-theme-matrix-font）。 */
     .font-matrix {
         font-family: var(--cd-theme-matrix-font);
         letter-spacing: 0.015em;

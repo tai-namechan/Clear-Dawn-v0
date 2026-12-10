@@ -41,7 +41,7 @@ Clear Dawn は「毎日迷わず使えるか」を最優先にする。**画面�
 | 背景の上の操作 | `--cd-theme-control-bg(-hover)` / `-control-line` / `-control-shadow` / `-control-blur` |
 | 枠 | `--cd-theme-header-bg` / `-nav-*`（下のナビ） / `-sidebar-*`（サイドバー。`-sidebar-decor` は星と月の飾りの表示。従来の夜明けのサイドバーと星・月の飾りはエレガントだけ） / `-offline-bg` |
 | 書体 | `--cd-theme-title-font` / `-title-tracking` / `-wordmark-font` / `-wordmark-weight` / `-wordmark-tracking` |
-| マトリクス・グラフ | `--cd-theme-matrix-*` / `--cd-theme-chart-*`（`-chart-area` は折れ線の下の塗り） |
+| マトリクス・グラフ | `--cd-theme-matrix-*`（表の文字はどのテーマでも手書き風の Zen Kurenaido） / `--cd-theme-chart-*`（`-chart-area` は折れ線の下の塗り） |
 | 意味を持つ色（変えない） | `--cd-sem-*` / `--cd-pfc-*` |
 
 shadcn/ui の色（`--primary` など）と従来の `--cd-ink` / `--cd-primary` などは、`app.css` でこれらのトークンを指している。

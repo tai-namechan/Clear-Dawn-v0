@@ -112,8 +112,8 @@
     --cd-theme-matrix-row-header: #eceff3;
     --cd-theme-matrix-surface: #ffffff;
     --cd-theme-matrix-cell-hover: #eaf3fd;
-    --cd-theme-matrix-font: var(--cd-font-gothic);
-    --cd-theme-matrix-stroke: 0;
+    --cd-theme-matrix-font: var(--cd-font-handwriting);
+    --cd-theme-matrix-stroke: 0.45px;
 
     /* グラフ（線・軸。PFC の色は --cd-pfc-* で固定） */
     --cd-theme-chart-primary: #0878da;
@@ -236,8 +236,8 @@
     --cd-theme-matrix-row-header: #efedf6;
     --cd-theme-matrix-surface: #ffffff;
     --cd-theme-matrix-cell-hover: #ecebf8;
-    --cd-theme-matrix-font: var(--cd-font-gothic);
-    --cd-theme-matrix-stroke: 0;
+    --cd-theme-matrix-font: var(--cd-font-handwriting);
+    --cd-theme-matrix-stroke: 0.45px;
 
     --cd-theme-chart-primary: #5a56b0;
     --cd-theme-chart-secondary: #8478c4;
@@ -343,8 +343,8 @@
     --cd-theme-matrix-row-header: #eceff3;
     --cd-theme-matrix-surface: #ffffff;
     --cd-theme-matrix-cell-hover: #eaf3fd;
-    --cd-theme-matrix-font: var(--cd-font-gothic);
-    --cd-theme-matrix-stroke: 0;
+    --cd-theme-matrix-font: var(--cd-font-handwriting);
+    --cd-theme-matrix-stroke: 0.45px;
 
     /* グラフ（線・軸。PFC の色は --cd-pfc-* で固定） */
     --cd-theme-chart-primary: #0878da;
