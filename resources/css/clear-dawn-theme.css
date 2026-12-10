@@ -54,6 +54,9 @@
         --cd-theme-accent
     ); /* ボタンの塗り（グラデーションも可） */
     --cd-theme-accent-fill-hover: var(--cd-theme-accent-hover);
+    /* 共通のボタン部品（components/ui/button）の塗りに重ねる画像（通常・押した時）。none なら単色のまま */
+    --cd-theme-accent-image: none;
+    --cd-theme-accent-image-hover: none;
     --cd-theme-on-accent: #ffffff;
     --cd-theme-accent-soft: #eaf3fd;
     --cd-theme-accent-shadow: 0 4px 12px rgba(8, 120, 218, 0.22);
@@ -159,12 +162,14 @@
 
     --cd-theme-accent: #6f68ad;
     --cd-theme-accent-hover: #5f5899;
-    --cd-theme-accent-fill: linear-gradient(135deg, #7a73b8 0%, #565090 100%);
-    --cd-theme-accent-fill-hover: linear-gradient(
+    --cd-theme-accent-image: linear-gradient(135deg, #7a73b8 0%, #565090 100%);
+    --cd-theme-accent-fill: var(--cd-theme-accent-image);
+    --cd-theme-accent-image-hover: linear-gradient(
         135deg,
         #6d66ab 0%,
         #4a447f 100%
     );
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-image-hover);
     --cd-theme-accent-soft: #eeeaf6;
     --cd-theme-accent-shadow: 0 6px 16px rgba(111, 104, 173, 0.28);
     --cd-theme-focus-ring: rgba(111, 104, 173, 0.15);

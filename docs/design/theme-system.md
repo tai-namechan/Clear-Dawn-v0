@@ -36,7 +36,7 @@ Clear Dawn は「毎日迷わず使えるか」を最優先にする。**画面�
 |---|---|
 | 地・カード | `--cd-theme-bg` / `-bg-veil` / `-bg-image-sp` / `-bg-image-pc`（縦長・横長の背景画像。768px 以上は横長） / `-card` / `-soft` / `-card-edge(-hover)` / `-card-shadow` / `-card-radius` / `-field` / `-tile(-hover)` |
 | 線・文字 | `--cd-theme-line(-faint/-strong)` / `-ink` / `-sub` / `-faint` |
-| 主な操作 | `--cd-theme-accent(-hover)` / `-accent-fill(-hover)`（塗り。グラデーションも可） / `-on-accent` / `-accent-soft` / `-accent-shadow` / `-focus-ring` / `-selected` / `-segment(-hover)` / `-track` |
+| 主な操作 | `--cd-theme-accent(-hover)` / `-accent-fill(-hover)`（塗り。グラデーションも可） / `-accent-image(-hover)`（共通のボタン部品の塗りに重ねるグラデーション。単色のテーマは `none`） / `-on-accent` / `-accent-soft` / `-accent-shadow` / `-focus-ring` / `-selected` / `-segment(-hover)` / `-track` |
 | 飾り・段階の印 | `--cd-theme-highlight` / `-highlight-fill` / `-highlight-line` / `-highlight-ring` / `-highlight-ink`（スタンダードは主な色、和モダンは金） |
 | 背景の上の操作 | `--cd-theme-control-bg(-hover)` / `-control-line` / `-control-shadow` / `-control-blur` |
 | 枠 | `--cd-theme-header-bg` / `-nav-*`（下のナビ） / `-sidebar-*`（サイドバー。`-sidebar-decor` は星と月の飾りの表示） / `-offline-bg` |
@@ -69,6 +69,8 @@ shadcn/ui の色（`--primary` など）と従来の `--cd-ink` / `--cd-primary`
   `clear-dawn-hero.css` に色を直書きするとテストで落ちる（`tests/JavaScript/clearDawnHeroDesign.test.mjs`）。
   既存の `bg-white` はアプリ枠の中ではカードの色に置き換わる。
 - 見出し・ロゴの書体は `font-title` / `font-wordmark`（テーマで変わる）を使い、`font-serif` は使わない。
+- 共通のボタン部品（`components/ui/button`）の既定のボタンは、テーマの色に `--cd-theme-accent-image` を重ね、押した時は塗りを濃くして文字は白のまま。
+  呼び出し側が自分の背景色（Kioku・Yoyu の `bg-os-*` など）を渡すと、グラデーションは外れる（`lib/buttonClasses.mjs`）。
 - グラフ（ECharts）は CSS 変数を読めないため、`resources/js/lib/chartTheme.ts` の `CHART_COLORS` が
   読むたびに `<html>` の `--cd-theme-chart-*` を読む（テーマを変えたあとに描いたグラフは新しい色になる）。
   読めないときの予備としてスタンダードの値を持ち、`--cd-theme-chart-*` と同じ値であることをテストで確かめる。
