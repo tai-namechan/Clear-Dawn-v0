@@ -748,7 +748,7 @@ function applyChartFilter(): void {
                 title="食事"
                 compact
                 :back-href="`/records?date=${date}`"
-                back-label="パフォーマンス管理"
+                back-label="コンディション"
             >
                 <template #calendar>
                     <DateNavigator

@@ -620,7 +620,7 @@ async function saveAll(): Promise<void> {
                 title="コンディション"
                 subtitle="今日の入力と、過去の推移を分けて見ます"
                 :back-href="`/records?date=${date}`"
-                back-label="パフォーマンス管理"
+                back-label="コンディション"
             >
                 <template #calendar>
                     <DateNavigator

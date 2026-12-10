@@ -79,6 +79,17 @@ describe('navigation wiring', () => {
         assert.doesNotMatch(mobile, /settings/i);
     });
 
+    it('the condition hub is titled like its navigation item', () => {
+        const hub = read('resources/js/pages/Records/Index.vue');
+        const condition = clearDawnNavItems.find(
+            (item) => item.key === 'condition',
+        );
+
+        assert.match(hub, new RegExp(`<Head title="${condition.label}" />`));
+        assert.match(hub, new RegExp(`title="${condition.label}"`));
+        assert.doesNotMatch(hub, /パフォーマンス管理/);
+    });
+
     it('routines page links to goals and videos', () => {
         const page = read('resources/js/pages/Routines/Index.vue');
 

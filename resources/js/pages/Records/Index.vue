@@ -387,14 +387,14 @@ const strengthChartOption = computed<EChartsCoreOption>(() => ({
 </script>
 
 <template>
-    <Head title="パフォーマンス管理" />
+    <Head title="コンディション" />
 
     <div class="flex h-full flex-1 flex-col rounded-xl p-4 md:px-6 md:pb-6">
         <div
             class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 md:gap-5"
         >
             <PageTabShell
-                title="パフォーマンス管理"
+                title="コンディション"
                 subtitle="体の状態を、すぐ記録して、すぐ振り返る"
             >
                 <template #calendar>
