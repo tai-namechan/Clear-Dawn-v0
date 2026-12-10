@@ -8,28 +8,32 @@ namespace App\Enums;
  */
 enum AppFeature: string
 {
+    /** マトリクス（値は以前の「今日」のまま。保存済みの選択を変えないため） */
     case Today = 'today';
+    case Issues = 'issues';
+    case Practice = 'practice';
     case Meals = 'meals';
     case Condition = 'condition';
-    case Practice = 'practice';
 
     public function label(): string
     {
         return match ($this) {
-            self::Today => '今日',
+            self::Today => 'マトリクス',
+            self::Issues => '課題管理',
+            self::Practice => '実行・練習',
             self::Meals => '食事',
             self::Condition => 'コンディション',
-            self::Practice => '実行・練習',
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::Today => '人生のマトリクスと、今やること',
+            self::Today => '人生のマトリクスで、方向性と今やることを整理',
+            self::Issues => '課題を親子でまとめ、状態と期日で進み具合を見る',
+            self::Practice => 'ルーティン・トレーニング・練習の実行',
             self::Meals => '食事の記録とカロリー・PFC',
             self::Condition => '睡眠・体重・疲労度・痛みの記録と推移',
-            self::Practice => 'ルーティン・トレーニング・練習の実行',
         };
     }
 
@@ -38,9 +42,10 @@ enum AppFeature: string
     {
         return match ($this) {
             self::Today => '/dashboard',
+            self::Issues => '/issues',
+            self::Practice => '/routines',
             self::Meals => '/meals',
             self::Condition => '/records',
-            self::Practice => '/routines',
         };
     }
 

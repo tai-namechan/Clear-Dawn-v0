@@ -1,0 +1,108 @@
+/*
+ * 課題管理の画面だけの色（ADR-0014 §0、docs/design/planning-information-architecture-proposal.md §5）。
+ * 全体のテーマは変えず、.cd-issue-workspace（とその中から出すダイアログ）だけに効かせる。
+ * 状態は色だけでなく文字でも示す（未確認は破線の枠でも区別する）。
+ */
+.cd-issue-workspace {
+    --cd-issue-primary: #2f7d6b; /* 白文字で 4.5:1 以上になるよう、候補色 #368D79 を少し濃くした */
+    --cd-issue-primary-hover: #276a5b;
+    --cd-issue-wash: #e0f0eb;
+    --cd-issue-selected: #e8f3ef;
+    --cd-issue-surface: #ffffff;
+    --cd-issue-canvas: #f5f6f7;
+    --cd-issue-border: #dde2e5;
+    --cd-issue-ink: #25332f;
+    --cd-issue-sub: #55625e;
+    --cd-issue-link: #3978af;
+    color: var(--cd-issue-ink);
+}
+
+.cd-issue-workspace .cd-issue-panel {
+    background: var(--cd-issue-surface);
+    border: 1px solid var(--cd-issue-border);
+    border-radius: 0.5rem;
+}
+
+.cd-issue-workspace .cd-issue-button {
+    background: var(--cd-issue-primary);
+    color: #ffffff;
+}
+.cd-issue-workspace .cd-issue-button:hover {
+    background: var(--cd-issue-primary-hover);
+}
+
+.cd-issue-workspace .cd-issue-link {
+    color: var(--cd-issue-link);
+}
+
+.cd-issue-workspace .cd-issue-parent-row {
+    background: var(--cd-issue-selected);
+}
+
+.cd-issue-workspace .cd-issue-chip {
+    border: 1px solid var(--cd-issue-border);
+    background: var(--cd-issue-surface);
+    color: var(--cd-issue-ink);
+}
+.cd-issue-workspace .cd-issue-chip[aria-pressed='true'] {
+    border-color: var(--cd-issue-primary);
+    background: var(--cd-issue-wash);
+    color: var(--cd-issue-primary-hover);
+}
+
+.cd-issue-workspace .cd-issue-field {
+    border: 1px solid var(--cd-issue-border);
+    background: var(--cd-issue-surface);
+    color: var(--cd-issue-ink);
+    border-radius: 0.375rem;
+}
+.cd-issue-workspace .cd-issue-field:focus-visible {
+    outline: 2px solid var(--cd-issue-primary);
+    outline-offset: 1px;
+}
+
+/* 状態のラベル（8 値。文字と色を 1 対 1 にする） */
+.cd-issue-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.cd-issue-status--in_progress {
+    background: #e3eefa;
+    color: #1f5a95;
+}
+.cd-issue-status--awaiting_review {
+    background: #f6eedb;
+    color: #7a5a14;
+}
+.cd-issue-status--completed {
+    background: #e2f2e6;
+    color: #23683a;
+}
+.cd-issue-status--ongoing {
+    background: #dff1f0;
+    color: #186a66;
+}
+.cd-issue-status--idea {
+    background: #eee7f8;
+    color: #5b3e94;
+}
+.cd-issue-status--on_hold {
+    background: #fbeadb;
+    color: #8a4510;
+}
+.cd-issue-status--not_started {
+    background: #eceff1;
+    color: #46515a;
+}
+.cd-issue-status--unverified {
+    background: #ffffff;
+    color: #46515a;
+    border: 1px dashed #8a959d;
+}

@@ -77,18 +77,20 @@ UI 仕様書 v2 準拠: 幅 168px、深紫→藤色の縦グラデーション�
 | 下部 | 設定 | Settings | /settings | 1 |
 | - | 星・植物線画（装飾） | - | - | 1 |
 
-### ナビの項目（2026-12-10 改訂。上の表より優先）
+### ナビの項目（2026-12-11 改訂。上の表より優先。ADR-0014 §0）
 
-主な行き先は 4 つに絞り、サイドバーとモバイル下部ナビで同じ順番・名前・アイコンにする（定義は `resources/js/lib/clearDawnNavigation.mjs`）。
+主な行き先は 5 つに絞り、サイドバーとモバイル下部ナビで同じ順番・アイコンにする（定義は `resources/js/lib/clearDawnNavigation.mjs`）。
+下部ナビは幅が狭いので、表示名だけ短くしてよい（`mobileLabel`）。
 テーマを変えても順番と位置は変えない。
 利用者が選んだ機能（docs/product/feature-selection.md）だけを、この順番のまま出す。
 
-| 順 | 項目 | アイコン (Lucide) | ルート | 選択状態にするページ |
+| 順 | 項目（下部ナビ） | アイコン (Lucide) | ルート | 選択状態にするページ |
 |---|---|---|---|---|
-| 1 | 今日 | Home | /dashboard | ダッシュボード・領域管理 |
-| 2 | 食事 | Utensils | /meals | 食事・食品 |
-| 3 | コンディション | HeartPulse | /records | コンディション（旧パフォーマンス管理）・記録 |
-| 4 | 実行・練習 | CircleCheck | /routines | ルーティン・プログラム・プラン・セッション・実施項目・実行履歴・目標・動画 |
+| 1 | マトリクス | Grid2x2 | /dashboard | ダッシュボード・領域管理（機能の値は以前の「今日」の `today` のまま） |
+| 2 | 課題管理（課題） | ClipboardList | /issues | 課題の一覧・詳細（docs/product/screens/issues-proposal.md） |
+| 3 | 実行・練習 | CircleCheck | /routines | ルーティン・プログラム・プラン・セッション・実施項目・実行履歴・目標・動画 |
+| 4 | 食事 | Utensils | /meals | 食事・食品 |
+| 5 | コンディション（体調） | HeartPulse | /records | コンディション（旧パフォーマンス管理）・記録 |
 | 下部 | 設定 | Settings | /settings/profile | 設定（サイドバーの下に分けて置く。モバイルはヘッダーのユーザーメニューから開く） |
 
 ### サイドバーの方針

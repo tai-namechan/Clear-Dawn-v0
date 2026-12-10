@@ -47,9 +47,11 @@ class FeatureSelectionTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('onboarding/Features')
-                ->has('features', 4)
+                ->has('features', 5)
                 ->where('features.0.value', 'today')
-                ->where('selected', ['today', 'meals', 'condition', 'practice']),
+                ->where('features.0.label', 'マトリクス')
+                ->where('features.1.value', 'issues')
+                ->where('selected', ['today', 'issues', 'practice', 'meals', 'condition']),
             );
     }
 
@@ -110,7 +112,7 @@ class FeatureSelectionTest extends TestCase
             ->get(route('features.edit'))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('settings/Features')
-                ->where('selected', ['today', 'meals', 'condition', 'practice']),
+                ->where('selected', ['today', 'issues', 'practice', 'meals', 'condition']),
             );
 
         $this->actingAs($user)
