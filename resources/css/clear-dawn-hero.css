@@ -33,7 +33,7 @@
 
 /* ---------------------------------------------------------------- Header (theme colour, like the sidebar) */
 .cd-clear-app .cd-app-header {
-    background: var(--cd-theme-header-bg);
+    background: var(--cd-header-bg);
     border-bottom: 0;
     box-shadow: none;
 }
@@ -50,11 +50,11 @@
     background: var(--cd-theme-control-bg-hover);
 }
 .cd-clear-app .cd-app-header [data-sidebar='trigger']:hover {
-    background: var(--cd-theme-sidebar-hover);
-    color: var(--cd-theme-header-ink);
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: var(--cd-header-text);
 }
 .cd-clear-app .cd-app-header [data-slot='breadcrumb'] :is(a, span, li) {
-    color: var(--cd-theme-header-sub);
+    color: var(--cd-header-text-muted);
 }
 
 /* ---------------------------------------------------------------- Hero: page title straight on the background */

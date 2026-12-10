@@ -186,6 +186,9 @@ class SidebarSpacingContractTest extends TestCase
         $this->assertStringNotContainsString('.cd-sidebar .cd-sidebar-nav-link', $source);
         $this->assertStringContainsString('.cd-sidebar-decor {', $source);
 
+        // PC（768px 以上）のヘッダーは薄い色に切り替える。
+        $this->assertMatchesRegularExpression('/@media \(min-width: 768px\) \{\s*\.cd-app-header \{\s*--cd-header-bg: var\(--cd-theme-header-bg-pc\);/', $source);
+
         // サイドバーとヘッダーは主な色で塗るので、キーボードの選択枠は主な色にしない（地と同じ色になって見えない）。
         $this->assertMatchesRegularExpression('/\.cd-sidebar-nav-link:focus-visible \{\s*outline: 2px solid var\(--cd-theme-sidebar-ink\);/', $source);
         $this->assertMatchesRegularExpression("/\[data-test='header-user-menu-button'\]:focus-visible \{\s*outline: 2px solid var\(--cd-header-text\);/", $source);

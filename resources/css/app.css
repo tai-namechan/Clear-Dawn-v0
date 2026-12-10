@@ -867,6 +867,15 @@
     }
 }
 
+/* PC（サイドバーが横に出る幅）では、ヘッダーをサイドバーより薄い色にする。 */
+@media (min-width: 768px) {
+    .cd-app-header {
+        --cd-header-bg: var(--cd-theme-header-bg-pc);
+        --cd-header-text: var(--cd-theme-header-ink-pc);
+        --cd-header-text-muted: var(--cd-theme-header-sub-pc);
+    }
+}
+
 .cd-app-header .cd-app-header-title {
     color: var(--cd-header-text);
     font-family: var(--cd-theme-wordmark-font);
@@ -879,7 +888,8 @@
 }
 
 .cd-app-header [data-sidebar='trigger']:hover {
-    background: var(--cd-theme-sidebar-hover);
+    /* 濃いヘッダー（スマホ）でも薄いヘッダー（PC）でも見えるよう、文字の色を薄く重ねる */
+    background: color-mix(in srgb, currentColor 12%, transparent);
     color: var(--cd-header-text);
 }
 

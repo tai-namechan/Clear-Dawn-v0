@@ -51,7 +51,7 @@ v2 の「写真の空ヘッダー」と大理石背景をやめ、画面ごと�
 
 - **背景:** ヒーローの背景を軽量 SVG から写真調の夜明けの空 `public/images/backgrounds/cd-sky-dawn.webp`（WebP・約 36KB）に変更する。空はカードではなく**ページ上部の全幅背景**で、ヘッダーとヒーローの後ろに敷く。下端は徐々にページ背景へ溶かす。
 - **ヒーロー:** 暗いカードをやめ、空の上に白字で直接置く。ヒーローの数値（`PageTabShell` の `hero` スロット）は空の下端に重なる白いサマリーカードに入れる。空の高さはヒーローの下端に合わせて自動で決める（`CdSkyBackdrop.vue`）。
-- **ヘッダー（2026-12-10 改訂）:** PC・スマホとも、サイドバーと同じテーマの色で塗る（`--cd-theme-header-bg` / `-header-ink` / `-header-sub`。docs/design/theme-system.md）。メニューのボタンなどは白い小さなカードのまま。
+- **ヘッダー（2026-12-10 改訂）:** スマホは PC のサイドバーと同じ濃いテーマの色、PC はサイドバーより薄いテーマの色で塗る（`--cd-theme-header-*` / `-header-*-pc`。docs/design/theme-system.md）。メニューのボタンなどは白い小さなカードのまま。
 - **ページ背景:** ダッシュボード（マトリクス）は従来の大理石（`dairiseki.png`）を維持する。それ以外の画面は薄紫 `#F7F5FB`。
 - **Primary:** `#6B5AED` を主要ボタン・選択中タブ・下部ナビの選択状態に使う（`.cd-clear-app` 配下のみ）。
 - **下部ナビ:** 選択中の項目は枠で囲まず、アイコンと文字を Primary にする。項目・順番・アイコン・名前はサイドバーと同じ 4 つ（今日 / 食事 / コンディション / 実行・練習）。設定はサイドバーの下とヘッダーのユーザーメニューから開く。定義は `resources/js/lib/clearDawnNavigation.mjs` に一本化する（docs/product/information-architecture.md）。

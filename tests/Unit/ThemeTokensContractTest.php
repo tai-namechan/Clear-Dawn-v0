@@ -138,7 +138,8 @@ class ThemeTokensContractTest extends TestCase
     }
 
     /**
-     * ヘッダーとサイドバーはテーマの色で塗り、上の文字の色も各テーマで持つ（PC・スマホ共通）。
+     * ヘッダーとサイドバーはテーマの色で塗り、上の文字の色も各テーマで持つ。
+     * スマホのヘッダーはサイドバーと同じ濃い色、PC のヘッダーはそれより薄い色（-pc）。
      */
     public function test_header_and_sidebar_are_painted_in_every_theme(): void
     {
@@ -147,7 +148,7 @@ class ThemeTokensContractTest extends TestCase
                 ? $this->declarationsOf($this->rules()[0]['body'])
                 : $this->declarationsFor($key);
 
-            foreach (['--cd-theme-header-bg', '--cd-theme-header-ink', '--cd-theme-header-sub', '--cd-theme-sidebar-bg', '--cd-theme-sidebar-ink'] as $token) {
+            foreach (['--cd-theme-header-bg', '--cd-theme-header-ink', '--cd-theme-header-sub', '--cd-theme-header-bg-pc', '--cd-theme-header-ink-pc', '--cd-theme-header-sub-pc', '--cd-theme-sidebar-bg', '--cd-theme-sidebar-ink'] as $token) {
                 $this->assertArrayHasKey($token, $declarations, "{$key} の {$token}");
                 $this->assertNotSame('transparent', $declarations[$token], "{$key} の {$token}");
             }

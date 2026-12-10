@@ -84,6 +84,10 @@
     --cd-theme-header-bg: #0878da;
     --cd-theme-header-ink: #ffffff; /* ヘッダーの上の文字（ロゴ・パンくず・サイドバーを開くボタン） */
     --cd-theme-header-sub: rgba(255, 255, 255, 0.86);
+    /* PC のヘッダーはサイドバーより薄い色（スマホはサイドバーと同じ濃い色） */
+    --cd-theme-header-bg-pc: #e3effc;
+    --cd-theme-header-ink-pc: #17406b;
+    --cd-theme-header-sub-pc: #3f5f82;
     --cd-theme-nav-bg: rgba(255, 255, 255, 0.96);
     --cd-theme-nav-line: #e3e6ea;
     --cd-theme-nav-shadow: none;
@@ -200,6 +204,9 @@
     );
     --cd-theme-header-ink: #f5f2ec;
     --cd-theme-header-sub: #d9d5e2;
+    --cd-theme-header-bg-pc: #e9e7f4;
+    --cd-theme-header-ink-pc: #24223a;
+    --cd-theme-header-sub-pc: #55506b;
     --cd-theme-nav-bg: rgba(255, 255, 255, 0.95);
     --cd-theme-nav-line: #e6e3ef;
     --cd-theme-nav-shadow: 0 -6px 20px rgba(52, 46, 98, 0.05);
@@ -324,6 +331,13 @@
     --cd-theme-header-bg: var(--cd-theme-accent);
     --cd-theme-header-ink: #ffffff;
     --cd-theme-header-sub: rgba(255, 255, 255, 0.86);
+    --cd-theme-header-bg-pc: color-mix(
+        in srgb,
+        var(--cd-theme-accent) 14%,
+        #ffffff
+    );
+    --cd-theme-header-ink-pc: #20242b;
+    --cd-theme-header-sub-pc: #4b5563;
     --cd-theme-nav-bg: rgba(255, 255, 255, 0.96);
     --cd-theme-nav-line: #e3e6ea;
     --cd-theme-nav-shadow: none;
@@ -673,6 +687,9 @@
     --cd-theme-header-bg: linear-gradient(90deg, #6f68ad 0%, #5f5899 100%);
     --cd-theme-header-ink: #ffffff;
     --cd-theme-header-sub: rgba(255, 255, 255, 0.86);
+    --cd-theme-header-bg-pc: #ebe8f5;
+    --cd-theme-header-ink-pc: #23223a;
+    --cd-theme-header-sub-pc: #55505f;
     /* ヘッダーとサイドバーは紫（星と月の飾りはエレガントだけ） */
     --cd-theme-sidebar-bg: linear-gradient(180deg, #6f68ad 0%, #4f4988 100%);
     --cd-theme-sidebar-edge: transparent;
