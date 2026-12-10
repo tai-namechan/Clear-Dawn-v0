@@ -108,9 +108,9 @@ class SidebarSpacingContractTest extends TestCase
             'Nav icons use a heavier stroke for readability on the dawn sidebar',
         );
         $this->assertStringContainsString(
-            'font-serif text-xs font-semibold tracking-[0.2em]',
+            'font-title text-xs font-semibold',
             $source,
-            'Nav labels stay serif but use semibold weight for clarity',
+            'Nav labels use the theme title font with semibold weight for clarity',
         );
         $this->assertStringContainsString(
             'cd-sidebar-decor',
@@ -123,7 +123,7 @@ class SidebarSpacingContractTest extends TestCase
             'CD logo needs top margin so the brand is not flush to the viewport edge',
         );
         $this->assertStringContainsString(
-            'mt-3 font-serif text-[0.7rem]',
+            'mt-3 font-wordmark text-[0.7rem]',
             $source,
             'Clear Dawn wordmark needs space under the CD monogram',
         );
@@ -169,29 +169,31 @@ class SidebarSpacingContractTest extends TestCase
             'CD sidebar chrome must target the teleported mobile SheetContent',
         );
         $this->assertStringContainsString(
-            'var(--cd-lavender-mist) 100%',
+            'background: var(--cd-theme-sidebar-bg);',
             $source,
-            'Sidebar keeps the original dawn gradient ending in pale lavender',
+            'Sidebar surface comes from the theme tokens',
         );
         $this->assertStringContainsString(
-            'var(--cd-dawn-deep) 0%',
+            '--cd-header-bg: var(--cd-theme-header-bg);',
             $source,
-            'Sidebar gradient starts from dawn-deep',
+            'Header surface comes from the theme tokens',
+        );
+
+        $theme = $this->componentSource('resources/css/clear-dawn-theme.css');
+        $this->assertStringContainsString(
+            '--cd-theme-sidebar-bg: #ffffff;',
+            $theme,
+            'Standard theme uses a white sidebar',
         );
         $this->assertStringContainsString(
-            '--cd-header-bg: rgba(255, 255, 255, 0.68)',
-            $source,
-            'Desktop header uses translucent white over marble',
+            'hsl(255 24% 76%) 100%',
+            $theme,
+            'Wa-modern theme keeps the original dawn gradient ending in pale lavender',
         );
-        $this->assertStringContainsString(
-            '@media (max-width: 767px)',
-            $source,
-            'Mobile header switches to dawn palette below md',
-        );
-        $this->assertStringContainsString(
+        $this->assertStringNotContainsString(
             '--cd-header-text: var(--cd-sidebar-text)',
             $source,
-            'Mobile header text tokens match sidebar text for contrast on dawn chrome',
+            'The header stays light on phones too: every theme uses the same header layout',
         );
         $this->assertStringContainsString(
             '.cd-app-header',
@@ -199,9 +201,9 @@ class SidebarSpacingContractTest extends TestCase
             'Header chrome must live in shared CSS',
         );
         $this->assertStringContainsString(
-            'background-color: #ffffff',
+            'background-color: var(--cd-theme-card)',
             $source,
-            'Shared cd-panel cards use opaque white',
+            'Shared cd-panel cards use the theme card colour',
         );
     }
 

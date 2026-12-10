@@ -9,6 +9,7 @@ import PageTitleOrnament from '@/components/PageTitleOrnament.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+    CHART_COLORS,
     STRENGTH_SERIES_COLORS,
     chartAxisLabel,
     chartAxisLine,
@@ -138,7 +139,7 @@ const leanChartOption = computed<EChartsCoreOption>(() => {
                 name: '徐脂肪体重',
                 type: 'line' as const,
                 smooth: true,
-                ...chartLineSeriesStyle(chartColors[0] ?? '#5B5577'),
+                ...chartLineSeriesStyle(chartColors[0] ?? CHART_COLORS.primary),
                 data: leanDates.value.map((date) => {
                     const value = byDate.get(date);
 

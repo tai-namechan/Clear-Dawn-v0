@@ -154,7 +154,7 @@ function openEditor(): void {
                     </div>
                     <button
                         type="button"
-                        class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--cd-hero-edge)] px-3 py-1.5 font-sans text-xs font-semibold text-cd-ink-muted transition-colors hover:text-cd-ink"
+                        class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--cd-theme-card-edge)] px-3 py-1.5 font-sans text-xs font-semibold text-cd-ink-muted transition-colors hover:text-cd-ink"
                         :aria-label="`${selectedArea.name} × ${selectedRow?.label ?? ''} を編集`"
                         @click="openEditor"
                     >
@@ -188,7 +188,7 @@ function openEditor(): void {
                     <li
                         v-for="item in selectedItems"
                         :key="item.id"
-                        class="flex items-center gap-3 border-b border-[#efecf5] py-3 last:border-b-0"
+                        class="flex items-center gap-3 border-b border-[var(--cd-theme-line-faint)] py-3 last:border-b-0"
                     >
                         <button
                             v-if="selectedRow?.is_checkable"
@@ -199,7 +199,7 @@ function openEditor(): void {
                             class="inline-flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors"
                             :class="
                                 item.is_completed
-                                    ? 'border-[var(--cd-hero-primary)] bg-[var(--cd-hero-primary)] text-white'
+                                    ? 'border-[var(--cd-theme-accent)] bg-[var(--cd-theme-accent)] text-white'
                                     : 'border-cd-ink-muted/45 bg-white'
                             "
                             @click="toggleCompletion(item)"
@@ -214,7 +214,7 @@ function openEditor(): void {
                         <span
                             v-else
                             aria-hidden="true"
-                            class="size-1.5 shrink-0 rounded-full bg-[var(--cd-hero-primary)]"
+                            class="size-1.5 shrink-0 rounded-full bg-[var(--cd-theme-accent)]"
                         />
                         <button
                             type="button"
@@ -232,7 +232,7 @@ function openEditor(): void {
                 <button
                     v-else
                     type="button"
-                    class="mt-2 w-full rounded-2xl border border-dashed border-[var(--cd-hero-edge)] px-4 py-5 text-center font-sans text-sm text-cd-ink-muted"
+                    class="mt-2 w-full rounded-2xl border border-dashed border-[var(--cd-theme-card-edge)] px-4 py-5 text-center font-sans text-sm text-cd-ink-muted"
                     @click="openEditor"
                 >
                     まだ項目がありません。タップして追加できます。

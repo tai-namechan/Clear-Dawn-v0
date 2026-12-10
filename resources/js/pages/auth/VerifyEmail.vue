@@ -46,7 +46,7 @@ defineProps<{
             </Button>
         </Form>
 
-        <p class="text-xs text-[var(--cd-auth-muted)]">
+        <p class="text-xs text-[var(--cd-theme-sub)]">
             届かないときは迷惑メールのフォルダも確認してください。
         </p>
 

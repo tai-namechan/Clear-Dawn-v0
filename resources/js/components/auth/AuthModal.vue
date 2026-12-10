@@ -61,7 +61,7 @@ function switchToLogin(): void {
                 <div class="relative p-6 md:p-8">
                     <DialogHeader class="mb-6 space-y-2 text-center">
                         <DialogTitle
-                            class="font-serif text-2xl font-normal tracking-[0.12em] text-cd-dawn-deep"
+                            class="font-title text-2xl font-bold tracking-[0.04em] text-cd-ink"
                         >
                             {{ mode === 'login' ? 'ログイン' : '新規登録' }}
                         </DialogTitle>

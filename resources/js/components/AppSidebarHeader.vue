@@ -45,7 +45,7 @@ const todayIso = [
                 class="shrink-0 text-cd-ink-muted hover:bg-muted/40 hover:text-[var(--cd-header-text)] max-md:hover:bg-white/10"
             />
             <h1
-                class="cd-app-header-title hidden truncate font-serif text-[2rem] leading-none font-normal tracking-[0.16em] md:block md:text-[2.5rem] landscape-compact:md:text-[1.65rem] landscape-compact:md:tracking-[0.12em]"
+                class="cd-app-header-title hidden truncate text-[1.6rem] leading-none md:block md:text-[1.75rem] landscape-compact:md:text-[1.35rem]"
             >
                 Clear Dawn
             </h1>
@@ -62,7 +62,7 @@ const todayIso = [
             >
                 <time
                     :datetime="todayIso"
-                    class="cursor-default font-serif text-base tracking-[0.12em] text-[var(--cd-header-text)] lining-nums select-none landscape-compact:text-sm"
+                    class="cursor-default font-title text-base tracking-[0.04em] text-[var(--cd-header-text)] lining-nums select-none landscape-compact:text-sm"
                 >
                     {{ today }}
                 </time>
@@ -75,7 +75,7 @@ const todayIso = [
                 <Link
                     :href="lifeAreasIndex()"
                     aria-label="領域管理"
-                    class="group inline-flex items-center gap-1.5 font-serif text-base tracking-[0.12em] text-[var(--cd-header-text)] transition-colors hover:text-[var(--cd-primary-strong)] max-md:hover:text-white landscape-compact:text-sm"
+                    class="group inline-flex items-center gap-1.5 font-title text-base tracking-[0.04em] text-[var(--cd-header-text)] transition-colors hover:text-[var(--cd-primary-strong)] max-md:hover:text-white landscape-compact:text-sm"
                 >
                     <SlidersHorizontal
                         :size="16"

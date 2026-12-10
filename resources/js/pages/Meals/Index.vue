@@ -1494,7 +1494,7 @@ function applyChartFilter(): void {
             </DialogHeader>
             <div
                 v-if="previewingEntry?.photo_url"
-                class="overflow-hidden rounded-xl border border-cd-line bg-[#FAFAFC]"
+                class="overflow-hidden rounded-xl border border-cd-line bg-[var(--cd-theme-bg)]"
             >
                 <img
                     :src="previewingEntry.photo_url"

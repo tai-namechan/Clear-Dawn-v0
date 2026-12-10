@@ -74,7 +74,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                             class="flex items-start gap-3 rounded-xl border border-transparent px-3 py-3 transition-colors"
                             :class="
                                 isCurrentOrParentUrl(item.href)
-                                    ? 'border-cd-lavender-mist/40 bg-cd-lavender-mist/30 text-cd-dawn-deep'
+                                    ? 'border-transparent bg-[var(--cd-theme-selected)] text-[var(--cd-theme-accent)]'
                                     : 'text-cd-ink hover:bg-muted/50'
                             "
                         >
@@ -86,7 +86,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                                 class="mt-0.5 shrink-0"
                                 :class="
                                     isCurrentOrParentUrl(item.href)
-                                        ? 'text-cd-dawn-deep'
+                                        ? 'text-[var(--cd-theme-accent)]'
                                         : 'text-cd-ink-muted'
                                 "
                             />
@@ -98,7 +98,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                                     class="font-sans text-xs"
                                     :class="
                                         isCurrentOrParentUrl(item.href)
-                                            ? 'text-cd-dawn-deep/70'
+                                            ? 'text-cd-ink-muted'
                                             : 'text-cd-ink-muted'
                                     "
                                 >

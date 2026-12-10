@@ -5,18 +5,32 @@ namespace Tests\Unit;
 use Tests\TestCase;
 
 /**
- * Prove performance chart theme tokens stay purple-family and meal gaps use null.
+ * Prove performance chart colours follow the standard theme and meal gaps use null.
  */
 class ChartThemeContractTest extends TestCase
 {
-    public function test_chart_theme_uses_purple_strength_palette_without_black(): void
+    public function test_chart_theme_mirrors_the_standard_theme_tokens_without_black(): void
     {
         $source = $this->themeSource();
+        $themeCss = strtolower($this->pageSource('resources/css/clear-dawn-theme.css'));
 
-        $this->assertStringContainsString("'#5B5577'", $source);
-        $this->assertStringContainsString("'#81779F'", $source);
-        $this->assertStringContainsString("'#AAA3BD'", $source);
-        $this->assertStringContainsString("'#4D8FCB'", $source);
+        foreach ([
+            'primary' => '#0878DA',
+            'secondary' => '#4D8FCB',
+            'tertiary' => '#7FA8D6',
+            'light' => '#B9CDE4',
+            'grid' => '#EEF0F3',
+            'axis' => '#D5DBE2',
+            'label' => '#5F6672',
+        ] as $role => $hex) {
+            $this->assertStringContainsString("'{$hex}'", $source, "chartTheme.ts {$role}");
+            $this->assertStringContainsString(
+                '--cd-theme-chart-'.$role.': '.strtolower($hex).';',
+                $themeCss,
+                "ECharts colours must match the standard theme's --cd-theme-chart-{$role}",
+            );
+        }
+
         $this->assertStringNotContainsString("'#000000'", $source);
         $this->assertStringNotContainsString("'black'", $source);
     }

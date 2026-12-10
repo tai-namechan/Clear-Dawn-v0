@@ -80,7 +80,31 @@ test('primary Clear Dawn pages use the hero design', () => {
     );
 });
 
-test('each screen uses its wa-modern background, with ink text on the washi', () => {
+test('the standard theme is the default and the wa-modern theme keeps the washi look', () => {
+    const theme = source('resources/css/clear-dawn-theme.css');
+    // スタンダード（白・青）は :root の既定値。
+    assert.match(theme, /:root \{[^}]*--cd-theme-accent: #0878da;/);
+    assert.match(theme, /:root \{[^}]*--cd-theme-bg: #f5f6f8;/);
+    assert.match(theme, /:root \{[^}]*--cd-theme-card: #ffffff;/);
+    assert.match(theme, /:root \{[^}]*--cd-theme-ink: #20242b;/);
+    // 和モダンは同じトークンを上書きする（以前の Clear Dawn の見た目）。
+    assert.match(
+        theme,
+        /:root\[data-cd-theme='wa'\] \{[^}]*--cd-theme-accent: #6f68ad;/,
+    );
+    // 意味を持つ色はテーマで変えない。
+    assert.doesNotMatch(
+        theme.slice(theme.indexOf(":root[data-cd-theme='wa']")),
+        /--cd-sem-/,
+    );
+
+    const app = source('resources/css/app.css');
+    assert.match(app, /@import '\.\/clear-dawn-theme\.css';/);
+    assert.match(app, /--primary: var\(--cd-theme-accent\);/);
+    assert.match(app, /--background: var\(--cd-theme-bg\);/);
+});
+
+test('each screen keeps its wa-modern background for the wa theme only', () => {
     for (const scene of [
         'today',
         'food',
@@ -101,15 +125,26 @@ test('each screen uses its wa-modern background, with ink text on the washi', ()
     const css = source('resources/css/clear-dawn-hero.css');
     assert.match(
         css,
-        /\.cd-wa-food \{\s*background-image: url\('\/images\/backgrounds\/cd-wa-food-sp\.webp'\)/,
+        /:root\[data-cd-theme='wa'\] \.cd-clear-app\.cd-wa-food \{\s*background-image: url\('\/images\/backgrounds\/cd-wa-food-sp\.webp'\)/,
     );
     assert.match(
         css,
-        /\.cd-hero-heading h1,\s*\.cd-clear-app \.cd-hero-banner h1 \{\s*color: var\(--cd-hero-ink\)/,
+        /\.cd-hero-heading h1,\s*\.cd-clear-app \.cd-hero-banner h1 \{\s*color: var\(--cd-theme-ink\);\s*font-family: var\(--cd-theme-title-font\)/,
     );
-    assert.doesNotMatch(css, /cd-hero-text-shadow/);
-    assert.match(css, /--cd-hero-primary: #6f68ad/);
-    assert.match(css, /--cd-hero-surface: rgba\(253, 250, 244, 0\.97\)/);
+});
+
+test('screen styles take every themed colour from tokens', () => {
+    // Apple のボタンは Apple の決まり（黒）なので、テーマに関係なく固定。
+    const css = source('resources/css/clear-dawn-hero.css')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\.cd-apple-button \{[^}]*\}/, '');
+    const literals = css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/g) ?? [];
+
+    assert.deepEqual(
+        literals,
+        [],
+        'clear-dawn-hero.css must use --cd-theme-* tokens',
+    );
 });
 
 test('tab-shell pages put hero figures in a white summary card', () => {

@@ -1,122 +1,94 @@
 /*
- * Clear Dawn / Hero UI v3 — wa-modern washi backgrounds (docs/clear-dawn-hero-design-guidelines.md)
- * Scoped to the Clear Dawn application shell: never applies to Kioku/Yoyu.
- * All artwork is decorative; data text and controls stay in Vue/HTML.
+ * Clear Dawn のアプリ枠と画面の部品（docs/design/theme-system.md）。
+ * Clear Dawn のアプリ枠（.cd-clear-app）の中だけに効かせ、Kioku / Yoyu には効かせない。
+ * 色・背景・書体はすべて clear-dawn-theme.css の --cd-theme-* から取る（ここに色を直書きしない）。
  */
 .cd-clear-app {
-    --cd-hero-primary: #6f68ad;
-    /* Gold accent for intake rings and remaining badges (meals mockup). */
-    --cd-gold: #b8924a;
-    --cd-gold-accent: #d4b370;
-    --cd-gold-soft: #f7eedb;
-    /* Rings and badges that read --cd-primary follow the brand violet here. */
-    --cd-primary: #6f68ad;
-    --cd-hero-primary-hover: #5f5899;
-    /* Buttons and selected tabs: violet gradient as in the mockup. */
-    --cd-hero-primary-gradient: linear-gradient(
-        135deg,
-        #7a73b8 0%,
-        #565090 100%
-    );
-    --cd-hero-primary-gradient-hover: linear-gradient(
-        135deg,
-        #6d66ab 0%,
-        #4a447f 100%
-    );
-    --cd-hero-primary-soft: #eeeaf6;
-    --cd-hero-ink: #23223a;
-    --cd-hero-muted: #55505f;
-    --cd-hero-glow: #c2a8ff;
-    /* Washi cards (palette: base #FBF7EF / 朝霞 #EEEAF6 / 藍墨 #DCD6E8 / 金 #D4B370). */
-    --cd-hero-surface: rgba(253, 250, 244, 0.97);
-    --cd-surface-solid: #fdfaf4;
-    --cd-surface-tint: #f4efe6;
-    --cd-hero-radius: 1.5rem;
-    --cd-hero-edge: rgba(150, 128, 92, 0.24);
-    --cd-hero-shadow:
-        0 14px 44px rgba(37, 32, 74, 0.075), 0 2px 8px rgba(37, 32, 74, 0.035);
     position: relative;
     isolation: isolate;
-    color: var(--cd-hero-ink);
+    color: var(--cd-theme-ink);
 }
-/* ---------------------------------------------------------------- Wa-modern backgrounds (v3) */
+
+/* ---------------------------------------------------------------- Screen background */
 .cd-clear-app.cd-wa-bg {
-    background-color: #faf7f1;
-    /* A washi veil keeps the artwork calm behind text. */
-    box-shadow: inset 0 0 0 100vmax rgba(250, 247, 241, 0.38);
+    background-color: var(--cd-theme-bg);
+    /* 背景画像を使うテーマでは、薄い膜で絵を落ち着かせて文字を読みやすくする。 */
+    box-shadow: var(--cd-theme-bg-veil);
     background-repeat: no-repeat;
     background-position: center top;
     background-size: cover;
 }
-.cd-clear-app.cd-wa-today {
+
+/* 和モダンの背景（画面ごとの和紙の絵）。食事は記録が主役なので無地。 */
+:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-today {
     background-image: url('/images/backgrounds/cd-wa-today-sp.webp');
 }
-.cd-clear-app.cd-wa-food {
+:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-food {
     background-image: url('/images/backgrounds/cd-wa-food-sp.webp');
 }
-.cd-clear-app.cd-wa-condition {
+:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-condition {
     background-image: url('/images/backgrounds/cd-wa-condition-sp.webp');
 }
-.cd-clear-app.cd-wa-practice {
+:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-practice {
     background-image: url('/images/backgrounds/cd-wa-practice-sp.webp');
 }
-.cd-clear-app.cd-wa-settings {
+:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-settings {
     background-image: url('/images/backgrounds/cd-wa-settings-sp.webp');
 }
 @media (min-width: 768px) {
-    .cd-clear-app.cd-wa-today {
+    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-today {
         background-image: url('/images/backgrounds/cd-wa-today-pc.webp');
     }
-    .cd-clear-app.cd-wa-food {
+    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-food {
         background-image: url('/images/backgrounds/cd-wa-food-pc.webp');
     }
-    .cd-clear-app.cd-wa-condition {
+    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-condition {
         background-image: url('/images/backgrounds/cd-wa-condition-pc.webp');
     }
-    .cd-clear-app.cd-wa-practice {
+    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-practice {
         background-image: url('/images/backgrounds/cd-wa-practice-pc.webp');
     }
-    .cd-clear-app.cd-wa-settings {
+    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-settings {
         background-image: url('/images/backgrounds/cd-wa-settings-pc.webp');
     }
 }
+.cd-clear-app.cd-wa-plain {
+    background-image: none;
+    box-shadow: none;
+}
 
-/* ---------------------------------------------------------------- Header on washi */
+/* ---------------------------------------------------------------- Header on the screen background */
 .cd-clear-app .cd-app-header {
-    --cd-header-text: var(--cd-hero-ink);
-    --cd-header-text-muted: var(--cd-hero-muted);
-    --cd-header-control-bg: rgba(255, 255, 255, 0.72);
-    --cd-header-border: rgba(111, 98, 154, 0.2);
-    background: transparent;
+    background: var(--cd-theme-header-bg);
     border-bottom: 0;
     box-shadow: none;
 }
 .cd-clear-app .cd-app-header .cd-header-control,
 .cd-clear-app .cd-app-header [data-test='product-switcher-trigger'],
 .cd-clear-app .cd-app-header [data-test='header-user-menu-button'] {
-    box-shadow: 0 4px 14px rgba(37, 32, 74, 0.06);
-    backdrop-filter: blur(10px);
+    box-shadow: var(--cd-theme-control-shadow);
+    backdrop-filter: var(--cd-theme-control-blur);
 }
 .cd-clear-app .cd-app-header .cd-header-control:hover,
 .cd-clear-app .cd-app-header [data-test='product-switcher-trigger']:hover,
 .cd-clear-app .cd-app-header [data-test='header-user-menu-button']:hover {
-    border-color: rgba(111, 104, 173, 0.35);
-    background: rgba(251, 247, 239, 0.95);
+    border-color: var(--cd-theme-card-edge-hover);
+    background: var(--cd-theme-control-bg-hover);
 }
 .cd-clear-app .cd-app-header [data-sidebar='trigger']:hover {
-    background: rgba(255, 255, 255, 0.7);
-    color: var(--cd-hero-ink);
+    background: var(--cd-theme-control-bg-hover);
+    color: var(--cd-theme-ink);
 }
 .cd-clear-app .cd-app-header [data-slot='breadcrumb'] :is(a, span, li) {
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
 }
 
-/* ---------------------------------------------------------------- Hero: ink text straight on the washi */
+/* ---------------------------------------------------------------- Hero: page title straight on the background */
 .cd-clear-app .cd-hero-banner,
 .cd-clear-app .cd-hero-panel,
 .cd-clear-app .cd-hero-stage {
     position: relative;
-    color: var(--cd-hero-ink);
+    color: var(--cd-theme-ink);
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -132,62 +104,57 @@
 }
 .cd-clear-app .cd-hero-heading h1,
 .cd-clear-app .cd-hero-banner h1 {
-    color: var(--cd-hero-ink);
-    font-family: var(--font-sans);
+    color: var(--cd-theme-ink);
+    font-family: var(--cd-theme-title-font);
     font-weight: 700;
-    letter-spacing: 0.02em;
+    letter-spacing: var(--cd-theme-title-tracking);
 }
 .cd-clear-app .cd-hero-heading p,
 .cd-clear-app .cd-hero-banner p {
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
     line-height: 1.65;
     text-wrap: pretty;
 }
 .cd-clear-app :is(.cd-hero-panel, .cd-hero-stage) .cd-title-rule {
-    background: linear-gradient(90deg, #d4b370, rgba(212, 179, 112, 0));
+    background: linear-gradient(90deg, var(--cd-theme-highlight), transparent);
 }
 .cd-clear-app
     :is(.cd-hero-panel, .cd-hero-stage)
     :is(.text-cd-ink, .text-primary) {
-    color: var(--cd-hero-ink);
+    color: var(--cd-theme-ink);
 }
 .cd-clear-app
     :is(.cd-hero-panel, .cd-hero-stage)
     :is(.text-cd-ink-muted, .text-muted-foreground) {
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-clear-app
     :is(.cd-hero-banner, .cd-hero-panel, .cd-hero-stage)
-    a:not([data-slot='button']):not(.cd-hero-primary-action):hover {
-    color: var(--cd-hero-primary);
+    a:not([data-slot='button']):hover {
+    color: var(--cd-theme-accent);
 }
 .cd-clear-app .cd-hero-eyebrow {
-    color: #9a7a3e;
+    color: var(--cd-theme-highlight-ink);
     letter-spacing: 0.19em;
     font-size: 0.68rem;
     font-weight: 700;
     text-transform: uppercase;
 }
 
-/* Outline buttons on the washi: white frosted glass with ink text. */
+/* Outline buttons on the background. */
 .cd-clear-app
     :is(.cd-hero-banner, .cd-hero-panel, .cd-hero-stage)
     [data-slot='button'].border:not(.bg-primary) {
-    color: var(--cd-hero-ink);
-    background: rgba(251, 247, 239, 0.78);
-    border-color: rgba(111, 98, 154, 0.22);
-    backdrop-filter: blur(10px);
+    color: var(--cd-theme-ink);
+    background: var(--cd-theme-control-bg);
+    border-color: var(--cd-theme-control-line);
+    backdrop-filter: var(--cd-theme-control-blur);
 }
 .cd-clear-app
     :is(.cd-hero-banner, .cd-hero-panel, .cd-hero-stage)
     [data-slot='button']:not(.bg-primary):hover {
-    color: var(--cd-hero-ink);
-    background: rgba(251, 247, 239, 0.95);
-}
-.cd-clear-app .cd-hero-panel .cd-hero-primary-action {
-    color: #fff;
-    background: var(--cd-hero-primary-gradient);
-    border: 0;
+    color: var(--cd-theme-ink);
+    background: var(--cd-theme-control-bg-hover);
 }
 .cd-clear-app .cd-hero-stage button,
 .cd-clear-app .cd-hero-stage input {
@@ -196,13 +163,21 @@
 .cd-clear-app .cd-hero-stage button[aria-label='日付を選択'],
 .cd-clear-app .cd-hero-stage button[aria-label='前の日'],
 .cd-clear-app .cd-hero-stage button[aria-label='次の日'] {
-    color: var(--cd-hero-ink);
+    color: var(--cd-theme-ink);
     border-radius: 0.75rem;
 }
 .cd-clear-app .cd-hero-stage button[aria-label='日付を選択']:hover,
 .cd-clear-app .cd-hero-stage button[aria-label='前の日']:hover,
 .cd-clear-app .cd-hero-stage button[aria-label='次の日']:hover {
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--cd-theme-control-bg-hover);
+}
+.cd-clear-app .cd-hero-stage [role='group'][aria-label='日付'] {
+    border: 1px solid var(--cd-theme-control-line);
+    border-radius: 999px;
+    background: var(--cd-theme-control-bg);
+    padding: 0.15rem 0.35rem;
+    box-shadow: var(--cd-theme-control-shadow);
+    backdrop-filter: var(--cd-theme-control-blur);
 }
 .cd-clear-app
     :is(.cd-hero-banner, .cd-hero-panel, .cd-hero-stage)
@@ -210,58 +185,33 @@
 .cd-clear-app
     :is(.cd-hero-banner, .cd-hero-panel, .cd-hero-stage)
     a:focus-visible {
-    outline: 2px solid var(--cd-hero-primary);
+    outline: 2px solid var(--cd-theme-accent);
     outline-offset: 2px;
 }
 
-.cd-clear-app .cd-hero-kpi {
-    font-size: clamp(1.5rem, 6vw, 2.7rem);
-    font-weight: 750;
-    line-height: 1.1;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.04em;
-}
-.cd-clear-app .cd-hero-stat {
-    border: 1px solid rgba(111, 98, 154, 0.15);
-    border-radius: 1.125rem;
-    background: rgba(251, 247, 239, 0.78);
-    padding: 0.85rem 1rem;
-    backdrop-filter: blur(10px);
-}
-.cd-clear-app .cd-hero-stat-label {
-    font-size: 0.72rem;
-    line-height: 1.3;
-    color: var(--cd-hero-muted);
-}
-.cd-clear-app .cd-hero-stat-number {
-    margin-top: 0.3rem;
-    font-size: 1.35rem;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    font-variant-numeric: tabular-nums;
-}
-
-/* ---------------------------------------------------------------- White surfaces */
+/* ---------------------------------------------------------------- Cards */
 .cd-clear-app .cd-panel:not(.cd-hero-panel) {
-    border: 1px solid var(--cd-hero-edge);
-    border-radius: var(--cd-hero-radius);
-    background: var(--cd-hero-surface);
-    box-shadow: var(--cd-hero-shadow);
-    backdrop-filter: blur(6px);
-}
-.cd-clear-app .cd-panel:not(.cd-hero-panel) h2 {
-    letter-spacing: -0.018em;
-}
-.cd-clear-app .cd-panel:not(.cd-hero-panel) {
+    border: 1px solid var(--cd-theme-card-edge);
+    border-radius: var(--cd-theme-card-radius);
+    background: var(--cd-theme-soft);
+    box-shadow: var(--cd-theme-card-shadow);
+    backdrop-filter: var(--cd-theme-card-blur);
     transition:
         box-shadow 0.18s ease,
         border-color 0.18s ease;
 }
+.cd-clear-app .cd-panel:not(.cd-hero-panel) h2 {
+    letter-spacing: -0.018em;
+}
 .cd-clear-app .cd-panel:not(.cd-hero-panel):hover {
-    border-color: rgba(111, 98, 154, 0.22);
+    border-color: var(--cd-theme-card-edge-hover);
+}
+/* 固定の白（bg-white）はテーマのカードの色にする。新しく書くときは --cd-theme-card を使う。 */
+.cd-clear-app .bg-white {
+    background-color: var(--cd-theme-card);
 }
 
-/* PageTabShell: hero on the washi, figures in a white summary card, then tabs + body. */
+/* PageTabShell: title on the background, figures in a summary card, then tabs + body. */
 .cd-clear-app .cd-page-tab-shell {
     display: flex;
     flex-direction: column;
@@ -271,7 +221,7 @@
     padding: 0.5rem 1.25rem 0.25rem;
 }
 .cd-clear-app .cd-page-tab-shell .cd-hero-stage .cd-header-hero-link {
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-clear-app .cd-page-tab-shell .cd-hero-stage .cd-hero-heading {
     flex: 1;
@@ -282,28 +232,10 @@
     grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
     padding: 0.5rem;
 }
-.cd-clear-app .cd-hero-summary .cd-hero-stat {
-    min-width: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    backdrop-filter: none;
-    padding: 0.75rem 1rem;
-}
-.cd-clear-app .cd-hero-summary .cd-hero-stat + .cd-hero-stat {
-    border-left: 1px solid #ece6dc;
-}
-.cd-clear-app .cd-hero-summary .cd-hero-stat-label {
-    color: var(--cd-hero-muted);
-}
-.cd-clear-app .cd-hero-summary .cd-hero-stat-number {
-    color: var(--cd-hero-ink);
-    font-size: 1.6rem;
-}
 .cd-clear-app
     .cd-hero-summary
     :is(.text-white, .text-white\/80, .text-white\/85) {
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-clear-app .cd-page-tab-shell .cd-page-tab-tabs {
     padding: 1rem 1.25rem 0.3rem;
@@ -314,24 +246,34 @@
     background: transparent;
 }
 .cd-clear-app .cd-page-tab-shell .cd-page-tab-tabs + .cd-page-tab-content {
-    border-top: 1px solid #ece6dc;
+    border-top: 1px solid var(--cd-theme-line-faint);
+}
+/* A tab-shell body that only holds the tabs: no card chrome, just the pill. */
+.cd-clear-app .cd-panel.cd-page-tab-body:not(:has(.cd-page-tab-content)) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.cd-clear-app
+    .cd-page-tab-body:not(:has(.cd-page-tab-content))
+    .cd-page-tab-tabs {
+    padding: 0;
+    background: transparent;
 }
 
-/* ---------------------------------------------------------------- Primary #6f68ad for actions and selection */
+/* ---------------------------------------------------------------- Primary actions and selection */
 .cd-clear-app .bg-primary {
-    background-color: var(--cd-hero-primary);
-    background-image: var(--cd-hero-primary-gradient);
+    background: var(--cd-theme-accent-fill);
 }
 .cd-clear-app .bg-primary\/70 {
-    background-color: rgba(111, 104, 173, 0.7);
+    background: color-mix(in srgb, var(--cd-theme-accent) 70%, transparent);
 }
 .cd-clear-app .bg-primary:hover,
 .cd-clear-app .hover\:bg-primary\/90:hover {
-    background-color: var(--cd-hero-primary-hover);
-    background-image: var(--cd-hero-primary-gradient-hover);
+    background: var(--cd-theme-accent-fill-hover);
 }
 .cd-clear-app [role='tab'][aria-selected='true'].bg-primary {
-    box-shadow: 0 6px 16px rgba(111, 104, 173, 0.28);
+    box-shadow: var(--cd-theme-accent-shadow);
 }
 
 /* ---------------------------------------------------------------- Mobile bottom navigation */
@@ -349,38 +291,25 @@
     .cd-clear-app .cd-hero-banner {
         padding: 0.25rem 1rem 0.5rem;
     }
-    .cd-clear-app .cd-hero-ring {
-        width: 5.8rem;
-        height: 5.8rem;
-    }
-    .cd-clear-app .cd-hero-ring-inner {
-        width: 4.75rem;
-        height: 4.75rem;
-    }
     .cd-clear-app .cd-page-tab-shell .cd-hero-stage {
         padding: 0.25rem 1rem 0;
     }
     .cd-clear-app .cd-page-tab-shell .cd-page-tab-content {
         padding: 1rem;
     }
-    .cd-clear-app .cd-hero-summary .cd-hero-stat {
-        padding: 0.65rem 0.75rem;
-    }
-    .cd-clear-app .cd-hero-summary .cd-hero-stat-number {
-        font-size: 1.35rem;
-    }
     .cd-clear-app .cd-mobile-nav {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
         gap: 0.2rem;
         position: fixed;
         inset-inline: 0;
         bottom: 0;
         z-index: 45;
         padding: 0.45rem 0.45rem calc(0.45rem + env(safe-area-inset-bottom));
-        background: rgba(251, 247, 239, 0.96);
-        border-top: 1px solid rgba(111, 98, 154, 0.12);
-        box-shadow: 0 -8px 24px rgba(37, 32, 74, 0.06);
+        background: var(--cd-theme-nav-bg);
+        border-top: 1px solid var(--cd-theme-nav-line);
+        box-shadow: var(--cd-theme-nav-shadow);
         backdrop-filter: blur(18px);
     }
     .cd-clear-app .cd-mobile-nav a {
@@ -391,19 +320,19 @@
         gap: 0.2rem;
         min-height: 2.9rem;
         border-radius: 0.8rem;
-        color: #8a849c;
+        color: var(--cd-theme-nav-ink);
         font-size: 0.64rem;
         font-weight: 600;
     }
     .cd-clear-app .cd-mobile-nav a[aria-current='page'] {
-        color: var(--cd-hero-primary);
+        color: var(--cd-theme-nav-active);
     }
     .cd-clear-app .cd-mobile-nav a[aria-current='page'] svg {
-        fill: color-mix(in srgb, var(--cd-hero-primary) 16%, transparent);
+        fill: color-mix(in srgb, var(--cd-theme-nav-active) 16%, transparent);
         stroke-width: 2.2;
     }
     .cd-clear-app .cd-mobile-nav a:focus-visible {
-        outline: 2px solid var(--cd-hero-primary);
+        outline: 2px solid var(--cd-theme-accent);
         outline-offset: 2px;
     }
 }
@@ -423,9 +352,9 @@
 
 /* ---------------------------------------------------------------- Home (life matrix) */
 .cd-clear-app .cd-home-date {
-    border: 1px solid rgba(150, 128, 92, 0.2);
+    border: 1px solid var(--cd-theme-control-line);
     border-radius: 999px;
-    background: rgba(253, 250, 244, 0.85);
+    background: var(--cd-theme-control-bg);
     padding: 0.3rem 0.85rem;
     display: inline-flex;
     align-items: center;
@@ -442,7 +371,7 @@
     align-items: center;
     border: 1.5px solid transparent;
     border-radius: 1.1rem;
-    background: #f4f0f8;
+    background: var(--cd-theme-tile);
     padding: 1rem 0.75rem 0.9rem;
     text-align: center;
     transition:
@@ -450,66 +379,88 @@
         border-color 0.15s ease;
 }
 .cd-clear-app .cd-home-area-tile:hover {
-    background: #ebe7f4;
+    background: var(--cd-theme-tile-hover);
 }
 .cd-clear-app .cd-home-area-tile[aria-selected='true'] {
-    border-color: var(--cd-hero-primary);
-    background: #e7e2f2;
+    border-color: var(--cd-theme-accent);
+    background: var(--cd-theme-selected);
 }
 .cd-clear-app .cd-home-area-tile:focus-visible {
-    outline: 2px solid var(--cd-hero-primary);
+    outline: 2px solid var(--cd-theme-accent);
     outline-offset: 2px;
 }
 .cd-clear-app .cd-home-area-icon {
-    color: var(--cd-hero-primary);
+    color: var(--cd-theme-accent);
 }
+
+/* ---------------------------------------------------------------- Segmented tabs (also inside dialogs) */
+.cd-brand .cd-segment,
 .cd-clear-app .cd-segment {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     gap: 0.25rem;
     border-radius: 999px;
-    background: #eeeaf6;
+    background: var(--cd-theme-segment);
     padding: 0.25rem;
 }
+.cd-brand .cd-segment button,
 .cd-clear-app .cd-segment button {
     border-radius: 999px;
     padding: 0.55rem 0.5rem;
     font-size: 0.9rem;
     font-weight: 600;
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
     transition:
         background-color 0.15s ease,
         color 0.15s ease;
 }
+.cd-brand .cd-segment button[aria-selected='true'],
 .cd-clear-app .cd-segment button[aria-selected='true'] {
-    background: var(--cd-hero-primary-gradient);
-    color: #fff;
-    box-shadow: 0 6px 16px rgba(111, 104, 173, 0.28);
+    background: var(--cd-theme-accent-fill);
+    color: var(--cd-theme-on-accent);
+    box-shadow: var(--cd-theme-accent-shadow);
+}
+.cd-clear-app .cd-segment button:not([aria-selected='true']):hover {
+    background: var(--cd-theme-segment-hover);
+    color: var(--cd-theme-ink);
+}
+.cd-brand .cd-segment button:disabled {
+    opacity: 0.5;
 }
 .cd-clear-app .cd-segment button:focus-visible {
-    outline: 2px solid var(--cd-hero-primary);
+    outline: 2px solid var(--cd-theme-accent);
     outline-offset: 2px;
 }
 
-/* ---------------------------------------------------------------- Progress ring & achievement badge */
+/* ---------------------------------------------------------------- Progress ring */
 .cd-clear-app .cd-progress-ring {
     display: grid;
     flex-shrink: 0;
     place-items: center;
     border-radius: 999px;
     background: conic-gradient(
-        var(--cd-hero-primary) var(--cd-ring-fill, 0deg),
-        #eeeaf6 0
+        var(--cd-theme-accent) var(--cd-ring-fill, 0deg),
+        var(--cd-theme-track) 0
     );
+}
+.cd-clear-app .cd-progress-ring--gold {
+    background: conic-gradient(
+        var(--cd-theme-highlight) var(--cd-ring-fill, 0deg),
+        var(--cd-theme-track) 0
+    );
+}
+.cd-clear-app .cd-progress-ring--md {
+    width: 5.75rem;
+    height: 5.75rem;
 }
 .cd-clear-app .cd-progress-ring--lg {
     width: 7.5rem;
     height: 7.5rem;
 }
-.cd-clear-app .cd-progress-ring--md {
-    width: 5.75rem;
-    height: 5.75rem;
+.cd-clear-app .cd-progress-ring--xl {
+    width: 9rem;
+    height: 9rem;
 }
 .cd-clear-app .cd-progress-ring-inner {
     display: flex;
@@ -519,134 +470,16 @@
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    background: var(--cd-surface-solid);
-    color: var(--cd-hero-ink);
-}
-.cd-clear-app .cd-progress-ring-value {
-    font-size: 1.6rem;
-    font-weight: 750;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-    color: var(--cd-hero-primary);
-}
-.cd-clear-app .cd-progress-ring--md .cd-progress-ring-value {
-    font-size: 1.25rem;
-}
-.cd-clear-app .cd-progress-ring-caption {
-    margin-top: 0.15rem;
-    font-size: 0.7rem;
-    color: var(--cd-hero-muted);
-}
-.cd-clear-app .cd-achievement-badge {
-    display: inline-flex;
-    align-items: center;
-    border-radius: 999px;
-    padding: 0.2rem 0.7rem;
-    font-size: 0.78rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-}
-/* Over the goal is a fact, not a failure: warm but calm, never alarm red. */
-.cd-clear-app .cd-achievement-badge--over {
-    background: #fde9e4;
-    color: #b4543c;
-}
-.cd-clear-app .cd-achievement-badge--remaining,
-.cd-clear-app .cd-achievement-badge--reached {
-    background: var(--cd-hero-primary-soft);
-    color: #5a5396;
-}
-
-/* ---------------------------------------------------------------- Meals summary */
-.cd-clear-app .cd-meal-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 0.75rem 0.75rem 1rem;
-}
-.cd-clear-app .cd-pfc-chips {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(3.9rem, 1fr));
-    gap: 0.4rem;
-}
-.cd-clear-app .cd-pfc-chip {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    border-radius: 0.9rem;
-    padding: 0.45rem 0.35rem;
-    font-variant-numeric: tabular-nums;
-}
-.cd-clear-app .cd-pfc-chip-label {
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-.cd-clear-app .cd-pfc-chip-value {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--cd-hero-ink);
-}
-.cd-clear-app .cd-pfc-chip-value small {
-    margin-left: 0.1rem;
-    font-size: 0.7rem;
-    font-weight: 600;
-}
-.cd-clear-app .cd-pfc-chip-share {
-    font-size: 0.68rem;
-    color: var(--cd-hero-muted);
-}
-.cd-clear-app .cd-pfc-chip--p {
-    background: #e8f5ee;
-    color: #3f9a70;
-}
-.cd-clear-app .cd-pfc-chip--f {
-    background: #fbefe1;
-    color: #c07a2c;
-}
-.cd-clear-app .cd-pfc-chip--c {
-    background: #e6f0fa;
-    color: #3b82c4;
-}
-
-/* ---------------------------------------------------------------- Legibility of controls on the washi */
-.cd-clear-app .cd-hero-stage [role='group'][aria-label='日付'] {
-    border: 1px solid rgba(111, 98, 154, 0.18);
-    border-radius: 999px;
-    background: rgba(251, 247, 239, 0.78);
-    padding: 0.15rem 0.35rem;
-    box-shadow: 0 4px 14px rgba(37, 32, 74, 0.06);
-    backdrop-filter: blur(10px);
-}
-.cd-clear-app .cd-segment button:not([aria-selected='true']):hover {
-    background: rgba(251, 247, 239, 0.95);
-    color: var(--cd-hero-ink);
-}
-
-/* ---------------------------------------------------------------- Meals (gold summary, tiles, rows) */
-.cd-clear-app .cd-progress-ring--xl {
-    width: 9rem;
-    height: 9rem;
-}
-.cd-clear-app .cd-progress-ring--gold {
-    background: conic-gradient(
-        from 200deg,
-        #e7d3a4 0deg,
-        #b8924a var(--cd-ring-fill, 0deg),
-        #efe6d6 0
-    );
+    background: var(--cd-theme-card);
+    color: var(--cd-theme-ink);
 }
 .cd-clear-app .cd-progress-ring--xl .cd-progress-ring-inner {
     width: calc(100% - 1rem);
     height: calc(100% - 1rem);
 }
-.cd-clear-app .cd-meal-hero {
-    padding: 1rem 1rem 1.1rem;
-}
 .cd-clear-app .cd-meal-ring-caption {
     font-size: 0.66rem;
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-clear-app .cd-meal-ring-value {
     margin: 0.1rem 0;
@@ -654,7 +487,7 @@
     font-weight: 750;
     line-height: 1.1;
     letter-spacing: -0.02em;
-    color: var(--cd-hero-ink);
+    color: var(--cd-theme-ink);
     font-variant-numeric: tabular-nums;
 }
 .cd-clear-app .cd-meal-ring-value small {
@@ -662,64 +495,17 @@
     font-size: 0.7rem;
     font-weight: 600;
 }
-.cd-clear-app .cd-meal-remaining {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    border-radius: 1rem;
-    background: linear-gradient(135deg, #fbf4e4 0%, #f3e4c2 100%);
-    padding: 0.55rem 0.9rem;
-    color: #8a6420;
-}
-.cd-clear-app .cd-meal-remaining span {
-    font-size: 0.72rem;
-    font-weight: 700;
-}
-.cd-clear-app .cd-meal-remaining strong {
-    font-size: 1.5rem;
-    font-weight: 750;
-    line-height: 1.15;
-    color: #6f4f16;
-    font-variant-numeric: tabular-nums;
-}
-.cd-clear-app .cd-meal-remaining strong small {
-    margin-left: 0.15rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-.cd-clear-app .cd-meal-remaining--over {
-    background: #fde9e4;
-    color: #b4543c;
-}
-.cd-clear-app .cd-meal-remaining--over strong {
-    color: #9b3f29;
-}
-.cd-clear-app .cd-pfc-letter {
-    display: inline-flex;
-    width: 1.05rem;
-    height: 1.05rem;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0.3rem;
-    font-size: 0.62rem;
-    font-weight: 800;
-    color: #fff;
-}
-.cd-clear-app .cd-pfc-letter--p {
-    background: #3f9a70;
-}
-.cd-clear-app .cd-pfc-letter--f {
-    background: #d58a38;
-}
-.cd-clear-app .cd-pfc-letter--c {
-    background: #3b82c4;
-}
+
+/* ---------------------------------------------------------------- PFC bars (bar colours are semantic and never themed) */
 .cd-clear-app .cd-pfc-bar {
     margin-top: 0.4rem;
     height: 0.35rem;
     overflow: hidden;
     border-radius: 999px;
-    background: #ece6dc;
+    background: var(--cd-theme-track);
+}
+span.cd-pfc-bar {
+    display: block;
 }
 .cd-clear-app .cd-pfc-bar-fill {
     display: block;
@@ -728,64 +514,22 @@
     transition: width 0.3s ease;
 }
 .cd-clear-app .cd-pfc-bar-fill--p {
-    background: #3f9a70;
+    background: var(--cd-pfc-p);
 }
 .cd-clear-app .cd-pfc-bar-fill--f {
-    background: #d58a38;
+    background: var(--cd-pfc-f);
 }
 .cd-clear-app .cd-pfc-bar-fill--c {
-    background: #3b82c4;
+    background: var(--cd-pfc-c);
 }
-.cd-clear-app .cd-meal-tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 1rem 0.5rem 0.9rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    line-height: 1.35;
-    color: var(--cd-hero-ink);
-    text-align: center;
+.cd-pfc-text--p {
+    color: var(--cd-sem-pfc-p-ink);
 }
-.cd-clear-app .cd-meal-tile:hover {
-    border-color: rgba(184, 137, 58, 0.45);
+.cd-pfc-text--f {
+    color: var(--cd-sem-pfc-f-ink);
 }
-.cd-clear-app .cd-meal-tile:focus-visible,
-.cd-clear-app .cd-meal-row:focus-visible {
-    outline: 2px solid var(--cd-hero-primary);
-    outline-offset: 2px;
-}
-.cd-clear-app .cd-meal-row {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0.95rem 1.1rem;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--cd-hero-ink);
-    transition: background-color 0.15s ease;
-}
-.cd-clear-app .cd-meal-row + .cd-meal-row {
-    border-top: 1px solid #ece6dc;
-}
-.cd-clear-app .cd-meal-row:hover {
-    background: #f6f1e7;
-}
-.cd-clear-app .cd-meal-row:disabled {
-    opacity: 0.55;
-}
-/* A tab-shell body that only holds the tabs: no card chrome, just the pill. */
-.cd-clear-app .cd-panel.cd-page-tab-body:not(:has(.cd-page-tab-content)) {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-}
-.cd-clear-app
-    .cd-page-tab-body:not(:has(.cd-page-tab-content))
-    .cd-page-tab-tabs {
-    padding: 0;
-    background: transparent;
+.cd-pfc-text--c {
+    color: var(--cd-sem-pfc-c-ink);
 }
 
 /* ---------------------------------------------------------------- Performance (condition cards) */
@@ -796,16 +540,16 @@
     align-items: center;
     gap: 0.6rem;
     padding: 0.85rem 1.4rem 0.85rem 0.8rem;
-    color: var(--cd-hero-ink);
+    color: var(--cd-theme-ink);
     transition:
         border-color 0.15s ease,
         box-shadow 0.15s ease;
 }
 .cd-clear-app a.cd-condition-card:hover {
-    border-color: rgba(111, 104, 173, 0.35);
+    border-color: var(--cd-theme-accent);
 }
 .cd-clear-app a.cd-condition-card:focus-visible {
-    outline: 2px solid var(--cd-hero-primary);
+    outline: 2px solid var(--cd-theme-accent);
     outline-offset: 2px;
 }
 .cd-clear-app .cd-condition-icon {
@@ -816,8 +560,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 0.8rem;
-    background: var(--cd-hero-primary-soft);
-    color: var(--cd-hero-primary);
+    background: var(--cd-theme-accent-soft);
+    color: var(--cd-theme-accent);
 }
 .cd-clear-app .cd-condition-level {
     display: block;
@@ -825,7 +569,7 @@
     height: 0.3rem;
     overflow: hidden;
     border-radius: 999px;
-    background: #ece6dc;
+    background: var(--cd-theme-track);
 }
 .cd-clear-app .cd-condition-level-fill {
     display: block;
@@ -833,10 +577,10 @@
     border-radius: 999px;
 }
 .cd-clear-app .cd-condition-level-fill--gold {
-    background: linear-gradient(90deg, #e7d3a4, #b8924a);
+    background: var(--cd-theme-highlight-fill);
 }
 .cd-clear-app .cd-condition-level-fill--violet {
-    background: linear-gradient(90deg, #b8b2dc, #6f68ad);
+    background: var(--cd-theme-accent-fill);
 }
 
 /* ---------------------------------------------------------------- Condition input form */
@@ -844,17 +588,17 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    border: 1px solid #e3dccf;
+    border: 1px solid var(--cd-theme-line-strong);
     border-radius: 1rem;
-    background: #fcf9f3;
+    background: var(--cd-theme-field);
     padding: 0.25rem 0.9rem 0.25rem 0.25rem;
     font-size: 0.85rem;
     font-weight: 600;
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-clear-app .cd-measure-field:focus-within {
-    border-color: var(--cd-hero-primary);
-    box-shadow: 0 0 0 3px rgba(111, 104, 173, 0.15);
+    border-color: var(--cd-theme-accent);
+    box-shadow: 0 0 0 3px var(--cd-theme-focus-ring);
 }
 .cd-clear-app .cd-measure-field .cd-measure-input {
     height: 3rem;
@@ -864,14 +608,14 @@
     font-size: 1.5rem;
     font-weight: 700;
     text-align: center;
-    color: var(--cd-hero-ink);
+    color: var(--cd-theme-ink);
     font-variant-numeric: tabular-nums;
 }
 .cd-clear-app .cd-measure-field .cd-measure-input:focus-visible {
     box-shadow: none;
 }
 .cd-clear-app .cd-measure-field .cd-measure-input::placeholder {
-    color: #c9c4d8;
+    color: var(--cd-theme-faint);
     font-weight: 600;
 }
 .cd-clear-app .cd-measure-field > span {
@@ -885,18 +629,18 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid #e3dccf;
+    border: 1px solid var(--cd-theme-line-strong);
     border-radius: 999px;
-    background: var(--cd-surface-solid);
-    color: var(--cd-hero-primary);
+    background: var(--cd-theme-card);
+    color: var(--cd-theme-accent);
     transition: background-color 0.15s ease;
 }
 .cd-clear-app .cd-step-button:hover {
-    background: var(--cd-hero-primary-soft);
+    background: var(--cd-theme-accent-soft);
 }
 .cd-clear-app .cd-step-button:focus-visible,
 .cd-clear-app .cd-scale button:focus-visible {
-    outline: 2px solid var(--cd-hero-primary);
+    outline: 2px solid var(--cd-theme-accent);
     outline-offset: 2px;
 }
 .cd-clear-app .cd-scale {
@@ -906,25 +650,25 @@
 }
 .cd-clear-app .cd-scale button {
     height: 2.9rem;
-    border: 1px solid #e3dccf;
+    border: 1px solid var(--cd-theme-line-strong);
     border-radius: 0.9rem;
-    background: var(--cd-surface-solid);
+    background: var(--cd-theme-card);
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
     font-variant-numeric: tabular-nums;
     transition:
         background-color 0.15s ease,
         color 0.15s ease;
 }
 .cd-clear-app .cd-scale button:hover {
-    background: var(--cd-hero-primary-soft);
+    background: var(--cd-theme-accent-soft);
 }
 .cd-clear-app .cd-scale button[aria-checked='true'] {
     border-color: transparent;
-    background: var(--cd-hero-primary-gradient);
-    color: #fff;
-    box-shadow: 0 6px 16px rgba(111, 104, 173, 0.28);
+    background: var(--cd-theme-accent-fill);
+    color: var(--cd-theme-on-accent);
+    box-shadow: var(--cd-theme-accent-shadow);
 }
 
 /* ---------------------------------------------------------------- Routines (plan progress bar) */
@@ -934,13 +678,13 @@
     flex: 1;
     overflow: hidden;
     border-radius: 999px;
-    background: #efe6d6;
+    background: var(--cd-theme-track);
 }
 .cd-clear-app .cd-plan-progress > span {
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #e7d3a4, #b8924a);
+    background: var(--cd-theme-highlight-fill);
     transition: width 0.3s ease;
 }
 
@@ -952,59 +696,21 @@
     z-index: 44;
 }
 
-/* ---------------------------------------------------------------- Brand scope for dialogs (they portal outside .cd-clear-app) */
-.cd-brand {
-    --primary: #6f68ad;
-    --cd-primary: #6f68ad;
-    --cd-hero-primary: #6f68ad;
-    --cd-hero-primary-soft: #eeeaf6;
-    --cd-hero-muted: #655f79;
-    --cd-hero-ink: #211f41;
-    --cd-hero-primary-gradient: linear-gradient(
-        135deg,
-        #7a73b8 0%,
-        #565090 100%
-    );
-}
+/* ---------------------------------------------------------------- Dialogs (they portal outside .cd-clear-app) */
 .cd-brand .bg-primary {
-    background-image: var(--cd-hero-primary-gradient);
+    background: var(--cd-theme-accent-fill);
 }
 .cd-brand .cd-step-section,
 .cd-brand .bg-white {
-    background-color: #fdfaf4;
+    background-color: var(--cd-theme-card);
 }
 .cd-brand .cd-step-section {
-    border-color: #e9e2d5;
+    border-color: var(--cd-theme-line);
     border-radius: 1.25rem;
-    box-shadow: 0 6px 18px rgba(37, 32, 74, 0.05);
+    box-shadow: var(--cd-theme-card-shadow);
 }
 .cd-brand .cd-step-section__num {
-    background: var(--cd-hero-primary-gradient);
-}
-.cd-brand .cd-segment,
-.cd-clear-app .cd-segment {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    gap: 0.25rem;
-    border-radius: 999px;
-    background: #eeeaf6;
-    padding: 0.25rem;
-}
-.cd-brand .cd-segment button {
-    border-radius: 999px;
-    padding: 0.55rem 0.5rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--cd-hero-muted);
-}
-.cd-brand .cd-segment button[aria-selected='true'] {
-    background: var(--cd-hero-primary-gradient);
-    color: #fff;
-    box-shadow: 0 6px 16px rgba(111, 104, 173, 0.28);
-}
-.cd-brand .cd-segment button:disabled {
-    opacity: 0.5;
+    background: var(--cd-theme-accent-fill);
 }
 
 /* ---------------------------------------------------------------- Routine editor */
@@ -1029,12 +735,12 @@
     right: 50%;
     width: 100%;
     height: 2px;
-    background: #e6dccb;
+    background: var(--cd-theme-highlight-line);
     z-index: 0;
 }
 .cd-clear-app .cd-stepper li.is-done::before,
 .cd-clear-app .cd-stepper li.is-current::before {
-    background: #d4b370;
+    background: var(--cd-theme-highlight);
 }
 .cd-clear-app .cd-stepper-dot {
     position: relative;
@@ -1044,29 +750,29 @@
     height: 1.9rem;
     align-items: center;
     justify-content: center;
-    border: 2px solid #e6dccb;
+    border: 2px solid var(--cd-theme-highlight-line);
     border-radius: 999px;
-    background: var(--cd-surface-solid);
+    background: var(--cd-theme-card);
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-clear-app .cd-stepper li.is-done .cd-stepper-dot,
 .cd-clear-app .cd-stepper li.is-current .cd-stepper-dot {
     border-color: transparent;
-    background: linear-gradient(135deg, #e7d3a4, #b8924a);
-    color: #fff;
+    background: var(--cd-theme-highlight-fill);
+    color: var(--cd-theme-on-accent);
 }
 .cd-clear-app .cd-stepper li.is-current .cd-stepper-dot {
-    box-shadow: 0 0 0 4px rgba(212, 179, 112, 0.22);
+    box-shadow: 0 0 0 4px var(--cd-theme-highlight-ring);
 }
 .cd-clear-app .cd-stepper-label {
     font-size: 0.75rem;
     font-weight: 600;
-    color: var(--cd-hero-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-clear-app .cd-stepper li.is-current .cd-stepper-label {
-    color: var(--cd-hero-ink);
+    color: var(--cd-theme-ink);
 }
 .cd-clear-app .cd-step-index {
     display: inline-flex;
@@ -1076,29 +782,10 @@
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    background: linear-gradient(135deg, #e7d3a4, #b8924a);
+    background: var(--cd-theme-highlight-fill);
     font-size: 0.78rem;
     font-weight: 700;
-    color: #fff;
-}
-
-/* ---------------------------------------------------------------- Washi palette for utility-class surfaces and headings (v3) */
-.cd-clear-app .bg-white,
-.cd-clear-app .bg-cd-surface {
-    background-color: var(--cd-surface-solid);
-}
-.cd-clear-app .border-cd-line {
-    border-color: rgba(176, 156, 120, 0.25);
-}
-/* Page and card headings in Mincho like the mockup; data stays in gothic. */
-.cd-clear-app .cd-hero-heading h1,
-.cd-clear-app .cd-hero-banner h1 {
-    font-family: 'Shippori Mincho', 'Noto Serif JP', serif;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
-.cd-clear-app .cd-mobile-nav a[aria-current='page'] {
-    color: #5f5899;
+    color: var(--cd-theme-on-accent);
 }
 
 /* ---------------------------------------------------------------- Offline notice (iOS app and browser) */
@@ -1111,29 +798,34 @@
     justify-content: center;
     gap: 0.5rem;
     padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
-    background: #4a447f;
-    color: #fff;
+    background: var(--cd-theme-offline-bg);
+    color: var(--cd-theme-on-accent);
     font-size: 0.8rem;
     font-weight: 600;
 }
 
 /* ---------------------------------------------------------------- App-style sign-in (docs/product/ios-app.md) */
 .cd-auth {
-    --cd-auth-ink: #23223a;
-    --cd-auth-muted: #55505f;
-    --primary: #6f68ad;
     min-height: 100svh;
     display: flex;
     justify-content: center;
     padding: calc(2.5rem + env(safe-area-inset-top)) 1.25rem
         calc(2rem + env(safe-area-inset-bottom));
-    background: #fbf7ef url('/images/backgrounds/cd-wa-settings-sp.webp') center
-        top / cover no-repeat;
-    color: var(--cd-auth-ink);
+    background: var(--cd-theme-bg);
+    color: var(--cd-theme-ink);
 }
 @media (min-width: 768px) {
     .cd-auth {
         align-items: center;
+    }
+}
+:root[data-cd-theme='wa'] .cd-auth {
+    background: var(--cd-theme-bg)
+        url('/images/backgrounds/cd-wa-settings-sp.webp') center top / cover
+        no-repeat;
+}
+@media (min-width: 768px) {
+    :root[data-cd-theme='wa'] .cd-auth {
         background-image: url('/images/backgrounds/cd-wa-settings-pc.webp');
     }
 }
@@ -1150,27 +842,28 @@
     width: 3rem;
     height: 2px;
     margin: 0 auto 1rem;
-    background: #d4b370;
+    background: var(--cd-theme-highlight);
 }
 .cd-auth-wordmark {
-    font-family: 'Cormorant Garamond', 'Shippori Mincho', serif;
+    font-family: var(--cd-theme-wordmark-font);
     font-size: 2.25rem;
-    letter-spacing: 0.14em;
+    font-weight: var(--cd-theme-wordmark-weight);
+    letter-spacing: var(--cd-theme-wordmark-tracking);
     line-height: 1.1;
 }
 .cd-auth-tagline {
     margin-top: 0.4rem;
-    font-family: 'Shippori Mincho', 'Noto Serif JP', serif;
+    font-family: var(--cd-theme-title-font);
     font-size: 0.85rem;
     letter-spacing: 0.12em;
-    color: var(--cd-auth-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-auth-card {
-    border: 1px solid rgba(150, 128, 92, 0.24);
+    border: 1px solid var(--cd-theme-card-edge);
     border-radius: 1.75rem;
-    background: rgba(253, 250, 244, 0.97);
+    background: var(--cd-theme-soft);
     padding: 1.25rem 1.25rem 1.5rem;
-    box-shadow: 0 18px 50px rgba(37, 32, 74, 0.1);
+    box-shadow: var(--cd-theme-card-shadow);
 }
 .cd-auth-tabs {
     display: grid;
@@ -1178,7 +871,7 @@
     gap: 0.25rem;
     margin-bottom: 1.25rem;
     border-radius: 999px;
-    background: #eeeaf6;
+    background: var(--cd-theme-segment);
     padding: 0.25rem;
 }
 .cd-auth-tabs a {
@@ -1187,28 +880,28 @@
     text-align: center;
     font-size: 0.95rem;
     font-weight: 700;
-    color: var(--cd-auth-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-auth-tabs a[aria-current='page'] {
-    background: linear-gradient(135deg, #7a73b8 0%, #565090 100%);
-    color: #fff;
-    box-shadow: 0 6px 16px rgba(111, 104, 173, 0.28);
+    background: var(--cd-theme-accent-fill);
+    color: var(--cd-theme-on-accent);
+    box-shadow: var(--cd-theme-accent-shadow);
 }
 .cd-auth-heading {
     margin-bottom: 1.25rem;
     text-align: center;
 }
 .cd-auth-heading h1 {
-    font-family: 'Shippori Mincho', 'Noto Serif JP', serif;
+    font-family: var(--cd-theme-title-font);
     font-size: 1.4rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--cd-theme-title-tracking);
 }
 .cd-auth-heading p {
     margin-top: 0.35rem;
     font-size: 0.82rem;
     line-height: 1.6;
-    color: var(--cd-auth-muted);
+    color: var(--cd-theme-sub);
 }
 /* Larger touch targets for phones. */
 .cd-auth input[type='email'],
@@ -1216,13 +909,13 @@
 .cd-auth input[type='text'] {
     height: 3rem;
     border-radius: 0.9rem;
-    background: #fff;
+    background: var(--cd-theme-field);
     font-size: 1rem;
 }
 .cd-auth button[type='submit'] {
     height: 3rem;
     border-radius: 999px;
-    background-image: linear-gradient(135deg, #7a73b8 0%, #565090 100%);
+    background: var(--cd-theme-accent-fill);
     font-size: 1rem;
     font-weight: 700;
 }
@@ -1232,16 +925,16 @@
     gap: 0.75rem;
     margin: 1.25rem 0;
     font-size: 0.78rem;
-    color: var(--cd-auth-muted);
+    color: var(--cd-theme-sub);
 }
 .cd-auth-divider::before,
 .cd-auth-divider::after {
     content: '';
     height: 1px;
     flex: 1;
-    background: rgba(150, 128, 92, 0.25);
+    background: var(--cd-theme-line);
 }
-/* Sign in with Apple: Apple's black button (Human Interface Guidelines). */
+/* Sign in with Apple: Apple's black button (Human Interface Guidelines). Never themed. */
 .cd-apple-button {
     display: flex;
     width: 100%;
@@ -1259,12 +952,12 @@
     opacity: 0.6;
 }
 .cd-apple-button:focus-visible {
-    outline: 2px solid #6f68ad;
+    outline: 2px solid var(--cd-theme-accent);
     outline-offset: 3px;
 }
-/* The passkey block's divider matches the washi divider on the sign-in card. */
+/* The passkey block's divider label sits on the card colour. */
 .cd-auth .relative.my-6 .bg-background {
-    background: rgba(253, 250, 244, 1);
+    background: var(--cd-theme-soft);
     text-transform: none;
     letter-spacing: 0;
 }
@@ -1273,44 +966,9 @@
     border-radius: 999px;
 }
 
-/* ---------------------------------------------------------------- Theme tokens (2026-12-09)
- * テーマで変わるのは見た目だけ（背景・カード・文字・主な操作の色）。画面の構成と操作の位置は全テーマ共通。
- * 既定はスタンダード（白・青の iOS らしいデザイン）。テーマを足すときは [data-cd-theme="…"] で
- * 同じトークンを上書きする（docs/design/theme-system.md）。
- * PFC・エラー・警告など意味を持つ色はテーマで変えない（下の --cd-sem-*）。
- * 下から出すシートなどアプリの枠の外に描かれる部品でも効くよう、:root に置く。
- */
-:root {
-    --cd-theme-bg: #f5f6f8; /* 画面の地 */
-    --cd-theme-card: #ffffff;
-    --cd-theme-soft: #ffffff; /* 要約などのカード */
-    --cd-theme-line: #e3e6ea;
-    --cd-theme-line-faint: #eef0f3;
-    --cd-theme-ink: #20242b; /* 本文 */
-    --cd-theme-sub: #5f6672; /* 補足（地の上でも 4.5:1 以上） */
-    --cd-theme-accent: #0878da; /* 主な操作・選んでいるもの */
-    --cd-theme-accent-hover: #0665b8;
-    --cd-theme-selected: #eaf3fd; /* 選んでいる行 */
-    --cd-theme-track: #e6ecf3; /* 進み具合の溝 */
-    --cd-theme-title-font: var(--font-sans);
-
-    --cd-sem-over: #b42318; /* 目標の超過・エラー */
-}
+/* ---------------------------------------------------------------- Meals (standard summary, cards, chips) */
 .cd-meals-over {
     color: var(--cd-sem-over);
-}
-/* PFC のラベル文字（棒より濃い色にして、小さい文字でも読めるようにする。テーマで変えない）。 */
-.cd-pfc-text--p {
-    color: #2f6b47;
-}
-.cd-pfc-text--f {
-    color: #95561a;
-}
-.cd-pfc-text--c {
-    color: #2f5c96;
-}
-span.cd-pfc-bar {
-    display: block;
 }
 .cd-meals-card {
     background: var(--cd-theme-card);
@@ -1323,11 +981,11 @@ span.cd-pfc-bar {
     border-radius: 16px;
 }
 .cd-meals-action {
-    background: var(--cd-theme-accent);
-    color: #fff;
+    background: var(--cd-theme-accent-fill);
+    color: var(--cd-theme-on-accent);
 }
 .cd-meals-action:hover {
-    background: var(--cd-theme-accent-hover);
+    background: var(--cd-theme-accent-fill-hover);
 }
 .cd-meals-action:disabled {
     opacity: 0.55;
@@ -1343,7 +1001,7 @@ span.cd-pfc-bar {
 .cd-meals-chip[aria-checked='true'] {
     border-color: var(--cd-theme-accent);
     background: var(--cd-theme-accent);
-    color: #fff;
+    color: var(--cd-theme-on-accent);
     font-weight: 700;
 }
 .cd-meals-ink {
@@ -1355,12 +1013,7 @@ span.cd-pfc-bar {
 .cd-meals-track {
     background: var(--cd-theme-track);
 }
-/* 食事画面はテーマの地（スタンダードでは無地のライトグレー。数字と一覧を読みやすくする）。 */
-.cd-clear-app.cd-wa-plain {
-    background-image: none;
-    background-color: var(--cd-theme-bg);
-    box-shadow: none;
-}
+
 /* 下線のタブ（PageViewTabs variant="underline"）。 */
 .cd-view-tabs-underline {
     display: flex;
@@ -1382,8 +1035,4 @@ span.cd-pfc-bar {
 .cd-view-tabs-underline button:focus-visible {
     outline: 2px solid var(--cd-theme-accent);
     outline-offset: 2px;
-}
-/* 要約の PFC の溝もテーマの色に揃える（棒の色は意味の色なので変えない）。 */
-.cd-clear-app .cd-meals-soft .cd-pfc-bar {
-    background: var(--cd-theme-track);
 }

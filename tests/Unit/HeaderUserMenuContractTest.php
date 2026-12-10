@@ -16,7 +16,7 @@ class HeaderUserMenuContractTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            'hidden max-w-[10rem] truncate font-serif tracking-[0.06em] text-cd-ink md:inline',
+            'hidden max-w-[10rem] truncate font-title tracking-[0.02em] text-cd-ink md:inline',
             $source,
             'Username text must hide below md so the header stays compact on phones',
         );

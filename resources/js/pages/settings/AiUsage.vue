@@ -107,7 +107,7 @@ function formatUsd(value: string): string {
         </div>
         <div
             v-else-if="usage.warning"
-            class="rounded-xl border border-cd-lavender-mist/50 bg-cd-lavender-mist/20 px-4 py-3 font-sans text-sm text-cd-dawn-deep"
+            class="rounded-xl border border-[var(--cd-theme-line)] bg-[var(--cd-theme-accent-soft)] px-4 py-3 font-sans text-sm text-cd-ink"
             role="status"
         >
             今月のAI利用量が上限の80%以上に達しています。残り
@@ -152,7 +152,7 @@ function formatUsd(value: string): string {
                             aria-valuemax="100"
                         >
                             <div
-                                class="h-full rounded-full bg-cd-dawn-deep transition-[width]"
+                                class="h-full rounded-full bg-[var(--cd-theme-accent)] transition-[width]"
                                 :style="{ width: `${progressPercent}%` }"
                             />
                         </div>

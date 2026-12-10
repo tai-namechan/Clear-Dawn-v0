@@ -10,7 +10,7 @@ import AppLogoIcon from '@/components/AppLogoIcon.vue';
     </div>
     <div class="ml-1 grid flex-1 text-left text-sm">
         <span
-            class="mb-0.5 truncate font-serif leading-tight font-medium tracking-[0.08em]"
+            class="mb-0.5 truncate font-wordmark leading-tight font-semibold tracking-[0.04em]"
             >Clear Dawn</span
         >
     </div>

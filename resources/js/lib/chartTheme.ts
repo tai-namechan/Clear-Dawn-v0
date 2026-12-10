@@ -1,21 +1,25 @@
 import type { NutritionChartPoint } from '@/types/routine';
 
-/** ECharts 向け hex（CSS 変数は ECharts が解決できないため） */
+/**
+ * ECharts 向け hex（CSS 変数は ECharts が解決できないため）。
+ * スタンダードのテーマの --cd-theme-chart-* と同じ値（resources/css/clear-dawn-theme.css）。
+ * PFC の色は意味を持つ色なので、テーマで変えない。
+ */
 export const CHART_COLORS = {
-    primary: '#5B5577',
+    primary: '#0878DA',
     secondary: '#4D8FCB',
-    tertiary: '#81779F',
-    light: '#AAA3BD',
+    tertiary: '#7FA8D6',
+    light: '#B9CDE4',
     protein: '#3F9A70',
     fat: '#D58A38',
     carbs: '#3B82C4',
-    grid: '#E9E6EC',
-    axis: '#CEC9D3',
-    label: '#716D79',
-    primaryArea: 'rgba(91, 85, 119, 0.07)',
+    grid: '#EEF0F3',
+    axis: '#D5DBE2',
+    label: '#5F6672',
+    primaryArea: 'rgba(8, 120, 218, 0.07)',
 } as const;
 
-/** 筋力チャート系列（紫系のみ・黒禁止） */
+/** 筋力チャート系列（主な色の系統のみ・黒禁止） */
 export const STRENGTH_SERIES_COLORS = [
     CHART_COLORS.primary,
     CHART_COLORS.tertiary,

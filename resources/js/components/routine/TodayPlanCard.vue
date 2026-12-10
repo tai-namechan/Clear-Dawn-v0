@@ -199,7 +199,7 @@ async function selectChoice(choiceOptionId: string): Promise<void> {
     >
         <div class="flex min-w-0 items-start gap-3">
             <div
-                class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--cd-hero-primary-soft)] text-[var(--cd-hero-primary)]"
+                class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--cd-theme-accent-soft)] text-[var(--cd-theme-accent)]"
             >
                 <component :is="iconComponent" :size="22" :stroke-width="1.7" />
             </div>

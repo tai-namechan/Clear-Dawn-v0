@@ -50,7 +50,7 @@ const page = usePage();
                 <Link
                     :href="dashboard()"
                     aria-label="Clear Dawn ダッシュボード"
-                    class="cd-sidebar-brand mx-auto mt-8 flex items-baseline font-serif group-data-[collapsible=icon]:mt-1 landscape-compact:mt-4"
+                    class="cd-sidebar-brand mx-auto mt-8 flex items-baseline font-wordmark group-data-[collapsible=icon]:mt-1 landscape-compact:mt-4"
                 >
                     <span
                         class="text-6xl leading-none group-data-[collapsible=icon]:text-2xl landscape-compact:text-4xl"
@@ -62,7 +62,7 @@ const page = usePage();
                     >
                 </Link>
                 <span
-                    class="cd-sidebar-wordmark mt-3 font-serif text-[0.7rem] tracking-[0.32em] group-data-[collapsible=icon]:hidden landscape-compact:mt-2 landscape-compact:tracking-[0.24em]"
+                    class="cd-sidebar-wordmark mt-3 font-wordmark text-[0.7rem] tracking-[0.32em] group-data-[collapsible=icon]:hidden landscape-compact:mt-2 landscape-compact:tracking-[0.24em]"
                 >
                     Clear Dawn
                 </span>
@@ -98,7 +98,7 @@ const page = usePage();
                                 class="landscape-compact:size-5"
                             />
                             <span
-                                class="font-serif text-xs font-semibold tracking-[0.2em] whitespace-nowrap group-data-[collapsible=icon]:hidden landscape-compact:text-[0.65rem] landscape-compact:tracking-[0.12em]"
+                                class="font-title text-xs font-semibold tracking-[0.06em] whitespace-nowrap group-data-[collapsible=icon]:hidden landscape-compact:text-[0.65rem] landscape-compact:tracking-[0.12em]"
                             >
                                 {{ item.label }}
                             </span>
