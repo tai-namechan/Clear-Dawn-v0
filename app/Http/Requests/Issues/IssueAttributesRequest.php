@@ -3,9 +3,12 @@
 namespace App\Http\Requests\Issues;
 
 use App\Enums\IssueStatus;
+use App\Models\Issue;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 /**
  * 課題の項目（作成と編集で共通）。タイトルと状態だけが必須で、ほかは空欄なら NULL のまま。
@@ -30,13 +33,29 @@ abstract class IssueAttributesRequest extends FormRequest
             'status' => ['required', 'string', Rule::enum(IssueStatus::class)],
             'description' => ['nullable', 'string', 'max:'.self::MAX_DESCRIPTION],
             'parent_issue_id' => ['nullable', 'ulid', Rule::exists('issues', 'id')->where('user_id', $userId)],
-            'life_area_id' => ['nullable', 'ulid', Rule::exists('life_areas', 'id')->where('user_id', $userId)->whereNull('deleted_at')],
-            'goal_id' => ['nullable', 'ulid', Rule::exists('goals', 'id')->where('user_id', $userId)->whereNull('deleted_at')],
+            'life_area_id' => ['nullable', 'ulid', $this->ownedAndUsable('life_areas', $userId, 'life_area_id')],
+            'goal_id' => ['nullable', 'ulid', $this->ownedAndUsable('goals', $userId, 'goal_id')],
             'starts_on' => ['nullable', 'date_format:Y-m-d'],
             'due_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'priority' => ['nullable', 'string', 'max:30'],
             'estimate_minutes' => ['nullable', 'integer', 'min:0', 'max:'.self::MAX_ESTIMATE_MINUTES],
         ];
+    }
+
+    /**
+     * 自分のもので、削除されていないこと。ただし編集では、いま付いている参照はそのまま残せる
+     * （あとから目標やカテゴリーが削除されても、タイトルだけの変更などで外させないため）。新しく選ぶものは削除済みを拒否する。
+     */
+    private function ownedAndUsable(string $table, int $userId, string $field): Exists
+    {
+        $issue = $this->route('issue');
+        $current = $issue instanceof Issue ? $issue->getAttribute($field) : null;
+
+        return Rule::exists($table, 'id')
+            ->where('user_id', $userId)
+            ->where(fn (Builder $query) => $query
+                ->whereNull('deleted_at')
+                ->when($current !== null, fn (Builder $inner) => $inner->orWhere('id', $current)));
     }
 
     /**

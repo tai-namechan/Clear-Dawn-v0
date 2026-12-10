@@ -104,12 +104,24 @@ final class GetIssueDetailQuery
             ->orderBy('issue_key')
             ->get(['id', 'issue_key', 'title']);
 
+        $lifeAreas = LifeArea::query()->where('user_id', $user->id)->where('is_active', true)->orderBy('sort_order')
+            ->get(['id', 'name'])->map(fn (LifeArea $area): array => ['id' => $area->id, 'name' => $area->name])->all();
+        $goals = Goal::query()->where('user_id', $user->id)->orderBy('sort_order')->orderBy('name')
+            ->get(['id', 'name'])->map(fn (Goal $goal): array => ['id' => $goal->id, 'name' => $goal->name])->all();
+
+        // いま付いているカテゴリー・目標が削除済み・非表示でも、選択肢に残して編集で外れないようにする。
+        if ($issue?->lifeArea !== null && ! in_array($issue->lifeArea->id, array_column($lifeAreas, 'id'), true)) {
+            $lifeAreas[] = ['id' => $issue->lifeArea->id, 'name' => $issue->lifeArea->name.'（使っていない）'];
+        }
+
+        if ($issue?->goal !== null && ! in_array($issue->goal->id, array_column($goals, 'id'), true)) {
+            $goals[] = ['id' => $issue->goal->id, 'name' => $issue->goal->name.'（削除済み）'];
+        }
+
         return [
             'statuses' => IssueStatus::options(),
-            'lifeAreas' => LifeArea::query()->where('user_id', $user->id)->where('is_active', true)->orderBy('sort_order')
-                ->get(['id', 'name'])->map(fn (LifeArea $area): array => ['id' => $area->id, 'name' => $area->name])->all(),
-            'goals' => Goal::query()->where('user_id', $user->id)->orderBy('sort_order')->orderBy('name')
-                ->get(['id', 'name'])->map(fn (Goal $goal): array => ['id' => $goal->id, 'name' => $goal->name])->all(),
+            'lifeAreas' => $lifeAreas,
+            'goals' => $goals,
             'parents' => $parentCandidates->map(fn (Issue $candidate): array => [
                 'id' => $candidate->id,
                 'label' => "{$candidate->issue_key} {$candidate->title}",

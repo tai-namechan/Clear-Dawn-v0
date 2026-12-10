@@ -326,4 +326,28 @@ class IssueTest extends TestCase
                 ->where('issues.0.key', 'CD-000031'),
             );
     }
+
+    public function test_a_link_to_a_goal_deleted_later_can_stay_when_editing_other_fields(): void
+    {
+        $user = User::factory()->create();
+        $goal = Goal::factory()->create(['user_id' => $user->id, 'name' => '球速アップ']);
+        $deletedElsewhere = Goal::factory()->create(['user_id' => $user->id]);
+        $issue = $this->createIssue($user, ['goal_id' => $goal->id]);
+        $goal->delete();
+        $deletedElsewhere->delete();
+
+        $this->actingAs($user)->get(route('issues.show', $issue))
+            ->assertInertia(fn (Assert $page) => $page->where('options.goals', [['id' => $goal->id, 'name' => '球速アップ（削除済み）']]));
+
+        // いまの目標を付けたままタイトルだけ変えられる。
+        $this->actingAs($user)
+            ->patch(route('issues.update', $issue), $this->payload(['revision' => 1, 'title' => '題を変える', 'goal_id' => $goal->id]))
+            ->assertSessionHasNoErrors();
+        $this->assertSame($goal->id, $issue->fresh()->goal_id);
+
+        // 削除済みの別の目標を新しく選ぶことはできない。
+        $this->actingAs($user)
+            ->patch(route('issues.update', $issue), $this->payload(['revision' => 2, 'goal_id' => $deletedElsewhere->id]))
+            ->assertSessionHasErrors(['goal_id']);
+    }
 }
