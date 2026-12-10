@@ -40,7 +40,7 @@ watch(savedTheme, (theme) => {
 
 /**
  * 選んだテーマを保存を待たずに全画面へ当て、裏で保存する。
- * 保存できなかったときは、保存済みのテーマに戻す。
+ * 保存できなかったとき（入力エラー・サーバーのエラー・通信の失敗）は、保存済みのテーマに戻す。
  */
 function selectTheme(theme: string): void {
     if (theme === selectedTheme.value) {
@@ -52,16 +52,32 @@ function selectTheme(theme: string): void {
     saveFailed.value = false;
     setColorTheme(theme);
 
+    const rollback = (): void => {
+        selectedTheme.value = previousTheme;
+        saveFailed.value = true;
+        setColorTheme(previousTheme);
+    };
+
     router.patch(
         AppearanceController.update.url(),
         { theme },
         {
             preserveScroll: true,
             preserveState: true,
-            onError: () => {
-                selectedTheme.value = previousTheme;
-                saveFailed.value = true;
-                setColorTheme(previousTheme);
+            onSuccess: () => {
+                // 先読みしたページには保存前のテーマが入っているので捨てる。
+                router.flushAll();
+            },
+            onError: rollback,
+            onNetworkError: () => {
+                rollback();
+
+                return false;
+            },
+            onHttpException: () => {
+                rollback();
+
+                return false;
             },
         },
     );

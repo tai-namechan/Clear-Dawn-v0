@@ -2,11 +2,15 @@ import { router } from '@inertiajs/vue3';
 import { applyColorTheme } from '@/lib/colorTheme.mjs';
 
 /**
- * 画面を移るたびに、ログイン中の利用者のテーマを <html> に当てる。
- * 最初の表示は app.blade.php がサーバー側で当てている。ログアウトするとスタンダードに戻る。
+ * サーバーから新しいページを受け取るたびに、ログイン中の利用者のテーマを <html> に当てる。
+ *
+ * - 最初の表示は app.blade.php がサーバー側で当てている。
+ * - `success` を使い `navigate` を使わないのは、ブラウザの戻る・進むで復元されたページの props が
+ *   古い（テーマを保存する前の値の）ことがあるため。復元のときは何もせず、いまのテーマのままにする。
+ * - ログアウトすると利用者がいなくなり、スタンダードに戻る。
  */
 export function initializeColorTheme(): void {
-    router.on('navigate', (event) => {
+    router.on('success', (event) => {
         applyColorTheme(
             document.documentElement,
             event.detail.page.props.auth?.user?.theme,

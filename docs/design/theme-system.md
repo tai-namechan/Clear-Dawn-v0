@@ -87,8 +87,8 @@ shadcn/ui の色（`--primary` など）と従来の `--cd-ink` / `--cd-primary`
 | 保存先 | `users.theme`（既定 `standard`。利用者ごと） |
 | 設定画面 | 設定 > 外観（`settings/appearance`。`AppearanceController`）。テーマごとの見本（`components/settings/ThemePreview.vue`）を並べる |
 | 最初の表示 | `app.blade.php` が `<html data-cd-theme="…">` をサーバー側で付ける（読み込み後の切り替わりで一瞬スタンダードが見えないように）。ログインしていない画面はスタンダード |
-| 画面を移ったとき | `composables/useColorTheme.ts` が Inertia の `navigate` で、共有の `auth.user.theme` を当て直す |
-| 選んだとき | 保存を待たずに属性を書き換えてすぐ反映し、裏で保存する。保存できなければ元のテーマに戻す |
+| 画面を移ったとき | `composables/useColorTheme.ts` が Inertia の `success`（サーバーから新しいページを受け取ったとき）で、共有の `auth.user.theme` を当て直す。戻る・進むで復元したページの props は古いことがあるので、復元では当て直さない |
+| 選んだとき | 保存を待たずに属性を書き換えてすぐ反映し、裏で保存する。保存できなければ（入力エラー・サーバーのエラー・通信の失敗）元のテーマに戻す。保存できたら先読みしたページを捨てる |
 
 テーマを足すときは、`AppTheme` に値を足し、`clear-dawn-theme.css` に `[data-cd-theme='…']` のブロック（背景画像のトークンを含む）を足す。
 画面のコンポーネントは変えない。
