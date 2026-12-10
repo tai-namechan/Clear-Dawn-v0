@@ -1,5 +1,6 @@
 import { createInertiaApp } from '@inertiajs/vue3';
 import { initializeTheme } from '@/composables/useAppearance';
+import { initializeColorTheme } from '@/composables/useColorTheme';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import OsShellLayout from '@/layouts/OsShellLayout.vue';
@@ -31,6 +32,9 @@ createInertiaApp({
 
 // Clear Dawn v0 is light-mode only.
 initializeTheme();
+
+// 利用者が選んだ見た目のテーマ（設定 > 外観）を、画面を移るたびに当てる。
+initializeColorTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();

@@ -31,8 +31,30 @@ class ChartThemeContractTest extends TestCase
             );
         }
 
+        $this->assertStringContainsString("primaryArea: 'rgba(8, 120, 218, 0.07)'", $source);
+        $this->assertStringContainsString('--cd-theme-chart-area: rgba(8, 120, 218, 0.07);', $themeCss);
+
         $this->assertStringNotContainsString("'#000000'", $source);
         $this->assertStringNotContainsString("'black'", $source);
+    }
+
+    /**
+     * ECharts は CSS 変数を読めないため、テーマで変わる色は描画のたびに <html> のトークンから読む。
+     * スタンダードの値は読めないときの予備。
+     */
+    public function test_chart_colours_follow_the_active_theme(): void
+    {
+        $source = $this->themeSource();
+
+        $this->assertStringContainsString('getComputedStyle(document.documentElement)', $source);
+
+        foreach (['primary', 'secondary', 'tertiary', 'light', 'grid', 'axis', 'label', 'area'] as $role) {
+            $this->assertStringContainsString("'--cd-theme-chart-{$role}'", $source);
+        }
+
+        foreach (['primary', 'secondary', 'tertiary', 'light', 'grid', 'axis', 'label', 'primaryArea'] as $role) {
+            $this->assertStringContainsString("get {$role}(): string", $source);
+        }
     }
 
     public function test_nutrition_series_maps_missing_days_to_null(): void

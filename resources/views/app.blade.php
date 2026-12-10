@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+{{-- テーマは最初の表示から当てる（読み込み後に切り替えると一瞬スタンダードが見えるため）。 --}}
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-cd-theme="{{ $page['props']['auth']['user']['theme'] ?? 'standard' }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
