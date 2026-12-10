@@ -6,6 +6,7 @@ use App\Enums\AppFeature;
 use App\Enums\AppTheme;
 use App\Enums\ThemeSeason;
 use App\Enums\ThemeSport;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -37,7 +38,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property ThemeSeason $theme_season
  * @property ThemeSport $theme_sport
  * @property Collection<int, AppFeature>|null $features
- * @property Carbon|null $features_chosen_at
+ * @property CarbonImmutable|null $features_chosen_at
  * @property int $memory_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -117,7 +118,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function chooseFeatures(array $features): void
     {
         $this->features = collect($features);
-        $this->features_chosen_at ??= now();
+        $this->features_chosen_at ??= CarbonImmutable::now();
         $this->save();
     }
 
