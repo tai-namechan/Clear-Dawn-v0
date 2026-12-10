@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AppFeature;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -33,7 +34,21 @@ class UserFactory extends Factory
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            // 機能の選択は済ませた状態（全機能）。初回の選択画面を試すときは withoutChosenFeatures()。
+            'features' => AppFeature::values(),
+            'features_chosen_at' => now(),
         ];
+    }
+
+    /**
+     * 登録したばかりで、使う機能をまだ選んでいない。
+     */
+    public function withoutChosenFeatures(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'features' => null,
+            'features_chosen_at' => null,
+        ]);
     }
 
     /**

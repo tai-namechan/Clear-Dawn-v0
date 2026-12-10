@@ -81,7 +81,9 @@ class AppleSignInTest extends TestCase
 
         $user = User::query()->where('apple_id', 'apple-sub-1')->firstOrFail();
         $this->assertTrue($user->hasVerifiedEmail());
-        $this->get(route('dashboard'))->assertOk();
+        // 確認メールの画面ではなく、新しい利用者が最初に見る機能の選択へ進める（docs/product/feature-selection.md）。
+        $this->get(route('dashboard'))->assertRedirect(route('onboarding.features.edit'));
+        $this->get(route('onboarding.features.edit'))->assertOk();
     }
 
     public function test_native_sign_in_verifies_the_token_against_the_issued_nonce(): void

@@ -17,6 +17,9 @@ createInertiaApp({
                 return null;
             case name.startsWith('auth/') && name !== 'auth/ConfirmPassword':
                 return AuthLayout;
+            // 初回の機能の選択は、ナビを出さずに登録と同じ落ち着いた画面で見せる。
+            case name.startsWith('onboarding/'):
+                return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
             case name.startsWith('Yoyu/') || name.startsWith('Kioku/'):

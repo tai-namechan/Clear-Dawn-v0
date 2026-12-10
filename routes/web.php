@@ -5,6 +5,7 @@ use App\Http\Controllers\BodyMeasurementImportController;
 use App\Http\Controllers\BodyStoryExportController;
 use App\Http\Controllers\DailyCheckinController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FeatureSelectionController;
 use App\Http\Controllers\FoodBarcodeLookupController;
 use App\Http\Controllers\FoodItemController;
 use App\Http\Controllers\GoalController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\RoutineStepController;
 use App\Http\Controllers\SymptomObservationController;
 use App\Http\Controllers\TodayController;
 use App\Http\Controllers\VideoController;
+use App\Http\Middleware\EnsureFeaturesChosen;
 use App\Models\Metric;
 use App\Models\RoutineBlockLog;
 use App\Models\RoutineItem;
@@ -92,7 +94,12 @@ Route::get('/', function (Request $request) {
 })->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])
+        ->middleware(EnsureFeaturesChosen::class)
+        ->name('dashboard');
+
+    Route::get('welcome/features', [FeatureSelectionController::class, 'edit'])->name('onboarding.features.edit');
+    Route::post('welcome/features', [FeatureSelectionController::class, 'store'])->name('onboarding.features.store');
 
     Route::get('life-areas', [LifeAreaController::class, 'index'])->name('life-areas.index');
     Route::post('life-areas', [LifeAreaController::class, 'store'])->name('life-areas.store');

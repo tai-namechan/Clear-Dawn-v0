@@ -2,18 +2,22 @@
 
 namespace App\Models;
 
+use App\Enums\AppFeature;
 use App\Enums\AppTheme;
 use App\Enums\ThemeSeason;
 use App\Enums\ThemeSport;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -33,6 +37,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property AppTheme $theme
  * @property ThemeSeason $theme_season
  * @property ThemeSport $theme_sport
+ * @property Collection<int, AppFeature>|null $features
+ * @property CarbonImmutable|null $features_chosen_at
  * @property int $memory_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -74,7 +80,46 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'theme' => AppTheme::class,
             'theme_season' => ThemeSeason::class,
             'theme_sport' => ThemeSport::class,
+            'features' => AsEnumCollection::of(AppFeature::class),
+            'features_chosen_at' => 'datetime',
         ];
+    }
+
+    /**
+     * 使う機能（docs/product/feature-selection.md）。決まった順番（ナビの順）で、未選択なら全部。
+     *
+     * @return list<AppFeature>
+     */
+    public function enabledFeatures(): array
+    {
+        if ($this->features === null || $this->features->isEmpty()) {
+            return AppFeature::cases();
+        }
+
+        return array_values(array_filter(
+            AppFeature::cases(),
+            fn (AppFeature $feature): bool => $this->features->contains($feature),
+        ));
+    }
+
+    /**
+     * 初回の機能の選択を済ませたか。
+     */
+    public function hasChosenFeatures(): bool
+    {
+        return $this->features_chosen_at !== null;
+    }
+
+    /**
+     * 使う機能を保存する（初回の選択画面と設定 > 機能で共通）。
+     *
+     * @param  list<AppFeature>  $features  1 つ以上
+     */
+    public function chooseFeatures(array $features): void
+    {
+        $this->features = collect($features);
+        $this->features_chosen_at ??= CarbonImmutable::now();
+        $this->save();
     }
 
     /**

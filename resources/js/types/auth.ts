@@ -6,6 +6,8 @@ export type SharedUser = {
     theme: string;
     /** <html data-cd-theme> に入れる値（季節・競技まで決めたもの。例: season-winter） */
     colorTheme: string;
+    /** 使う機能（ナビに出す行き先の key。docs/product/feature-selection.md） */
+    features: string[];
 };
 
 export type User = SharedUser & {
