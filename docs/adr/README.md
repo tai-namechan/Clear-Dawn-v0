@@ -19,6 +19,8 @@
 | [0010](./0010-yoyu-money-margin-domain.md) | 「お金の余裕」をヨユウの意思決定支援ドメインとして実装する | 承認済み |
 | [0011](./0011-five-data-kinds-and-rule-engine.md) | 5データ種の分離と決定論ルールエンジン | 承認済み |
 | [0012](./0012-program-layer-on-routine-engine.md) | ルーティンエンジン上のプログラム層（版管理・DAYテンプレート・プラン生成） | 承認済み |
+| [0013](./0013-yoyu-money-ui-information-architecture.md) | ヨユウ「お金の余裕」UI 情報設計再編 | 承認済み |
+| [0014](./0014-planning-and-issue-boundaries-proposed.md) | 3 システムの境界、課題・活動・時刻の分離、入力境界の共通化 | 方向性承認済み（Stage 3 の項目は採用、他は提案） |
 
 ## フォーマット
 
