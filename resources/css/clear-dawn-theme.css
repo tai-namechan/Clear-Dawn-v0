@@ -133,6 +133,107 @@
 }
 
 /*
+ * エレガント: 白い大理石の背景・白いカード・青紫の操作色（グラデーション）・明朝の見出し。
+ * 従来の Clear Dawn の上品さを、白を基調にして読みやすく保つ。
+ */
+[data-cd-theme='elegant'] {
+    --cd-theme-bg: #f6f5fa;
+    --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(246, 245, 250, 0.2);
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-elegant-marble-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-elegant-marble-pc.webp');
+    --cd-theme-card: #ffffff;
+    --cd-theme-soft: rgba(255, 255, 255, 0.96);
+    --cd-theme-card-edge: #e6e3ef;
+    --cd-theme-card-edge-hover: #d6d1e6;
+    --cd-theme-card-shadow:
+        0 8px 28px rgba(52, 46, 98, 0.06), 0 1px 3px rgba(52, 46, 98, 0.04);
+    --cd-theme-card-radius: 1.25rem;
+    --cd-theme-card-blur: none;
+    --cd-theme-field: #ffffff;
+    --cd-theme-tile: #f3f2f8;
+    --cd-theme-tile-hover: #eae8f3;
+
+    --cd-theme-line: #e6e3ef;
+    --cd-theme-line-faint: #f0eef5;
+    --cd-theme-line-strong: #d3cfe0;
+    --cd-theme-ink: #24223a;
+    --cd-theme-sub: #5d5a6e;
+    --cd-theme-faint: #a9a5ba;
+
+    --cd-theme-accent: #5a56b0;
+    --cd-theme-accent-hover: #4a4698;
+    --cd-theme-accent-image: linear-gradient(135deg, #6e6ac6 0%, #4d499f 100%);
+    --cd-theme-accent-fill: var(--cd-theme-accent-image);
+    --cd-theme-accent-image-hover: linear-gradient(
+        135deg,
+        #625ebb 0%,
+        #423e8c 100%
+    );
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-image-hover);
+    --cd-theme-on-accent: #ffffff;
+    --cd-theme-accent-soft: #eeedf8;
+    --cd-theme-accent-shadow: 0 6px 16px rgba(90, 86, 176, 0.26);
+    --cd-theme-focus-ring: rgba(90, 86, 176, 0.18);
+    --cd-theme-selected: #ecebf8;
+    --cd-theme-segment: #eeedf5;
+    --cd-theme-segment-hover: #ffffff;
+    --cd-theme-track: #e8e6f1;
+
+    --cd-theme-highlight: #8f88c8;
+    --cd-theme-highlight-fill: linear-gradient(135deg, #b7b1e0, #7d76bf);
+    --cd-theme-highlight-line: #dedbea;
+    --cd-theme-highlight-ring: rgba(143, 136, 200, 0.22);
+    --cd-theme-highlight-ink: #5a52a3;
+
+    --cd-theme-control-bg: rgba(255, 255, 255, 0.86);
+    --cd-theme-control-bg-hover: #ffffff;
+    --cd-theme-control-line: #e1ddeb;
+    --cd-theme-control-shadow: 0 2px 8px rgba(52, 46, 98, 0.06);
+    --cd-theme-control-blur: blur(8px);
+
+    --cd-theme-header-bg: transparent;
+    --cd-theme-nav-bg: rgba(255, 255, 255, 0.95);
+    --cd-theme-nav-line: #e6e3ef;
+    --cd-theme-nav-shadow: 0 -6px 20px rgba(52, 46, 98, 0.05);
+    --cd-theme-nav-ink: #6f6b86;
+    --cd-theme-nav-active: #5a56b0;
+    --cd-theme-sidebar-bg: linear-gradient(180deg, #ffffff 0%, #f4f2fb 100%);
+    --cd-theme-sidebar-edge: #e6e3ef;
+    --cd-theme-sidebar-ink: #24223a;
+    --cd-theme-sidebar-sub: #6a6680;
+    --cd-theme-sidebar-hover: #f1effa;
+    --cd-theme-sidebar-active-bg: #ecebf8;
+    --cd-theme-sidebar-active-ink: #5a56b0;
+    --cd-theme-sidebar-active-edge: transparent;
+    --cd-theme-sidebar-active-shadow: none;
+    --cd-theme-sidebar-decor: none;
+    --cd-theme-offline-bg: #3c3878;
+
+    --cd-theme-title-font: var(--cd-font-mincho);
+    --cd-theme-title-tracking: 0.03em;
+    --cd-theme-wordmark-font: var(--cd-font-wordmark);
+    --cd-theme-wordmark-weight: 500;
+    --cd-theme-wordmark-tracking: 0.14em;
+
+    --cd-theme-matrix-header: #5a56b0;
+    --cd-theme-matrix-line: #cfcbe0;
+    --cd-theme-matrix-row-header: #efedf6;
+    --cd-theme-matrix-surface: #ffffff;
+    --cd-theme-matrix-cell-hover: #ecebf8;
+    --cd-theme-matrix-font: var(--cd-font-gothic);
+    --cd-theme-matrix-stroke: 0;
+
+    --cd-theme-chart-primary: #5a56b0;
+    --cd-theme-chart-secondary: #8478c4;
+    --cd-theme-chart-tertiary: #8f8bcf;
+    --cd-theme-chart-light: #c4c1e6;
+    --cd-theme-chart-grid: #eeecf4;
+    --cd-theme-chart-axis: #d6d3e2;
+    --cd-theme-chart-label: #5d5a6e;
+    --cd-theme-chart-area: rgba(90, 86, 176, 0.07);
+}
+
+/*
  * 和モダン: 和紙の背景・生成りのカード・紫の操作色・金の飾り・明朝の見出し（以前の Clear Dawn の見た目）。
  * アプリの背景画像は画面ごと（clear-dawn-hero.css の「和モダンの背景」）。下の画像はプレビュー用。
  */
