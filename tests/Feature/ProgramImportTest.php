@@ -9,6 +9,7 @@ use App\Models\ProgramStepItem;
 use App\Models\RoutineItem;
 use App\Models\User;
 use App\Services\PlanImport\PlanImportDrafts;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -229,5 +230,26 @@ class ProgramImportTest extends TestCase
 
         $this->actingAs($user)->get(route('programs.import.create', ['token' => $token]))
             ->assertInertia(fn (Assert $page) => $page->where('expired', true)->where('token', null)->where('summary', null));
+    }
+
+    public function test_a_database_failure_while_registering_leaves_nothing_and_explains(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->previewToken($user, $this->example());
+
+        // 登録の途中で DB の制約違反が起きた場合（検証をすり抜けたもの）を再現する。
+        RoutineItem::creating(function (): void {
+            throw new QueryException('mysql', 'insert into routine_items', [], new \RuntimeException('Data too long'));
+        });
+
+        $this->actingAs($user)
+            ->from(route('programs.import.create', ['token' => $token]))
+            ->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new'])
+            ->assertSessionHasErrors(['token' => '登録できませんでした（何も登録していません）。中身を確かめて、もう一度読み込んでください。']);
+
+        $this->assertSame(0, Program::query()->count());
+        $this->assertSame(0, RoutineItem::query()->count());
+        // 下書きは残す（直さずにもう一度押しても同じ結果になるだけで、消すと読み込み直しが必要になる）。
+        $this->assertNotNull(app(PlanImportDrafts::class)->get($user, $token));
     }
 }

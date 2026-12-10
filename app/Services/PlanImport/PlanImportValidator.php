@@ -44,6 +44,9 @@ final class PlanImportValidator
 
     private const LONG_TEXT = 2000;
 
+    /** 量・重量の上限。DB の decimal(8,2) に入る値に合わせる。 */
+    private const MAX_DECIMAL_VALUE = 999999.99;
+
     /** 1 つのプレビューで返すエラーの上限（読める量に抑える）。 */
     public const MAX_ERRORS = 50;
 
@@ -517,6 +520,12 @@ final class PlanImportValidator
 
             if (! $this->isObject($value) || ! $this->isNumber($value['value'] ?? null) || ! is_string($value['unit'] ?? null) || mb_strlen($value['unit']) > 20) {
                 $this->error("{$path}.{$field}", '{ "value": 数値, "unit": "単位" } の形で書いてください');
+
+                continue;
+            }
+
+            if ($value['value'] < 0 || $value['value'] > self::MAX_DECIMAL_VALUE) {
+                $this->error("{$path}.{$field}.value", '0〜'.self::MAX_DECIMAL_VALUE.' の数値にしてください');
             }
         }
 
@@ -588,7 +597,7 @@ final class PlanImportValidator
                 $seen[] = $pair;
             }
 
-            $this->optionalNumber($prescription, 'fixed_load', $path, 0, 100000);
+            $this->optionalNumber($prescription, 'fixed_load', $path, 0, self::MAX_DECIMAL_VALUE);
             $this->optionalString($prescription, 'load_unit', $path, 20);
             $this->optionalNumber($prescription, 'percent_of_reference', $path, 0, 2);
             $this->optionalInt($prescription, 'sets', $path, 0, 100);

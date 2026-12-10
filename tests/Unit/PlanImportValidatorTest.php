@@ -139,6 +139,11 @@ class PlanImportValidatorTest extends TestCase
 
                 return $plan;
             }, 'week_prescriptions[0].percent_of_reference: "scale-a" の種目に基準リフト（reference_lift）がないため、比では重量を決められません'],
+            'DB の列に入らない大きな量' => [function (array $plan) {
+                $plan['days'][0]['steps'][0]['items'][0]['amount'] = ['value' => 1000000, 'unit' => 'min'];
+
+                return $plan;
+            }, 'days[0].steps[0].items[0].amount.value: 0〜999999.99 の数値にしてください'],
             '単位のない量' => [function (array $plan) {
                 $plan['days'][0]['steps'][0]['items'][0]['amount'] = 5;
 

@@ -8,6 +8,7 @@ use App\Services\PlanImport\ImportPlanService;
 use App\Services\PlanImport\PlanImportDrafts;
 use App\Services\PlanImport\PlanImportPreview;
 use App\Services\PlanImport\PlanImportValidator;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -77,7 +78,17 @@ class ProgramImportController extends Controller
             ]);
         }
 
-        $program = $importer->handle($user, $draft['plan'], $request->validated('mode'));
+        try {
+            $program = $importer->handle($user, $draft['plan'], $request->validated('mode'));
+        } catch (QueryException $exception) {
+            // 検証をすり抜けた DB の制約違反など。トランザクションで全部取り消しているので、何も残っていない。
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'token' => '登録できませんでした（何も登録していません）。中身を確かめて、もう一度読み込んでください。',
+            ]);
+        }
+
         $drafts->forget($user, $token);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "「{$program->name}」を取り込みました。"]);
