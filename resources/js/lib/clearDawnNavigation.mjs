@@ -53,6 +53,21 @@ export const clearDawnNavItems = [
     },
 ];
 
+/**
+ * 利用者が選んだ機能だけを、決まった順番で返す（docs/product/feature-selection.md）。
+ * 選択がないとき（ログイン前・古いデータ）は全部。
+ *
+ * @param {string[] | null | undefined} features 選んだ機能の key
+ * @returns {ClearDawnNavItem[]}
+ */
+export function navItemsFor(features) {
+    if (!Array.isArray(features) || features.length === 0) {
+        return clearDawnNavItems;
+    }
+
+    return clearDawnNavItems.filter((item) => features.includes(item.key));
+}
+
 /** サイドバーの下に分けて置く設定（下部ナビには置かない）。 @type {ClearDawnNavItem} */
 export const clearDawnSettingsNavItem = {
     key: 'settings',

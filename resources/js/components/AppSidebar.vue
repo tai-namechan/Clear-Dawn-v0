@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import CdSidebarNavLink from '@/components/CdSidebarNavLink.vue';
 import {
     Sidebar,
@@ -8,10 +9,13 @@ import {
     SidebarHeader,
 } from '@/components/ui/sidebar';
 import {
-    clearDawnNavItems as navItems,
     clearDawnSettingsNavItem as settingsItem,
+    navItemsFor,
 } from '@/lib/clearDawnNavigation.mjs';
 import { dashboard } from '@/routes';
+
+const page = usePage();
+const navItems = computed(() => navItemsFor(page.props.auth.user?.features));
 </script>
 
 <template>

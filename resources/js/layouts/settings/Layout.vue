@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import {
     Bot,
+    LayoutGrid,
     Palette,
     ShieldCheck,
     SlidersHorizontal,
@@ -14,6 +15,7 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
 import { edit as editAiUsage } from '@/routes/ai-usage';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editFeatures } from '@/routes/features';
 import { index as lifeAreasIndex } from '@/routes/life-areas';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
@@ -38,6 +40,12 @@ const sidebarNavItems: SettingsNavItem[] = [
         description: 'テーマ（色と背景）',
         icon: Palette,
         href: editAppearance(),
+    },
+    {
+        title: '機能',
+        description: 'メニューに並べる機能',
+        icon: LayoutGrid,
+        href: editFeatures(),
     },
     {
         title: 'セキュリティ',

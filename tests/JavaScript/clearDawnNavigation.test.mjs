@@ -5,6 +5,7 @@ import {
     clearDawnNavItems,
     clearDawnSettingsNavItem,
     isNavPathActive,
+    navItemsFor,
 } from '../../resources/js/lib/clearDawnNavigation.mjs';
 
 const read = (path) =>
@@ -65,6 +66,20 @@ describe('clearDawnNavItems', () => {
     });
 });
 
+describe('navItemsFor', () => {
+    it('keeps only the chosen features in the fixed order', () => {
+        assert.deepEqual(
+            navItemsFor(['practice', 'today']).map((item) => item.key),
+            ['today', 'practice'],
+        );
+    });
+
+    it('shows every destination when nothing is chosen yet', () => {
+        assert.equal(navItemsFor(undefined).length, 4);
+        assert.equal(navItemsFor([]).length, 4);
+    });
+});
+
 describe('navigation wiring', () => {
     it('sidebar and mobile nav both read the shared definition', () => {
         const sidebar = read('resources/js/components/AppSidebar.vue');
@@ -74,8 +89,16 @@ describe('navigation wiring', () => {
             sidebar,
             /<SidebarFooter[\s\S]*<CdSidebarNavLink :item="settingsItem" \/>[\s\S]*<\/SidebarFooter>/,
         );
+        assert.match(
+            sidebar,
+            /navItemsFor\(page\.props\.auth\.user\?\.features\)/,
+        );
         const mobile = read('resources/js/components/CdMobileNav.vue');
         assert.match(mobile, /clearDawnNavigation/);
+        assert.match(
+            mobile,
+            /navItemsFor\(page\.props\.auth\.user\?\.features\)/,
+        );
         assert.doesNotMatch(mobile, /settings/i);
     });
 

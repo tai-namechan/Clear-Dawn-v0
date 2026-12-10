@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { clearDawnNavIcons } from '@/lib/clearDawnNavIcons';
-import {
-    clearDawnNavItems as items,
-    isNavPathActive,
-} from '@/lib/clearDawnNavigation.mjs';
+import { isNavPathActive, navItemsFor } from '@/lib/clearDawnNavigation.mjs';
 
 const page = usePage();
+const items = computed(() => navItemsFor(page.props.auth.user?.features));
 </script>
 
 <template>
