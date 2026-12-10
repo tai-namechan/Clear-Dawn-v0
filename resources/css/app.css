@@ -844,8 +844,9 @@
     color: var(--cd-theme-sidebar-active-ink);
 }
 
+/* サイドバーはテーマの色で塗るので、キーボードの選択枠はサイドバーの文字の色にする（主な色だと地と同じになる）。 */
 .cd-sidebar-nav-link:focus-visible {
-    outline: 2px solid var(--cd-theme-accent);
+    outline: 2px solid var(--cd-theme-sidebar-ink);
     outline-offset: 2px;
 }
 
@@ -882,6 +883,12 @@
     color: var(--cd-header-text);
 }
 
+/* ヘッダーもテーマの色で塗るので、キーボードの選択枠はヘッダーの文字の色にする。 */
+.cd-app-header [data-sidebar='trigger']:focus-visible {
+    outline: 2px solid var(--cd-header-text);
+    outline-offset: 2px;
+}
+
 .cd-app-header .cd-header-control,
 .cd-app-header [data-test='product-switcher-trigger'],
 .cd-app-header [data-test='header-user-menu-button'] {
@@ -901,7 +908,7 @@
 .cd-app-header .cd-header-control:focus-visible,
 .cd-app-header [data-test='product-switcher-trigger']:focus-visible,
 .cd-app-header [data-test='header-user-menu-button']:focus-visible {
-    outline: 2px solid var(--cd-theme-accent);
+    outline: 2px solid var(--cd-header-text);
     outline-offset: 2px;
 }
 

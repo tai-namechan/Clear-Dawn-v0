@@ -186,6 +186,11 @@ class SidebarSpacingContractTest extends TestCase
         $this->assertStringNotContainsString('.cd-sidebar .cd-sidebar-nav-link', $source);
         $this->assertStringContainsString('.cd-sidebar-decor {', $source);
 
+        // サイドバーとヘッダーは主な色で塗るので、キーボードの選択枠は主な色にしない（地と同じ色になって見えない）。
+        $this->assertMatchesRegularExpression('/\.cd-sidebar-nav-link:focus-visible \{\s*outline: 2px solid var\(--cd-theme-sidebar-ink\);/', $source);
+        $this->assertMatchesRegularExpression("/\[data-test='header-user-menu-button'\]:focus-visible \{\s*outline: 2px solid var\(--cd-header-text\);/", $source);
+        $this->assertMatchesRegularExpression("/\[data-sidebar='trigger'\]:focus-visible \{\s*outline: 2px solid var\(--cd-header-text\);/", $source);
+
         $theme = $this->componentSource('resources/css/clear-dawn-theme.css');
         $this->assertStringContainsString(
             '--cd-theme-sidebar-bg: #0878da;',
