@@ -17,6 +17,7 @@ use App\Http\Controllers\MealEntryController;
 use App\Http\Controllers\MetricRecordController;
 use App\Http\Controllers\NutritionGoalController;
 use App\Http\Controllers\ProgramController;
+use App\Http\Controllers\ProgramImportController;
 use App\Http\Controllers\ProgramPlanController;
 use App\Http\Controllers\RecommendationDecisionController;
 use App\Http\Controllers\RestaurantLookupController;
@@ -118,6 +119,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('goal-metrics/{goalMetric}', [GoalMetricController::class, 'destroy'])->name('goal-metrics.destroy');
 
     Route::get('programs', [ProgramController::class, 'index'])->name('programs.index');
+    // 計画の取り込み（{program} より前に置く。"import" をプログラムの ID として読まないように）
+    Route::get('programs/import', [ProgramImportController::class, 'create'])->name('programs.import.create');
+    Route::post('programs/import/preview', [ProgramImportController::class, 'preview'])
+        ->middleware('throttle:20,1')
+        ->name('programs.import.preview');
+    Route::post('programs/import', [ProgramImportController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('programs.import.store');
     Route::get('programs/{program}', [ProgramController::class, 'show'])->name('programs.show');
     Route::get('programs/{program}/roadmap', [ProgramController::class, 'roadmap'])->name('programs.roadmap');
     Route::post('programs/{program}/versions', [ProgramController::class, 'revise'])->name('programs.versions.store');

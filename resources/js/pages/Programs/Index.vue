@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { CalendarRange, ChevronRight, Dumbbell } from '@lucide/vue';
+import { CalendarRange, ChevronRight, Dumbbell, FileUp } from '@lucide/vue';
 import PageSectionCard from '@/components/PageSectionCard.vue';
 import PageTitleOrnament from '@/components/PageTitleOrnament.vue';
 import { programStatusBadgeClasses } from '@/lib/statusBadge';
 import { roadmap, show } from '@/routes/programs';
+import { create as importCreate } from '@/routes/programs/import';
 import type { ProgramSummary } from '@/types/program';
 
 interface Props {
@@ -42,6 +43,14 @@ function programStatusClass(status: string): string {
                     subtitle="トレーニングプログラムを実行可能なデータとして管理し、日次プランを生成する上位層です。"
                     align="left"
                 />
+                <Link
+                    :href="importCreate()"
+                    class="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--cd-theme-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--cd-theme-accent)] transition-colors hover:bg-[var(--cd-theme-selected)]"
+                    data-test="import-plan-link"
+                >
+                    <FileUp :size="16" aria-hidden="true" />
+                    ファイルから取り込む
+                </Link>
             </PageSectionCard>
 
             <PageSectionCard padding="none" aria-label="プログラム一覧">
@@ -49,8 +58,8 @@ function programStatusClass(status: string): string {
                     v-if="programs.length === 0"
                     class="px-5 py-8 text-center font-sans text-sm text-cd-ink-muted"
                 >
-                    まだプログラムがありません。`php artisan
-                    cleardawn:install-program` で登録できます。
+                    まだプログラムがありません。「ファイルから取り込む」で、AI
+                    に作ってもらった計画を登録できます。
                 </p>
 
                 <ul v-else class="divide-y divide-cd-line">
