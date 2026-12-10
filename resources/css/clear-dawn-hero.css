@@ -8,6 +8,14 @@
     isolation: isolate;
     color: var(--cd-theme-ink);
 }
+/*
+ * 画面の本体（ページの一番外の h-full）は、中身が長ければその分だけ伸ばす。
+ * h-full のままだと高さが画面の高さに固定され、はみ出した中身にはアプリ枠の下の余白（スマホの下部ナビの分）が
+ * 付かないため、いちばん下までスクロールしても最後の部分が下部ナビに隠れる。
+ */
+.cd-clear-app > .h-full {
+    min-height: min-content;
+}
 
 /* ---------------------------------------------------------------- Screen background */
 .cd-clear-app.cd-wa-bg {
