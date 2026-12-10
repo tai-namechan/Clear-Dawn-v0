@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Shared\AI\AiUsageSummary;
+use App\Support\ColorThemeResolver;
 use App\Support\ProductCatalog;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -48,6 +49,8 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'email' => $user->email,
                     'theme' => $user->theme->value,
+                    // <html data-cd-theme> に入れる値（季節・競技まで決めたもの）
+                    'colorTheme' => app(ColorThemeResolver::class)->colorThemeKey($user),
                 ] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

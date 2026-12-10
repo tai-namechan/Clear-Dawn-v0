@@ -1,7 +1,8 @@
 /**
  * 見た目のテーマを <html data-cd-theme="…"> に当てる（docs/design/theme-system.md）。
  *
- * 選べる値の正は App\Enums\AppTheme。知らない値でも CSS に該当するブロックがなければ
+ * 選べる値の正は App\Enums\AppTheme。属性に入れる値はサーバーが決めた auth.user.colorTheme
+ * （季節・競技まで決めたもの）。知らない値でも CSS に該当するブロックがなければ
  * :root のスタンダードになるため、ここでは空のときだけスタンダードにする。
  */
 
@@ -32,4 +33,24 @@ export function applyColorTheme(root, theme) {
     }
 
     return resolved;
+}
+
+/**
+ * 設定 > 外観で選んだ組み合わせから、属性に入れる値を決める（保存を待たずに当てるため）。
+ * App\Enums\AppTheme::colorThemeKey() と同じ決め方。
+ *
+ * @param {{ theme: string, season: string, sport: string }} selection
+ * @param {string} currentSeason 「季節に合わせる」ときの今日の季節（サーバーが利用者のタイムゾーンで決める）
+ * @returns {string}
+ */
+export function colorThemeKey(selection, currentSeason) {
+    if (selection.theme === 'seasonal') {
+        return `season-${selection.season === 'auto' ? currentSeason : selection.season}`;
+    }
+
+    if (selection.theme === 'sports') {
+        return `sports-${selection.sport}`;
+    }
+
+    return resolveColorTheme(selection.theme);
 }

@@ -4,6 +4,8 @@ export type SharedUser = {
     email: string;
     /** 見た目のテーマ（App\Enums\AppTheme の値） */
     theme: string;
+    /** <html data-cd-theme> に入れる値（季節・競技まで決めたもの。例: season-winter） */
+    colorTheme: string;
 };
 
 export type User = SharedUser & {

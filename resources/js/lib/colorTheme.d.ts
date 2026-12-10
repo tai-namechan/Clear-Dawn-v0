@@ -6,3 +6,8 @@ export function applyColorTheme(
     root: { dataset: DOMStringMap },
     theme: string | null | undefined,
 ): string;
+
+export function colorThemeKey(
+    selection: { theme: string; season: string; sport: string },
+    currentSeason: string,
+): string;

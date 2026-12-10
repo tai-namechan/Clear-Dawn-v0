@@ -1,6 +1,6 @@
 /**
- * Which wa-modern background a Clear Dawn page uses
- * (docs/clear-dawn-hero-design-guidelines.md, v3).
+ * Clear Dawn の画面のまとまり（アプリ枠の cd-wa-<scene> クラスになる）。
+ * 今は背景を変えるのは 'plain'（食事は無地）だけで、ほかはテーマの背景を敷く（docs/design/theme-system.md）。
  */
 
 /** @type {[RegExp, string][]} */
