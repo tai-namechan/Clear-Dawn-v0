@@ -92,9 +92,11 @@ function save(change: Partial<Selection>): void {
         setColorTheme(colorThemeKey(saved, props.currentSeason));
     };
 
+    // 選択はまとめて送る。前の保存が終わる前に次を選ぶと前の通信は打ち切られるので、
+    // 変えた項目だけを送ると、打ち切られた側の季節・競技が保存されないまま消える。
     router.patch(
         AppearanceController.update.url(),
-        { theme: next.theme, ...change },
+        { ...next },
         {
             preserveScroll: true,
             preserveState: true,

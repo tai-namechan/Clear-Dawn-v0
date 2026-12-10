@@ -108,6 +108,11 @@ describe('theme wiring', () => {
             page,
             /onHttpException: \(\) => \{\s*rollback\(\);\s*return false;/,
         );
+        // 選択はまとめて送る（打ち切られた前の保存の季節・競技を落とさない）。
+        assert.match(
+            page,
+            /router\.patch\(\s*AppearanceController\.update\.url\(\),\s*\{ \.\.\.next \},/,
+        );
         // 保存できたら、保存前のテーマが入った先読みのページを捨てる。
         assert.match(page, /onSuccess: \(\) => \{[^}]*router\.flushAll\(\);/);
     });

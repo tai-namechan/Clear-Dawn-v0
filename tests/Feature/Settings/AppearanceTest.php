@@ -184,4 +184,18 @@ class AppearanceTest extends TestCase
         $this->assertSame(ThemeSeason::Auto, $user->theme_season);
         $this->assertSame(ThemeSport::Baseball, $user->theme_sport);
     }
+
+    public function test_the_full_selection_can_be_saved_at_once(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('appearance.update'), ['theme' => 'standard', 'season' => 'summer', 'sport' => 'soccer'])
+            ->assertSessionHasNoErrors();
+
+        $user->refresh();
+        $this->assertSame(AppTheme::Standard, $user->theme);
+        $this->assertSame(ThemeSeason::Summer, $user->theme_season);
+        $this->assertSame(ThemeSport::Soccer, $user->theme_sport);
+    }
 }

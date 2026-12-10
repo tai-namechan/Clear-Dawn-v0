@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 class AppearanceUpdateRequest extends FormRequest
 {
     /**
-     * 季節・競技は、送られてきたときだけ変える（テーマだけを変えるときは送らない）。
+     * 季節・競技は、送られてきたときだけ変える（設定画面はいつも 3 つまとめて送る）。
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
