@@ -11,12 +11,14 @@ namespace App\Enums;
 enum AppTheme: string
 {
     case Standard = 'standard';
+    case Elegant = 'elegant';
     case Wa = 'wa';
 
     public function label(): string
     {
         return match ($this) {
             self::Standard => 'スタンダード',
+            self::Elegant => 'エレガント',
             self::Wa => '和モダン',
         };
     }
@@ -25,6 +27,7 @@ enum AppTheme: string
     {
         return match ($this) {
             self::Standard => '白と青のすっきりした見た目。いちばん読みやすい標準のテーマ',
+            self::Elegant => '白い大理石と青紫のボタン。明朝の見出しで上品に',
             self::Wa => '和紙・水墨画・生成り。紫の操作色と明朝の見出し',
         };
     }

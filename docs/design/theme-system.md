@@ -10,10 +10,10 @@ Clear Dawn は「毎日迷わず使えるか」を最優先にする。**画面�
 | テーマ | 見た目 | 状態 |
 |---|---|---|
 | **スタンダード（標準）** | 白・青・グレーの iOS らしいデザイン。視認性と操作性を最優先 | 既定。全画面に適用済み |
-| エレガント | 紫系の大理石の背景と、上品な青紫のボタン（従来の Clear Dawn の雰囲気） | 未実装（背景画像は配置済み） |
+| エレガント | 白い大理石の背景・白いカード・青紫のボタン（グラデーション）・明朝の見出し。サイドバーは従来どおり（夜明けのグラデーションと星・月の飾り） | 選べる（`data-cd-theme="elegant"`） |
 | 季節 | 春は桜・夏は新緑・秋は紅葉・冬は雪景色。背景とアクセントを季節で自動変更。「季節に合わせる／好きな季節で固定」を選べる | 未実装（背景画像は配置済み） |
 | スポーツ | 野球・サッカー・バスケットボールなどから選ぶ。競技のイラストやシルエットを背景にし、ボタンの配色も変える | 未実装（背景画像は野球・サッカー・バスケットボールを配置済み） |
-| 和モダン | 和紙・水墨画・生成り。以前の和風背景（`public/images/backgrounds/cd-wa-*`）を使う | 選べる（設定 > 外観）。新しい背景 `cd-theme-japanese-modern-*` への差し替えは「和モダン」の段階で決める |
+| 和モダン | 和紙・水墨画・生成り。以前の和風背景（`public/images/backgrounds/cd-wa-*`）を使う。サイドバーは生成り（月の飾りなし） | 選べる（設定 > 外観）。新しい背景 `cd-theme-japanese-modern-*` への差し替えは「和モダン」の段階で決める |
 
 ## スタンダードの色
 
@@ -39,7 +39,7 @@ Clear Dawn は「毎日迷わず使えるか」を最優先にする。**画面�
 | 主な操作 | `--cd-theme-accent(-hover)` / `-accent-fill(-hover)`（塗り。グラデーションも可） / `-accent-image(-hover)`（共通のボタン部品の塗りに重ねるグラデーション。単色のテーマは `none`） / `-on-accent` / `-accent-soft` / `-accent-shadow` / `-focus-ring` / `-selected` / `-segment(-hover)` / `-track` |
 | 飾り・段階の印 | `--cd-theme-highlight` / `-highlight-fill` / `-highlight-line` / `-highlight-ring` / `-highlight-ink`（スタンダードは主な色、和モダンは金） |
 | 背景の上の操作 | `--cd-theme-control-bg(-hover)` / `-control-line` / `-control-shadow` / `-control-blur` |
-| 枠 | `--cd-theme-header-bg` / `-nav-*`（下のナビ） / `-sidebar-*`（サイドバー。`-sidebar-decor` は星と月の飾りの表示） / `-offline-bg` |
+| 枠 | `--cd-theme-header-bg` / `-nav-*`（下のナビ） / `-sidebar-*`（サイドバー。`-sidebar-decor` は星と月の飾りの表示。従来の夜明けのサイドバーと星・月の飾りはエレガントだけ） / `-offline-bg` |
 | 書体 | `--cd-theme-title-font` / `-title-tracking` / `-wordmark-font` / `-wordmark-weight` / `-wordmark-tracking` |
 | マトリクス・グラフ | `--cd-theme-matrix-*` / `--cd-theme-chart-*`（`-chart-area` は折れ線の下の塗り） |
 | 意味を持つ色（変えない） | `--cd-sem-*` / `--cd-pfc-*` |
@@ -83,7 +83,7 @@ shadcn/ui の色（`--primary` など）と従来の `--cd-ink` / `--cd-primary`
 
 | 部分 | 場所 |
 |---|---|
-| 選べるテーマ（値・名前・説明の正） | `app/Enums/AppTheme.php`（今は `standard` / `wa`） |
+| 選べるテーマ（値・名前・説明の正） | `app/Enums/AppTheme.php`（今は `standard` / `elegant` / `wa`） |
 | 保存先 | `users.theme`（既定 `standard`。利用者ごと） |
 | 設定画面 | 設定 > 外観（`settings/appearance`。`AppearanceController`）。テーマごとの見本（`components/settings/ThemePreview.vue`）を並べる |
 | 最初の表示 | `app.blade.php` が `<html data-cd-theme="…">` をサーバー側で付ける（読み込み後の切り替わりで一瞬スタンダードが見えないように）。ログインしていない画面はスタンダード |
@@ -91,12 +91,14 @@ shadcn/ui の色（`--primary` など）と従来の `--cd-ink` / `--cd-primary`
 | 選んだとき | 保存を待たずに属性を書き換えてすぐ反映し、裏で保存する。保存できなければ（入力エラー・サーバーのエラー・通信の失敗）元のテーマに戻す。保存できたら先読みしたページを捨てる |
 
 テーマを足すときは、`AppTheme` に値を足し、`clear-dawn-theme.css` に `[data-cd-theme='…']` のブロック（背景画像のトークンを含む）を足す。
+スタンダードで他のトークンを指しているもの（`var(--cd-theme-…)`）は、新しいテーマのブロックでも自分の値を書く
+（書かないと設定のプレビューで `<html>` のテーマの値が混ざる。`tests/Unit/ThemeTokensContractTest.php` で確かめる）。
 画面のコンポーネントは変えない。
 
 ## 開発の順番
 
 1. **スタンダードを正式なデザイン基準として完成させる**（食事画面 → 今日・コンディション・実行/練習・共通のナビ）… 済み
 2. テーマ切り替えの基盤（設定 > 外観。テーマのプレビューを並べ、選ぶと全画面にすぐ反映。利用者ごとに保存）… 済み
-3. エレガント → 季節 → スポーツ → 和モダン の順に追加
+3. エレガント（済み） → 季節 → スポーツ → 和モダン の順に追加
 
 テーマを変えても「今日」「食事」「コンディション」「実行・練習」の操作位置は変わらない。

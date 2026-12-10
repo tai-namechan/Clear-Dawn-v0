@@ -188,7 +188,7 @@ class SidebarSpacingContractTest extends TestCase
         $this->assertStringContainsString(
             'hsl(255 24% 76%) 100%',
             $theme,
-            'Wa-modern theme keeps the original dawn gradient ending in pale lavender',
+            'Elegant theme keeps the original dawn gradient ending in pale lavender',
         );
         $this->assertStringNotContainsString(
             '--cd-header-text: var(--cd-sidebar-text)',
