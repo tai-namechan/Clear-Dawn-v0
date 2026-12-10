@@ -207,3 +207,17 @@ test('the running-session controls sit above the mobile navigation', () => {
         /\.cd-session-actionbar \{[^}]*bottom: calc\(4\.6rem \+ env\(safe-area-inset-bottom\)\)/,
     );
 });
+
+test('long pages can scroll their last part above the mobile navigation', () => {
+    // ページの一番外の h-full は高さが画面に固定され、はみ出した中身には下部ナビ分の余白が付かない。
+    // 中身の長さまで伸ばして、いちばん下までスクロールしたときに最後の部分が下部ナビに隠れないようにする。
+    const css = source('resources/css/clear-dawn-hero.css');
+    assert.match(
+        css,
+        /\.cd-clear-app > \.h-full \{\s*min-height: min-content;/,
+    );
+    assert.match(
+        css,
+        /@media \(max-width: 767px\) \{\s*\.cd-clear-app \{\s*padding-bottom: calc\(4\.5rem \+ env\(safe-area-inset-bottom\)\);/,
+    );
+});
