@@ -22,6 +22,7 @@
 
 - 文字コードは UTF-8。拡張子は `.json`。貼り付けでも受け付ける。
 - 先頭に `"format": "clear-dawn-plan"` と `"version": 1` を必ず書く。形式を変えるときは `version` を上げ、古い版も読めるようにする。
+- 下の例は、このページの検証をすべて満たす（AI に渡す説明文にもこの例を使う。5-2 で、この例がそのまま取り込めることをテストで確かめる）。
 
 ## ファイルの形
 
@@ -30,11 +31,11 @@
   "format": "clear-dawn-plan",
   "version": 1,
   "program": {
-    "name": "ヴァイオリン復帰プログラム（10週）",
+    "name": "ヴァイオリン復帰（例・2週）",
     "purpose": "10/1 のレッスン復帰までに、音・弓・譜読みを作り直す",
     "design_philosophy": "上げるのは原則 1 軸"
   },
-  "schedule": { "starts_on": "2026-07-27", "ends_on": "2026-10-01" },
+  "schedule": { "starts_on": "2026-07-27", "ends_on": "2026-08-09" },
   "items": [
     { "key": "scale", "name": "音階", "category": "music", "tracking": "duration" }
   ],
@@ -42,7 +43,8 @@
     { "name": "再接触", "intent": "base", "weeks": [1, 2], "progression_conditions": "開放弦が毎日続く" }
   ],
   "weeks": [
-    { "number": 1, "intent": "毎日触る" }
+    { "number": 1, "intent": "毎日触る" },
+    { "number": 2, "intent": "音を揃える" }
   ],
   "days": [
     {
@@ -66,7 +68,8 @@
     }
   ],
   "week_prescriptions": [
-    { "week": 1, "ref": "scale-a", "fixed_load": 60, "load_unit": "bpm", "intent": "G dur", "note": "♩=60" }
+    { "week": 1, "ref": "scale-a", "fixed_load": 60, "load_unit": "bpm", "intent": "G dur", "note": "♩=60" },
+    { "week": 2, "ref": "scale-a", "fixed_load": 66, "load_unit": "bpm", "intent": "G dur", "note": "♩=66" }
   ],
   "constraints": [
     { "key": "V1", "description": "痛みが出たらその日は弾かない" }
