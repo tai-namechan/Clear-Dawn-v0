@@ -124,6 +124,20 @@ class ThemeTokensContractTest extends TestCase
     }
 
     /**
+     * エレガントのマトリクスは和モダンと同じ配色。
+     */
+    public function test_elegant_matrix_matches_wa_modern(): void
+    {
+        $elegant = $this->declarationsFor(AppTheme::Elegant->value);
+        $wa = $this->declarationsFor(AppTheme::Wa->value);
+
+        foreach (['header', 'line', 'row-header', 'surface', 'cell-hover', 'font', 'stroke'] as $part) {
+            $token = "--cd-theme-matrix-{$part}";
+            $this->assertSame($wa[$token], $elegant[$token], $token);
+        }
+    }
+
+    /**
      * clear-dawn-theme.css の規則（セレクタと中身）。最初の規則がスタンダード。
      *
      * @return list<array{selectors: list<string>, body: string}>

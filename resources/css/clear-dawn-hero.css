@@ -25,39 +25,7 @@
     }
 }
 
-/* 和モダンの背景（画面ごとの和紙の絵）。食事は記録が主役なので無地。 */
-:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-today {
-    background-image: url('/images/backgrounds/cd-wa-today-sp.webp');
-}
-:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-food {
-    background-image: url('/images/backgrounds/cd-wa-food-sp.webp');
-}
-:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-condition {
-    background-image: url('/images/backgrounds/cd-wa-condition-sp.webp');
-}
-:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-practice {
-    background-image: url('/images/backgrounds/cd-wa-practice-sp.webp');
-}
-:root[data-cd-theme='wa'] .cd-clear-app.cd-wa-settings {
-    background-image: url('/images/backgrounds/cd-wa-settings-sp.webp');
-}
-@media (min-width: 768px) {
-    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-today {
-        background-image: url('/images/backgrounds/cd-wa-today-pc.webp');
-    }
-    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-food {
-        background-image: url('/images/backgrounds/cd-wa-food-pc.webp');
-    }
-    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-condition {
-        background-image: url('/images/backgrounds/cd-wa-condition-pc.webp');
-    }
-    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-practice {
-        background-image: url('/images/backgrounds/cd-wa-practice-pc.webp');
-    }
-    :root[data-cd-theme='wa'] .cd-clear-app.cd-wa-settings {
-        background-image: url('/images/backgrounds/cd-wa-settings-pc.webp');
-    }
-}
+/* 食事は記録が主役なので、どのテーマでも無地（数字と一覧を読みやすく）。 */
 .cd-clear-app.cd-wa-plain {
     background-image: none;
     box-shadow: none;
@@ -825,14 +793,14 @@ span.cd-pfc-bar {
         align-items: center;
     }
 }
+/* ログイン中に開く確認画面など。和モダンではアプリと同じ背景を敷く。 */
 :root[data-cd-theme='wa'] .cd-auth {
-    background: var(--cd-theme-bg)
-        url('/images/backgrounds/cd-wa-settings-sp.webp') center top / cover
-        no-repeat;
+    background: var(--cd-theme-bg) var(--cd-theme-bg-image-sp) center top /
+        cover no-repeat;
 }
 @media (min-width: 768px) {
     :root[data-cd-theme='wa'] .cd-auth {
-        background-image: url('/images/backgrounds/cd-wa-settings-pc.webp');
+        background-image: var(--cd-theme-bg-image-pc);
     }
 }
 .cd-auth-inner {

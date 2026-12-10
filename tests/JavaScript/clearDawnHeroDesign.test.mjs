@@ -149,28 +149,24 @@ test('every theme has a phone and a desktop background', () => {
     );
 });
 
-test('each screen keeps its wa-modern background for the wa theme only', () => {
-    for (const scene of [
-        'today',
-        'food',
-        'condition',
-        'practice',
-        'settings',
-    ]) {
-        for (const size of ['sp', 'pc']) {
-            const file = `public/images/backgrounds/cd-wa-${scene}-${size}.webp`;
-            assert.equal(existsSync(resolve(root, file)), true, file);
-        }
-    }
-
+test('every theme paints one background on every screen except meals', () => {
     const app = source('resources/js/layouts/app/AppSidebarLayout.vue');
     assert.match(app, /backgroundScene\(page\.component\)/);
     assert.match(app, /cd-wa-bg cd-wa-\$\{scene\.value\}/);
 
+    // 和モダンも画面ごとの絵ではなく、テーマの背景（cd-theme-japanese-modern）を全画面に敷く。
     const css = source('resources/css/clear-dawn-hero.css');
-    assert.match(
+    assert.doesNotMatch(
         css,
-        /:root\[data-cd-theme='wa'\] \.cd-clear-app\.cd-wa-food \{\s*background-image: url\('\/images\/backgrounds\/cd-wa-food-sp\.webp'\)/,
+        /:root\[data-cd-theme='wa'\] \.cd-clear-app\.cd-wa-/,
+    );
+    assert.doesNotMatch(
+        css,
+        /cd-wa-(today|food|condition|practice|settings)-(sp|pc)\.webp/,
+    );
+    assert.match(
+        source('resources/css/clear-dawn-theme.css'),
+        /\[data-cd-theme='wa'\] \{[^}]*--cd-theme-bg-image-sp: url\(\s*'\/images\/backgrounds\/themes\/cd-theme-japanese-modern-sp\.webp'\s*\);/,
     );
     assert.match(
         css,

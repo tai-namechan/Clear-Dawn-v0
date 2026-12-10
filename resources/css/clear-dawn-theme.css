@@ -231,11 +231,12 @@
     --cd-theme-wordmark-weight: 500;
     --cd-theme-wordmark-tracking: 0.14em;
 
-    --cd-theme-matrix-header: #5a56b0;
-    --cd-theme-matrix-line: #cfcbe0;
-    --cd-theme-matrix-row-header: #efedf6;
-    --cd-theme-matrix-surface: #ffffff;
-    --cd-theme-matrix-cell-hover: #ecebf8;
+    /* マトリクスは和モダンと同じ（濃い紫の見出しと線・薄紫の行見出し・生成りのマス） */
+    --cd-theme-matrix-header: #5b5577;
+    --cd-theme-matrix-line: #5b5577;
+    --cd-theme-matrix-row-header: #d6d3de;
+    --cd-theme-matrix-surface: #fcf9f1;
+    --cd-theme-matrix-cell-hover: #d6d3de;
     --cd-theme-matrix-font: var(--cd-font-handwriting);
     --cd-theme-matrix-stroke: 0.45px;
 
@@ -606,13 +607,12 @@
 
 /*
  * 和モダン: 和紙の背景・生成りのカード・紫の操作色・金の飾り・明朝の見出し・生成りのサイドバー。
- * アプリの背景画像は画面ごと（clear-dawn-hero.css の「和モダンの背景」）。下の画像はプレビュー用。
  */
 [data-cd-theme='wa'] {
     --cd-theme-bg: #faf7f1;
     --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(250, 247, 241, 0.38);
-    --cd-theme-bg-image-sp: url('/images/backgrounds/cd-wa-today-sp.webp');
-    --cd-theme-bg-image-pc: url('/images/backgrounds/cd-wa-today-pc.webp');
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-japanese-modern-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-japanese-modern-pc.webp');
     --cd-theme-card: #fdfaf4;
     --cd-theme-soft: rgba(253, 250, 244, 0.97);
     --cd-theme-card-edge: rgba(150, 128, 92, 0.24);
