@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Bot, ShieldCheck, SlidersHorizontal, User } from '@lucide/vue';
+import {
+    Bot,
+    Palette,
+    ShieldCheck,
+    SlidersHorizontal,
+    User,
+} from '@lucide/vue';
 import type { Component } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
 import { edit as editAiUsage } from '@/routes/ai-usage';
+import { edit as editAppearance } from '@/routes/appearance';
 import { index as lifeAreasIndex } from '@/routes/life-areas';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
@@ -25,6 +32,12 @@ const sidebarNavItems: SettingsNavItem[] = [
         description: '名前・メールアドレスなど',
         icon: User,
         href: editProfile(),
+    },
+    {
+        title: '外観',
+        description: 'テーマ（色と背景）',
+        icon: Palette,
+        href: editAppearance(),
     },
     {
         title: 'セキュリティ',

@@ -16,6 +16,8 @@ UI 仕様書 v2「画像・素材仕様」を移植したもの。
 public/images/
     backgrounds/
         paper-marble-mist.png
+        themes/
+            cd-theme-{name}-{pc|sp}.webp
     decorations/
         moon-glow.png
         stars-soft.png
@@ -39,6 +41,25 @@ M0 で配置済みの素材は上記 `backgrounds/` と `decorations/` 配下の
 
 - ナビアイコンは原則 `@lucide/vue` コンポーネントを使用する。
   `icons/` 配下の SVG ファイルは Lucide にない独自アイコンが必要になった場合のみ追加する
+
+### テーマ背景（WebP）
+
+`public/images/backgrounds/themes/` に、テーマごとの全面背景を置く。UI の後ろ（全画面の最背面）に敷く前提の素材。
+
+- `-pc`: 横長 1920×1080、`-sp`: 縦長 1080×1920。幅 768px 未満は SP、以上は PC を使う（`cd-wa-*` と同じ切り替え基準）
+- PNG の原本はリポジトリに入れない（WebP のみ）
+
+| `{name}` | 内容 |
+|---|---|
+| `standard` | スタンダード（白・淡い青） |
+| `elegant-marble` | エレガント（白大理石） |
+| `season-spring` / `season-summer` / `season-autumn` / `season-winter` | 季節（桜・青葉・紅葉・雪） |
+| `sports-baseball` / `sports-soccer` / `sports-basketball` | スポーツ |
+| `japanese-modern` | 和モダン |
+
+- `background-size: cover; background-position: center;` で敷き、単色のフォールバック色を指定する
+- カードは不透明な白系のままにし、本文を絵柄の上に直接載せない。情報量の多い画面では 20〜45% の白オーバーレイを重ねてよい
+- テーマで変えるのはアクセント色まで。状態色（警告・ステータス・PFC など）は上書きしない
 
 ## ルール
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AppTheme;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,6 +28,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
  * @property string|null $timezone
+ * @property AppTheme $theme
  * @property int $memory_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -44,6 +46,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
+     * 作成直後（DB から読み直す前）でもテーマが決まっているよう、DB の既定値と揃える。
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'theme' => 'standard',
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -54,6 +65,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'theme' => AppTheme::class,
         ];
     }
 

@@ -1,31 +1,90 @@
 import type { NutritionChartPoint } from '@/types/routine';
 
-/**
- * ECharts 向け hex（CSS 変数は ECharts が解決できないため）。
- * スタンダードのテーマの --cd-theme-chart-* と同じ値（resources/css/clear-dawn-theme.css）。
- * PFC の色は意味を持つ色なので、テーマで変えない。
- */
-export const CHART_COLORS = {
+/** スタンダードのテーマのグラフの色（--cd-theme-chart-* と同じ値であることをテストで確かめる）。 */
+const STANDARD_CHART_COLORS = {
     primary: '#0878DA',
     secondary: '#4D8FCB',
     tertiary: '#7FA8D6',
     light: '#B9CDE4',
-    protein: '#3F9A70',
-    fat: '#D58A38',
-    carbs: '#3B82C4',
     grid: '#EEF0F3',
     axis: '#D5DBE2',
     label: '#5F6672',
     primaryArea: 'rgba(8, 120, 218, 0.07)',
 } as const;
 
-/** 筋力チャート系列（主な色の系統のみ・黒禁止） */
-export const STRENGTH_SERIES_COLORS = [
-    CHART_COLORS.primary,
-    CHART_COLORS.tertiary,
-    CHART_COLORS.light,
-    CHART_COLORS.secondary,
-] as const;
+type ThemeChartRole = keyof typeof STANDARD_CHART_COLORS;
+
+const THEME_CHART_TOKENS: Record<ThemeChartRole, string> = {
+    primary: '--cd-theme-chart-primary',
+    secondary: '--cd-theme-chart-secondary',
+    tertiary: '--cd-theme-chart-tertiary',
+    light: '--cd-theme-chart-light',
+    grid: '--cd-theme-chart-grid',
+    axis: '--cd-theme-chart-axis',
+    label: '--cd-theme-chart-label',
+    primaryArea: '--cd-theme-chart-area',
+};
+
+/**
+ * いまのテーマのグラフの色を <html> のトークンから読む。
+ * 読めないとき（CSS の読み込み前・テスト環境）はスタンダードの値を使う。
+ */
+function themeChartColor(role: ThemeChartRole): string {
+    if (typeof document === 'undefined') {
+        return STANDARD_CHART_COLORS[role];
+    }
+
+    const value = getComputedStyle(document.documentElement)
+        .getPropertyValue(THEME_CHART_TOKENS[role])
+        .trim();
+
+    return value !== '' ? value : STANDARD_CHART_COLORS[role];
+}
+
+/**
+ * ECharts 向けの色。ECharts は CSS 変数を解決できないため値で渡す。
+ * テーマで変わる色は読むたびにトークンから取るので、テーマを変えたあとに描いたグラフは新しい色になる。
+ * PFC の色は意味を持つ色なので、テーマで変えない（pfcColors.ts と同じ値）。
+ */
+export const CHART_COLORS = {
+    get primary(): string {
+        return themeChartColor('primary');
+    },
+    get secondary(): string {
+        return themeChartColor('secondary');
+    },
+    get tertiary(): string {
+        return themeChartColor('tertiary');
+    },
+    get light(): string {
+        return themeChartColor('light');
+    },
+    protein: '#3F9A70',
+    fat: '#D58A38',
+    carbs: '#3B82C4',
+    get grid(): string {
+        return themeChartColor('grid');
+    },
+    get axis(): string {
+        return themeChartColor('axis');
+    },
+    get label(): string {
+        return themeChartColor('label');
+    },
+    get primaryArea(): string {
+        return themeChartColor('primaryArea');
+    },
+};
+
+/** 筋力チャートの系列の色（主な色の系統のみ・黒禁止）。 */
+export function strengthSeriesColors(): string[] {
+    return [
+        CHART_COLORS.primary,
+        CHART_COLORS.tertiary,
+        CHART_COLORS.light,
+        CHART_COLORS.secondary,
+    ];
+}
 
 export function eachDateInclusive(from: string, to: string): string[] {
     if (!from || !to || from > to) {

@@ -23,7 +23,7 @@ import BodyStoryExportButton from '@/components/records/BodyStoryExportButton.vu
 import { Button } from '@/components/ui/button';
 import {
     CHART_COLORS,
-    STRENGTH_SERIES_COLORS,
+    strengthSeriesColors,
     chartAxisLabel,
     chartAxisLine,
     chartLegend,
@@ -67,7 +67,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const chartColors = [...STRENGTH_SERIES_COLORS];
+const chartColors = strengthSeriesColors();
 
 function metricValue(list: DailyMetricEntry[], key: string): number | null {
     const entry = list.find((item) => item.metric.key === key);

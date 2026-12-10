@@ -82,19 +82,33 @@ test('primary Clear Dawn pages use the hero design', () => {
 
 test('the standard theme is the default and the wa-modern theme keeps the washi look', () => {
     const theme = source('resources/css/clear-dawn-theme.css');
-    // スタンダード（白・青）は :root の既定値。
-    assert.match(theme, /:root \{[^}]*--cd-theme-accent: #0878da;/);
-    assert.match(theme, /:root \{[^}]*--cd-theme-bg: #f5f6f8;/);
-    assert.match(theme, /:root \{[^}]*--cd-theme-card: #ffffff;/);
-    assert.match(theme, /:root \{[^}]*--cd-theme-ink: #20242b;/);
-    // 和モダンは同じトークンを上書きする（以前の Clear Dawn の見た目）。
+    // スタンダード（白・青）は :root の既定値。設定のプレビュー用に属性でも選べる。
+    const standard = /:root,\s*\[data-cd-theme='standard'\] \{[^}]*/;
     assert.match(
         theme,
-        /:root\[data-cd-theme='wa'\] \{[^}]*--cd-theme-accent: #6f68ad;/,
+        new RegExp(`${standard.source}--cd-theme-accent: #0878da;`),
+    );
+    assert.match(
+        theme,
+        new RegExp(`${standard.source}--cd-theme-bg: #f5f6f8;`),
+    );
+    assert.match(
+        theme,
+        new RegExp(`${standard.source}--cd-theme-card: #ffffff;`),
+    );
+    assert.match(
+        theme,
+        new RegExp(`${standard.source}--cd-theme-ink: #20242b;`),
+    );
+    // 和モダンは同じトークンを上書きする（以前の Clear Dawn の見た目）。
+    // :root に限らないので、プレビューの要素に付けてもその中だけ和モダンになる。
+    assert.match(
+        theme,
+        /\n\[data-cd-theme='wa'\] \{[^}]*--cd-theme-accent: #6f68ad;/,
     );
     // 意味を持つ色はテーマで変えない。
     assert.doesNotMatch(
-        theme.slice(theme.indexOf(":root[data-cd-theme='wa']")),
+        theme.slice(theme.indexOf("\n[data-cd-theme='wa']")),
         /--cd-sem-/,
     );
 
@@ -102,6 +116,37 @@ test('the standard theme is the default and the wa-modern theme keeps the washi 
     assert.match(app, /@import '\.\/clear-dawn-theme\.css';/);
     assert.match(app, /--primary: var\(--cd-theme-accent\);/);
     assert.match(app, /--background: var\(--cd-theme-bg\);/);
+});
+
+test('every theme has a phone and a desktop background', () => {
+    for (const name of ['standard']) {
+        for (const size of ['sp', 'pc']) {
+            const file = `public/images/backgrounds/themes/cd-theme-${name}-${size}.webp`;
+            assert.equal(existsSync(resolve(root, file)), true, file);
+        }
+    }
+
+    const theme = source('resources/css/clear-dawn-theme.css');
+    assert.match(
+        theme,
+        /--cd-theme-bg-image-sp: url\('\/images\/backgrounds\/themes\/cd-theme-standard-sp\.webp'\);/,
+    );
+
+    // アプリの地はスマホでは縦長、768px 以上では横長の画像を敷く。
+    const css = source('resources/css/clear-dawn-hero.css');
+    assert.match(
+        css,
+        /\.cd-clear-app\.cd-wa-bg \{[^}]*background-image: var\(--cd-theme-bg-image-sp\);/,
+    );
+    assert.match(
+        css,
+        /@media \(min-width: 768px\) \{\s*\.cd-clear-app\.cd-wa-bg \{\s*background-image: var\(--cd-theme-bg-image-pc\);/,
+    );
+    // 食事は記録が主役なので、どのテーマでも無地（画像の規則より後ろで打ち消す）。
+    assert.ok(
+        css.indexOf('.cd-clear-app.cd-wa-plain {') >
+            css.indexOf('background-image: var(--cd-theme-bg-image-pc);'),
+    );
 });
 
 test('each screen keeps its wa-modern background for the wa theme only', () => {

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
     CHART_COLORS,
-    STRENGTH_SERIES_COLORS,
+    strengthSeriesColors,
     chartAxisLabel,
     chartAxisLine,
     chartLegend,
@@ -62,7 +62,7 @@ const periodOptions: { value: Exclude<Period, null>; label: string }[] = [
     { value: 'year', label: '年' },
 ];
 
-const chartColors = [...STRENGTH_SERIES_COLORS];
+const chartColors = strengthSeriesColors();
 
 const itemNames = computed(() =>
     [...new Set(props.chartPoints.map((point) => point.item_name))].sort(),

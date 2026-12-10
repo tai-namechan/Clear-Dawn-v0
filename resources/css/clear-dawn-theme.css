@@ -5,11 +5,14 @@
  * 画面の構成と操作の位置は全テーマ共通。部品はここで決めた --cd-theme-* だけを使い、色を直書きしない。
  *
  * - :root がスタンダード（白・青の iOS らしいデザイン）。既定のテーマ。
- * - 他のテーマは <html data-cd-theme="…"> で同じトークンを上書きする。
+ * - 他のテーマは <html data-cd-theme="…"> で同じトークンを上書きする（値は App\Enums\AppTheme）。
+ * - セレクタを :root に限らないのは、設定 > 外観のプレビューのように、要素に data-cd-theme を付けると
+ *   その中だけ別のテーマで描けるようにするため（中では --cd-theme-* を直接使う）。
  * - PFC・エラー・目標の超過など意味を持つ色（--cd-sem-* と --cd-pfc-*）はテーマで変えない。
  * - 下から出すシートなどアプリの枠の外に描かれる部品でも効くよう、トークンは :root（<html>）に置く。
  */
-:root {
+:root,
+[data-cd-theme='standard'] {
     --cd-font-gothic:
         'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
         'Yu Gothic UI', 'Yu Gothic', Meiryo, system-ui, -apple-system,
@@ -22,6 +25,9 @@
     /* 地とカード */
     --cd-theme-bg: #f5f6f8;
     --cd-theme-bg-veil: none; /* 背景画像の上にかける薄い膜（box-shadow） */
+    /* 画面の背景画像（縦長＝スマホ / 横長＝PC。public/images/backgrounds/themes/） */
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-standard-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-standard-pc.webp');
     --cd-theme-card: #ffffff;
     --cd-theme-soft: #ffffff; /* 要約などのカード */
     --cd-theme-card-edge: #e3e6ea;
@@ -114,6 +120,7 @@
     --cd-theme-chart-grid: #eef0f3;
     --cd-theme-chart-axis: #d5dbe2;
     --cd-theme-chart-label: #5f6672;
+    --cd-theme-chart-area: rgba(8, 120, 218, 0.07); /* 折れ線の下の塗り */
 
     /* 意味を持つ色（テーマで変えない） */
     --cd-sem-over: #b42318; /* 目標の超過・エラー */
@@ -124,11 +131,13 @@
 
 /*
  * 和モダン: 和紙の背景・生成りのカード・紫の操作色・金の飾り・明朝の見出し（以前の Clear Dawn の見た目）。
- * 背景画像は画面ごと（clear-dawn-hero.css の「和モダンの背景」）。
+ * アプリの背景画像は画面ごと（clear-dawn-hero.css の「和モダンの背景」）。下の画像はプレビュー用。
  */
-:root[data-cd-theme='wa'] {
+[data-cd-theme='wa'] {
     --cd-theme-bg: #faf7f1;
     --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(250, 247, 241, 0.38);
+    --cd-theme-bg-image-sp: url('/images/backgrounds/cd-wa-today-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/cd-wa-today-pc.webp');
     --cd-theme-card: #fdfaf4;
     --cd-theme-soft: rgba(253, 250, 244, 0.97);
     --cd-theme-card-edge: rgba(150, 128, 92, 0.24);
@@ -228,4 +237,5 @@
     --cd-theme-chart-grid: #e9e6ec;
     --cd-theme-chart-axis: #cec9d3;
     --cd-theme-chart-label: #716d79;
+    --cd-theme-chart-area: rgba(91, 85, 119, 0.07);
 }

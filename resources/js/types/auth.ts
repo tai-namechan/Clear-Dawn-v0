@@ -2,6 +2,8 @@ export type SharedUser = {
     id: number;
     name: string;
     email: string;
+    /** 見た目のテーマ（App\Enums\AppTheme の値） */
+    theme: string;
 };
 
 export type User = SharedUser & {
