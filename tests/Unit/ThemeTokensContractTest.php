@@ -75,6 +75,29 @@ class ThemeTokensContractTest extends TestCase
         }
     }
 
+    /**
+     * 従来のサイドバー（夜明けのグラデーションと星・月の飾り）はエレガントだけ。
+     */
+    public function test_moon_and_stars_only_decorate_the_elegant_sidebar(): void
+    {
+        $this->assertStringContainsString('--cd-theme-sidebar-decor: none;', $this->standardBlock());
+
+        foreach (AppTheme::cases() as $theme) {
+            if ($theme === AppTheme::Standard) {
+                continue;
+            }
+
+            $expected = $theme === AppTheme::Elegant ? 'block' : 'none';
+            $this->assertStringContainsString(
+                "--cd-theme-sidebar-decor: {$expected};",
+                $this->themeBlock($theme->value),
+                "{$theme->value} のサイドバーの飾り",
+            );
+        }
+
+        $this->assertStringContainsString('hsl(255 24% 76%) 100%', $this->themeBlock(AppTheme::Elegant->value));
+    }
+
     private function css(): string
     {
         return (string) file_get_contents(resource_path('css/clear-dawn-theme.css'));

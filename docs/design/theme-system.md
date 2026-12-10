@@ -10,10 +10,10 @@ Clear Dawn は「毎日迷わず使えるか」を最優先にする。**画面�
 | テーマ | 見た目 | 状態 |
 |---|---|---|
 | **スタンダード（標準）** | 白・青・グレーの iOS らしいデザイン。視認性と操作性を最優先 | 既定。全画面に適用済み |
-| エレガント | 白い大理石の背景・白いカード・青紫のボタン（グラデーション）・明朝の見出し（従来の Clear Dawn の雰囲気を白基調で） | 選べる（`data-cd-theme="elegant"`） |
+| エレガント | 白い大理石の背景・白いカード・青紫のボタン（グラデーション）・明朝の見出し。サイドバーは従来どおり（夜明けのグラデーションと星・月の飾り） | 選べる（`data-cd-theme="elegant"`） |
 | 季節 | 春は桜・夏は新緑・秋は紅葉・冬は雪景色。背景とアクセントを季節で自動変更。「季節に合わせる／好きな季節で固定」を選べる | 未実装（背景画像は配置済み） |
 | スポーツ | 野球・サッカー・バスケットボールなどから選ぶ。競技のイラストやシルエットを背景にし、ボタンの配色も変える | 未実装（背景画像は野球・サッカー・バスケットボールを配置済み） |
-| 和モダン | 和紙・水墨画・生成り。以前の和風背景（`public/images/backgrounds/cd-wa-*`）を使う | 選べる（設定 > 外観）。新しい背景 `cd-theme-japanese-modern-*` への差し替えは「和モダン」の段階で決める |
+| 和モダン | 和紙・水墨画・生成り。以前の和風背景（`public/images/backgrounds/cd-wa-*`）を使う。サイドバーは生成り（月の飾りなし） | 選べる（設定 > 外観）。新しい背景 `cd-theme-japanese-modern-*` への差し替えは「和モダン」の段階で決める |
 
 ## スタンダードの色
 
@@ -39,7 +39,7 @@ Clear Dawn は「毎日迷わず使えるか」を最優先にする。**画面�
 | 主な操作 | `--cd-theme-accent(-hover)` / `-accent-fill(-hover)`（塗り。グラデーションも可） / `-accent-image(-hover)`（共通のボタン部品の塗りに重ねるグラデーション。単色のテーマは `none`） / `-on-accent` / `-accent-soft` / `-accent-shadow` / `-focus-ring` / `-selected` / `-segment(-hover)` / `-track` |
 | 飾り・段階の印 | `--cd-theme-highlight` / `-highlight-fill` / `-highlight-line` / `-highlight-ring` / `-highlight-ink`（スタンダードは主な色、和モダンは金） |
 | 背景の上の操作 | `--cd-theme-control-bg(-hover)` / `-control-line` / `-control-shadow` / `-control-blur` |
-| 枠 | `--cd-theme-header-bg` / `-nav-*`（下のナビ） / `-sidebar-*`（サイドバー。`-sidebar-decor` は星と月の飾りの表示） / `-offline-bg` |
+| 枠 | `--cd-theme-header-bg` / `-nav-*`（下のナビ） / `-sidebar-*`（サイドバー。`-sidebar-decor` は星と月の飾りの表示。従来の夜明けのサイドバーと星・月の飾りはエレガントだけ） / `-offline-bg` |
 | 書体 | `--cd-theme-title-font` / `-title-tracking` / `-wordmark-font` / `-wordmark-weight` / `-wordmark-tracking` |
 | マトリクス・グラフ | `--cd-theme-matrix-*` / `--cd-theme-chart-*`（`-chart-area` は折れ線の下の塗り） |
 | 意味を持つ色（変えない） | `--cd-sem-*` / `--cd-pfc-*` |
