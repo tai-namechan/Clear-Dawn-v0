@@ -39,6 +39,11 @@ final class PlanImportValidator
 
     public const MAX_WEEK_PRESCRIPTIONS = 3000;
 
+    /** 文字列の上限。DB の列に合わせる（string 列は 255、text 列は読める量に抑えて 2000）。 */
+    private const SHORT_TEXT = 255;
+
+    private const LONG_TEXT = 2000;
+
     /** 1 つのプレビューで返すエラーの上限（読める量に抑える）。 */
     public const MAX_ERRORS = 50;
 
@@ -91,9 +96,9 @@ final class PlanImportValidator
             return;
         }
 
-        $this->requiredString($program, 'name', 'program', 255);
-        $this->optionalString($program, 'purpose', 'program', 2000);
-        $this->optionalString($program, 'design_philosophy', 'program', 2000);
+        $this->requiredString($program, 'name', 'program', self::SHORT_TEXT);
+        $this->optionalString($program, 'purpose', 'program', self::LONG_TEXT);
+        $this->optionalString($program, 'design_philosophy', 'program', self::LONG_TEXT);
     }
 
     /**
@@ -158,7 +163,7 @@ final class PlanImportValidator
                 $keys[] = $key;
             }
 
-            $this->requiredString($item, 'name', $path, 255);
+            $this->requiredString($item, 'name', $path, self::SHORT_TEXT);
             $this->requiredEnum($item, 'category', $path, RoutineItemCategory::class);
             $this->requiredEnum($item, 'tracking', $path, TrackingType::class);
         }
@@ -197,7 +202,7 @@ final class PlanImportValidator
                 $this->error("{$path}.number", ($index + 1).' にしてください（週は 1 から順に並べます）');
             }
 
-            $this->optionalString($week, 'intent', $path, 2000);
+            $this->optionalString($week, 'intent', $path, self::SHORT_TEXT);
         }
 
         if ($period !== null) {
@@ -231,9 +236,9 @@ final class PlanImportValidator
                 continue;
             }
 
-            $this->requiredString($phase, 'name', $path, 255);
+            $this->requiredString($phase, 'name', $path, self::SHORT_TEXT);
             $this->requiredEnum($phase, 'intent', $path, PhaseIntent::class);
-            $this->optionalString($phase, 'progression_conditions', $path, 2000);
+            $this->optionalString($phase, 'progression_conditions', $path, self::LONG_TEXT);
 
             $phaseWeeks = $phase['weeks'] ?? null;
 
@@ -269,7 +274,7 @@ final class PlanImportValidator
 
     /**
      * @param  list<string>  $itemKeys
-     * @return list<string> 週別処方から指せる ref
+     * @return array<string, bool> 週別処方から指せる ref => その種目に基準リフト（reference_lift）があるか
      */
     private function validateDays(mixed $days, array $itemKeys): array
     {
@@ -304,7 +309,7 @@ final class PlanImportValidator
                 $codes[] = $code;
             }
 
-            $this->requiredString($day, 'name', $path, 255);
+            $this->requiredString($day, 'name', $path, self::SHORT_TEXT);
             $assignment = $this->requiredEnum($day, 'assignment', $path, DayAssignmentMode::class);
 
             if ($assignment === DayAssignmentMode::WeekdayFixed->value) {
@@ -317,7 +322,7 @@ final class PlanImportValidator
 
             $this->optionalEnum($day, 'priority', $path, DayPriorityTier::class);
             $this->optionalBool($day, 'optional', $path);
-            $this->optionalString($day, 'note', $path, 2000);
+            $this->optionalString($day, 'note', $path, self::LONG_TEXT);
 
             if (array_key_exists('minutes', $day)) {
                 $minutes = $day['minutes'];
@@ -329,7 +334,7 @@ final class PlanImportValidator
             }
 
             $optionKeys = $this->validateChoice($day['choice'] ?? null, "{$path}.choice");
-            $refs = [...$refs, ...$this->validateSteps($day['steps'] ?? null, $path, $itemKeys, $optionKeys, $refs)];
+            $refs = [...$refs, ...$this->validateSteps($day['steps'] ?? null, $path, $itemKeys, $optionKeys, array_keys($refs))];
         }
 
         return $refs;
@@ -350,8 +355,8 @@ final class PlanImportValidator
             return [];
         }
 
-        $this->requiredString($choice, 'name', $path, 255);
-        $this->optionalString($choice, 'hint', $path, 2000);
+        $this->requiredString($choice, 'name', $path, self::SHORT_TEXT);
+        $this->optionalString($choice, 'hint', $path, self::LONG_TEXT);
 
         $options = $choice['options'] ?? null;
 
@@ -381,8 +386,8 @@ final class PlanImportValidator
                 $keys[] = $key;
             }
 
-            $this->requiredString($option, 'label', $optionPath, 255);
-            $this->optionalString($option, 'description', $optionPath, 2000);
+            $this->requiredString($option, 'label', $optionPath, self::SHORT_TEXT);
+            $this->optionalString($option, 'description', $optionPath, self::LONG_TEXT);
             $this->optionalInt($option, 'minutes', $optionPath, 0, 1440);
         }
 
@@ -393,7 +398,7 @@ final class PlanImportValidator
      * @param  list<string>  $itemKeys
      * @param  list<string>  $optionKeys
      * @param  list<string>  $knownRefs  ほかの DAY で使った ref
-     * @return list<string> この DAY で増えた ref
+     * @return array<string, bool> この DAY で増えた ref => その種目に基準リフトがあるか
      */
     private function validateSteps(mixed $steps, string $dayPath, array $itemKeys, array $optionKeys, array $knownRefs): array
     {
@@ -420,13 +425,15 @@ final class PlanImportValidator
                 continue;
             }
 
-            $this->requiredString($step, 'name', $stepPath, 255);
+            $this->requiredString($step, 'name', $stepPath, self::SHORT_TEXT);
             $this->requiredEnum($step, 'kind', $stepPath, ProgramStepKind::class);
             $this->optionalEnum($step, 'required', $stepPath, RequiredLevel::class);
             $this->optionalInt($step, 'minutes', $stepPath, 0, 1440);
 
-            foreach (['purpose', 'note', 'start_condition', 'completion_condition', 'abort_condition'] as $field) {
-                $this->optionalString($step, $field, $stepPath, 2000);
+            $this->optionalString($step, 'purpose', $stepPath, self::SHORT_TEXT);
+
+            foreach (['note', 'start_condition', 'completion_condition', 'abort_condition'] as $field) {
+                $this->optionalString($step, $field, $stepPath, self::LONG_TEXT);
             }
 
             if (array_key_exists('option', $step) && ! in_array($step['option'], $optionKeys, true)) {
@@ -464,10 +471,10 @@ final class PlanImportValidator
                     $ref = $this->key($item, 'ref', $itemPath);
 
                     if ($ref !== null) {
-                        if (in_array($ref, [...$knownRefs, ...$refs], true)) {
+                        if (in_array($ref, [...$knownRefs, ...array_keys($refs)], true)) {
                             $this->error("{$itemPath}.ref", "\"{$ref}\" が重複しています");
                         }
-                        $refs[] = $ref;
+                        $refs[$ref] = array_key_exists('reference_lift', $item);
                     }
                 }
 
@@ -495,8 +502,10 @@ final class PlanImportValidator
             $this->optionalString($item, $field, $path, 50);
         }
 
-        foreach (['cues', 'note', 'completion_condition', 'abort_condition'] as $field) {
-            $this->optionalString($item, $field, $path, 2000);
+        $this->optionalString($item, 'note', $path, self::SHORT_TEXT);
+
+        foreach (['cues', 'completion_condition', 'abort_condition'] as $field) {
+            $this->optionalString($item, $field, $path, self::LONG_TEXT);
         }
 
         foreach (['amount', 'load'] as $field) {
@@ -529,7 +538,7 @@ final class PlanImportValidator
     }
 
     /**
-     * @param  list<string>  $refs
+     * @param  array<string, bool>  $refs  ref => その種目に基準リフトがあるか
      */
     private function validateWeekPrescriptions(mixed $prescriptions, int $weekCount, array $refs): void
     {
@@ -563,8 +572,11 @@ final class PlanImportValidator
                 $this->error("{$path}.week", '週の番号は 1〜'.$weekCount.' の整数です');
             }
 
-            if (! is_string($ref) || ! in_array($ref, $refs, true)) {
+            if (! is_string($ref) || ! array_key_exists($ref, $refs)) {
                 $this->error("{$path}.ref", '"'.$this->describe($ref).'" という ref は days の種目にありません');
+            } elseif (array_key_exists('percent_of_reference', $prescription) && $prescription['percent_of_reference'] !== null && ! $refs[$ref]) {
+                // 重量は「基準リフトの 1RM × 比」で出すので、比だけでは重量が決まらない。
+                $this->error("{$path}.percent_of_reference", "\"{$ref}\" の種目に基準リフト（reference_lift）がないため、比では重量を決められません");
             }
 
             if (is_int($week) && is_string($ref)) {
@@ -583,8 +595,8 @@ final class PlanImportValidator
             $this->optionalInt($prescription, 'reps', $path, 0, 1000);
             $this->optionalNumber($prescription, 'rpe', $path, 0, 10);
             $this->optionalBool($prescription, 'is_test', $path);
-            $this->optionalString($prescription, 'intent', $path, 255);
-            $this->optionalString($prescription, 'note', $path, 2000);
+            $this->optionalString($prescription, 'intent', $path, self::SHORT_TEXT);
+            $this->optionalString($prescription, 'note', $path, self::SHORT_TEXT);
         }
     }
 
@@ -616,7 +628,7 @@ final class PlanImportValidator
                 $keys[] = $key;
             }
 
-            $this->requiredString($constraint, 'description', $path, 2000);
+            $this->requiredString($constraint, 'description', $path, self::LONG_TEXT);
             $this->optionalString($constraint, 'kind', $path, 50);
 
             if (array_key_exists('params', $constraint) && ! $this->isObject($constraint['params'])) {

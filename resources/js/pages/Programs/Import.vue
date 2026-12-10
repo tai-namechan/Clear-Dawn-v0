@@ -57,10 +57,30 @@ const loadForm = useForm<{ file: File | null; content: string }>({
     content: '',
 });
 
+const fileInput = ref<HTMLInputElement | null>(null);
+
+// ファイルと貼り付けは、あとから使った方だけを送る（直した中身を貼っても、前に選んだファイルが読まれないように）。
 function onFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     loadForm.file = input.files?.[0] ?? null;
+
+    if (loadForm.file !== null) {
+        loadForm.content = '';
+    }
 }
+
+watch(
+    () => loadForm.content,
+    (content) => {
+        if (content.trim() !== '' && loadForm.file !== null) {
+            loadForm.file = null;
+
+            if (fileInput.value !== null) {
+                fileInput.value.value = '';
+            }
+        }
+    },
+);
 
 function load(): void {
     loadForm.post(ProgramImportController.preview.url(), {
@@ -205,6 +225,7 @@ function store(): void {
                                     <input
                                         type="file"
                                         accept=".json,application/json"
+                                        ref="fileInput"
                                         class="sr-only"
                                         data-test="plan-file"
                                         @change="onFileChange"

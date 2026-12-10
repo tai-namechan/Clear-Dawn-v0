@@ -23,6 +23,12 @@ describe('plan import screen', () => {
         assert.match(page, /storeForm\.token = token \?\? ''/);
     });
 
+    it('sends only the input used last (file or pasted text)', () => {
+        const page = read('resources/js/pages/Programs/Import.vue');
+        assert.match(page, /loadForm\.content = '';/);
+        assert.match(page, /loadForm\.file = null;/);
+    });
+
     it('lists problems above the form so they are seen first', () => {
         const page = read('resources/js/pages/Programs/Import.vue');
         assert.ok(

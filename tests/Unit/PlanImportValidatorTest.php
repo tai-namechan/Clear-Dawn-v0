@@ -114,6 +114,31 @@ class PlanImportValidatorTest extends TestCase
 
                 return $plan;
             }, 'days[0].steps[0].items[0].reference_lift: one_rm_bench / one_rm_squat / one_rm_deadlift のどれかにしてください'],
+            '週ごとのメモが列の長さを超える' => [function (array $plan) {
+                $plan['week_prescriptions'][0]['note'] = str_repeat('あ', 256);
+
+                return $plan;
+            }, 'week_prescriptions[0].note: 255 文字以内にしてください'],
+            '週のねらいが列の長さを超える' => [function (array $plan) {
+                $plan['weeks'][0]['intent'] = str_repeat('あ', 256);
+
+                return $plan;
+            }, 'weeks[0].intent: 255 文字以内にしてください'],
+            'STEP の目的が列の長さを超える' => [function (array $plan) {
+                $plan['days'][0]['steps'][0]['purpose'] = str_repeat('あ', 256);
+
+                return $plan;
+            }, 'days[0].steps[0].purpose: 255 文字以内にしてください'],
+            '種目のメモが列の長さを超える' => [function (array $plan) {
+                $plan['days'][0]['steps'][0]['items'][0]['note'] = str_repeat('あ', 256);
+
+                return $plan;
+            }, 'days[0].steps[0].items[0].note: 255 文字以内にしてください'],
+            '基準リフトのない種目に週ごとの比' => [function (array $plan) {
+                $plan['week_prescriptions'][0]['percent_of_reference'] = 0.75;
+
+                return $plan;
+            }, 'week_prescriptions[0].percent_of_reference: "scale-a" の種目に基準リフト（reference_lift）がないため、比では重量を決められません'],
             '単位のない量' => [function (array $plan) {
                 $plan['days'][0]['steps'][0]['items'][0]['amount'] = 5;
 
@@ -131,6 +156,15 @@ class PlanImportValidatorTest extends TestCase
         $errors = (new PlanImportValidator)->validate($break($this->example()));
 
         $this->assertContains($expected, $errors);
+    }
+
+    public function test_weekly_percentages_are_accepted_when_the_item_has_a_reference_lift(): void
+    {
+        $plan = $this->example();
+        $plan['days'][0]['steps'][0]['items'][0]['reference_lift'] = 'one_rm_bench';
+        $plan['week_prescriptions'][0]['percent_of_reference'] = 0.75;
+
+        $this->assertSame([], (new PlanImportValidator)->validate($plan));
     }
 
     public function test_every_problem_is_listed_at_once_up_to_the_limit(): void
