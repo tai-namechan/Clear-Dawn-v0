@@ -250,6 +250,361 @@
 }
 
 /*
+ * 季節とスポーツ: 白いカードのスタンダードを土台に、背景の絵と主な色（とグラフの色）を季節・競技ごとに変える。
+ * 下の共通ブロックがスタンダードと同じ土台（設定のプレビューの中でも土台が混ざらないよう、ここでも書く）。
+ * 背景の絵はスマホ用の色が濃いので、膜を厚めにかけて文字を読みやすくする。
+ */
+[data-cd-theme^='season-'],
+[data-cd-theme^='sports-'] {
+    /* 地とカード */
+    --cd-theme-bg: #f5f6f8;
+    --cd-theme-bg-veil: none; /* 背景画像の上にかける薄い膜（box-shadow） */
+    --cd-theme-card: #ffffff;
+    --cd-theme-soft: #ffffff; /* 要約などのカード */
+    --cd-theme-card-edge: #e3e6ea;
+    --cd-theme-card-edge-hover: #d5dbe2;
+    --cd-theme-card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    --cd-theme-card-radius: 1rem;
+    --cd-theme-card-blur: none;
+    --cd-theme-field: #ffffff; /* 数値の入力欄 */
+    --cd-theme-tile: #f3f5f8; /* 選べるタイル */
+    --cd-theme-tile-hover: #eaeef3;
+
+    /* 線と文字 */
+    --cd-theme-line: #e3e6ea;
+    --cd-theme-line-faint: #eef0f3;
+    --cd-theme-line-strong: #cfd5dd;
+    --cd-theme-ink: #20242b; /* 本文 */
+    --cd-theme-sub: #5f6672; /* 補足（地の上でも 4.5:1 以上） */
+    --cd-theme-faint: #9aa1ab; /* 入力欄の薄字 */
+
+    /* 主な操作・選んでいるもの（ヘッダー・メインボタン・選択中のタブは同じ色） */
+    --cd-theme-accent: #0878da;
+    --cd-theme-accent-hover: #0665b8;
+    --cd-theme-accent-fill: var(
+        --cd-theme-accent
+    ); /* ボタンの塗り（グラデーションも可） */
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-hover);
+    /* 共通のボタン部品（components/ui/button）の塗りに重ねる画像（通常・押した時）。none なら単色のまま */
+    --cd-theme-accent-image: none;
+    --cd-theme-accent-image-hover: none;
+    --cd-theme-on-accent: #ffffff;
+    --cd-theme-accent-soft: #eaf3fd;
+    --cd-theme-accent-shadow: 0 4px 12px rgba(8, 120, 218, 0.22);
+    --cd-theme-focus-ring: rgba(8, 120, 218, 0.18);
+    --cd-theme-selected: #eaf3fd; /* 選んでいる行 */
+    --cd-theme-segment: #eceff3; /* 切り替えタブの溝 */
+    --cd-theme-segment-hover: #ffffff;
+    --cd-theme-track: #e6ecf3; /* 進み具合の溝 */
+
+    /* 区切りの飾り・段階の印（スタンダードでは主な色、和モダンでは金） */
+    --cd-theme-highlight: var(--cd-theme-accent);
+    --cd-theme-highlight-fill: var(--cd-theme-accent);
+    --cd-theme-highlight-line: #d5dbe2;
+    --cd-theme-highlight-ring: rgba(8, 120, 218, 0.18);
+    --cd-theme-highlight-ink: var(--cd-theme-accent-hover);
+
+    /* 背景の上に置くボタン・日付 */
+    --cd-theme-control-bg: #ffffff;
+    --cd-theme-control-bg-hover: #f3f6fa;
+    --cd-theme-control-line: #dfe3e8;
+    --cd-theme-control-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --cd-theme-control-blur: none;
+
+    /* ヘッダー・下のナビ・サイドバー */
+    --cd-theme-header-bg: transparent;
+    --cd-theme-nav-bg: rgba(255, 255, 255, 0.96);
+    --cd-theme-nav-line: #e3e6ea;
+    --cd-theme-nav-shadow: none;
+    --cd-theme-nav-ink: #6b7280;
+    --cd-theme-nav-active: var(--cd-theme-accent);
+    --cd-theme-sidebar-bg: #ffffff;
+    --cd-theme-sidebar-edge: #e3e6ea;
+    --cd-theme-sidebar-ink: #20242b;
+    --cd-theme-sidebar-sub: #5f6672;
+    --cd-theme-sidebar-hover: #f3f6fa;
+    --cd-theme-sidebar-active-bg: #eaf3fd;
+    --cd-theme-sidebar-active-ink: var(--cd-theme-accent);
+    --cd-theme-sidebar-active-edge: transparent;
+    --cd-theme-sidebar-active-shadow: none;
+    --cd-theme-sidebar-decor: none; /* 星と月の飾り（display の値） */
+    --cd-theme-offline-bg: #20242b;
+
+    /* 見出し・ロゴの書体 */
+    --cd-theme-title-font: var(--cd-font-gothic);
+    --cd-theme-title-tracking: 0.01em;
+    --cd-theme-wordmark-font: var(--cd-font-gothic);
+    --cd-theme-wordmark-weight: 700;
+    --cd-theme-wordmark-tracking: 0.02em;
+
+    /* ホームのマトリクス */
+    --cd-theme-matrix-header: var(--cd-theme-accent);
+    --cd-theme-matrix-line: #c9d2dd;
+    --cd-theme-matrix-row-header: #eceff3;
+    --cd-theme-matrix-surface: #ffffff;
+    --cd-theme-matrix-cell-hover: #eaf3fd;
+    --cd-theme-matrix-font: var(--cd-font-gothic);
+    --cd-theme-matrix-stroke: 0;
+
+    /* グラフ（線・軸。PFC の色は --cd-pfc-* で固定） */
+    --cd-theme-chart-primary: #0878da;
+    --cd-theme-chart-secondary: #4d8fcb;
+    --cd-theme-chart-tertiary: #7fa8d6;
+    --cd-theme-chart-light: #b9cde4;
+    --cd-theme-chart-grid: #eef0f3;
+    --cd-theme-chart-axis: #d5dbe2;
+    --cd-theme-chart-label: #5f6672;
+    --cd-theme-chart-area: rgba(8, 120, 218, 0.07); /* 折れ線の下の塗り */
+}
+
+/* 季節・春: 桜 */
+[data-cd-theme='season-spring'] {
+    --cd-theme-bg: #fbf7f8;
+    --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(251, 247, 248, 0.55);
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-season-spring-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-season-spring-pc.webp');
+    --cd-theme-accent: #c44d78;
+    --cd-theme-accent-hover: #a83d64;
+    --cd-theme-accent-image: linear-gradient(135deg, #d0628b 0%, #b2416a 100%);
+    --cd-theme-accent-fill: var(--cd-theme-accent-image);
+    --cd-theme-accent-image-hover: linear-gradient(
+        135deg,
+        #a83d64 0%,
+        #a83d64 100%
+    );
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-image-hover);
+    --cd-theme-accent-soft: #fbeef3;
+    --cd-theme-accent-shadow: 0 4px 12px rgba(196, 77, 120, 0.22);
+    --cd-theme-focus-ring: rgba(196, 77, 120, 0.18);
+    --cd-theme-selected: #fbe9f0;
+    --cd-theme-track: #f5e3ea;
+    --cd-theme-highlight-line: #ecd5de;
+    --cd-theme-highlight-ring: rgba(196, 77, 120, 0.18);
+    --cd-theme-sidebar-active-bg: #fbe9f0;
+    --cd-theme-matrix-cell-hover: #fbe9f0;
+    --cd-theme-chart-primary: #c44d78;
+    --cd-theme-chart-secondary: #d97a9c;
+    --cd-theme-chart-tertiary: #e3a1b8;
+    --cd-theme-chart-light: #f0cdd9;
+    --cd-theme-chart-grid: #f3ecef;
+    --cd-theme-chart-axis: #e2d6db;
+    --cd-theme-chart-label: #6a5f64;
+    --cd-theme-chart-area: rgba(196, 77, 120, 0.07);
+}
+
+/* 季節・夏: 青葉 */
+[data-cd-theme='season-summer'] {
+    --cd-theme-bg: #f6faf7;
+    --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(246, 250, 247, 0.55);
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-season-summer-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-season-summer-pc.webp');
+    --cd-theme-accent: #2e8049;
+    --cd-theme-accent-hover: #246a3c;
+    --cd-theme-accent-image: linear-gradient(135deg, #3a9157 0%, #256d3e 100%);
+    --cd-theme-accent-fill: var(--cd-theme-accent-image);
+    --cd-theme-accent-image-hover: linear-gradient(
+        135deg,
+        #246a3c 0%,
+        #246a3c 100%
+    );
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-image-hover);
+    --cd-theme-accent-soft: #e9f5ed;
+    --cd-theme-accent-shadow: 0 4px 12px rgba(46, 128, 73, 0.22);
+    --cd-theme-focus-ring: rgba(46, 128, 73, 0.18);
+    --cd-theme-selected: #e6f3ea;
+    --cd-theme-track: #e0eee5;
+    --cd-theme-highlight-line: #cfe3d6;
+    --cd-theme-highlight-ring: rgba(46, 128, 73, 0.18);
+    --cd-theme-sidebar-active-bg: #e6f3ea;
+    --cd-theme-matrix-cell-hover: #e6f3ea;
+    --cd-theme-chart-primary: #2e8049;
+    --cd-theme-chart-secondary: #5aa36f;
+    --cd-theme-chart-tertiary: #86c095;
+    --cd-theme-chart-light: #bfdfc8;
+    --cd-theme-chart-grid: #ebf2ed;
+    --cd-theme-chart-axis: #d3e2d8;
+    --cd-theme-chart-label: #5b6a60;
+    --cd-theme-chart-area: rgba(46, 128, 73, 0.07);
+}
+
+/* 季節・秋: 紅葉 */
+[data-cd-theme='season-autumn'] {
+    --cd-theme-bg: #fbf8f5;
+    --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(251, 248, 245, 0.58);
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-season-autumn-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-season-autumn-pc.webp');
+    --cd-theme-accent: #b8522a;
+    --cd-theme-accent-hover: #9a4220;
+    --cd-theme-accent-image: linear-gradient(135deg, #c96335 0%, #a3461f 100%);
+    --cd-theme-accent-fill: var(--cd-theme-accent-image);
+    --cd-theme-accent-image-hover: linear-gradient(
+        135deg,
+        #9a4220 0%,
+        #9a4220 100%
+    );
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-image-hover);
+    --cd-theme-accent-soft: #fbefe8;
+    --cd-theme-accent-shadow: 0 4px 12px rgba(184, 82, 42, 0.22);
+    --cd-theme-focus-ring: rgba(184, 82, 42, 0.18);
+    --cd-theme-selected: #fbebe2;
+    --cd-theme-track: #f3e4da;
+    --cd-theme-highlight-line: #ead6c9;
+    --cd-theme-highlight-ring: rgba(184, 82, 42, 0.18);
+    --cd-theme-sidebar-active-bg: #fbebe2;
+    --cd-theme-matrix-cell-hover: #fbebe2;
+    --cd-theme-chart-primary: #b8522a;
+    --cd-theme-chart-secondary: #d27a4c;
+    --cd-theme-chart-tertiary: #e0a27c;
+    --cd-theme-chart-light: #f0cfb8;
+    --cd-theme-chart-grid: #f3ede8;
+    --cd-theme-chart-axis: #e3d7cf;
+    --cd-theme-chart-label: #6b6058;
+    --cd-theme-chart-area: rgba(184, 82, 42, 0.07);
+}
+
+/* 季節・冬: 雪 */
+[data-cd-theme='season-winter'] {
+    --cd-theme-bg: #f5f8fb;
+    --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(245, 248, 251, 0.5);
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-season-winter-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-season-winter-pc.webp');
+    --cd-theme-accent: #2f6aa3;
+    --cd-theme-accent-hover: #255688;
+    --cd-theme-accent-image: linear-gradient(135deg, #3b7bb8 0%, #285b8f 100%);
+    --cd-theme-accent-fill: var(--cd-theme-accent-image);
+    --cd-theme-accent-image-hover: linear-gradient(
+        135deg,
+        #255688 0%,
+        #255688 100%
+    );
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-image-hover);
+    --cd-theme-accent-soft: #eaf2fa;
+    --cd-theme-accent-shadow: 0 4px 12px rgba(47, 106, 163, 0.22);
+    --cd-theme-focus-ring: rgba(47, 106, 163, 0.18);
+    --cd-theme-selected: #e7f0f9;
+    --cd-theme-track: #e1eaf3;
+    --cd-theme-highlight-line: #d3e0ec;
+    --cd-theme-highlight-ring: rgba(47, 106, 163, 0.18);
+    --cd-theme-sidebar-active-bg: #e7f0f9;
+    --cd-theme-matrix-cell-hover: #e7f0f9;
+    --cd-theme-chart-primary: #2f6aa3;
+    --cd-theme-chart-secondary: #5b8fc2;
+    --cd-theme-chart-tertiary: #8db2d8;
+    --cd-theme-chart-light: #c6d9ec;
+    --cd-theme-chart-grid: #edf1f5;
+    --cd-theme-chart-axis: #d5dee8;
+    --cd-theme-chart-label: #5c6672;
+    --cd-theme-chart-area: rgba(47, 106, 163, 0.07);
+}
+
+/* スポーツ・野球: 紺と赤（赤は飾りだけ。エラーの赤と混ざらないよう主な色にはしない） */
+[data-cd-theme='sports-baseball'] {
+    --cd-theme-highlight: #c0392b; /* ボールの縫い目の赤（飾りの印だけ） */
+    --cd-theme-highlight-fill: #c0392b;
+    --cd-theme-bg: #f6f7fa;
+    --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(246, 247, 250, 0.35);
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-sports-baseball-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-sports-baseball-pc.webp');
+    --cd-theme-accent: #1f4e8c;
+    --cd-theme-accent-hover: #183f73;
+    --cd-theme-accent-image: linear-gradient(135deg, #2a5fa3 0%, #173c6d 100%);
+    --cd-theme-accent-fill: var(--cd-theme-accent-image);
+    --cd-theme-accent-image-hover: linear-gradient(
+        135deg,
+        #183f73 0%,
+        #183f73 100%
+    );
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-image-hover);
+    --cd-theme-accent-soft: #e9eff8;
+    --cd-theme-accent-shadow: 0 4px 12px rgba(31, 78, 140, 0.22);
+    --cd-theme-focus-ring: rgba(31, 78, 140, 0.18);
+    --cd-theme-selected: #e6edf7;
+    --cd-theme-track: #e0e7f1;
+    --cd-theme-highlight-line: #d3dce9;
+    --cd-theme-highlight-ring: rgba(31, 78, 140, 0.18);
+    --cd-theme-sidebar-active-bg: #e6edf7;
+    --cd-theme-matrix-cell-hover: #e6edf7;
+    --cd-theme-chart-primary: #1f4e8c;
+    --cd-theme-chart-secondary: #4c79b3;
+    --cd-theme-chart-tertiary: #8aa7cf;
+    --cd-theme-chart-light: #c3d2e8;
+    --cd-theme-chart-grid: #edf0f5;
+    --cd-theme-chart-axis: #d4dbe6;
+    --cd-theme-chart-label: #5a6373;
+    --cd-theme-chart-area: rgba(31, 78, 140, 0.07);
+}
+
+/* スポーツ・サッカー: 芝の緑 */
+[data-cd-theme='sports-soccer'] {
+    --cd-theme-bg: #f5f9f6;
+    --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(245, 249, 246, 0.35);
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-sports-soccer-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-sports-soccer-pc.webp');
+    --cd-theme-accent: #1d7a46;
+    --cd-theme-accent-hover: #156238;
+    --cd-theme-accent-image: linear-gradient(135deg, #24904f 0%, #135a33 100%);
+    --cd-theme-accent-fill: var(--cd-theme-accent-image);
+    --cd-theme-accent-image-hover: linear-gradient(
+        135deg,
+        #156238 0%,
+        #156238 100%
+    );
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-image-hover);
+    --cd-theme-accent-soft: #e6f4ec;
+    --cd-theme-accent-shadow: 0 4px 12px rgba(29, 122, 70, 0.22);
+    --cd-theme-focus-ring: rgba(29, 122, 70, 0.18);
+    --cd-theme-selected: #e3f2e9;
+    --cd-theme-track: #dcece2;
+    --cd-theme-highlight-line: #cbe2d4;
+    --cd-theme-highlight-ring: rgba(29, 122, 70, 0.18);
+    --cd-theme-sidebar-active-bg: #e3f2e9;
+    --cd-theme-matrix-cell-hover: #e3f2e9;
+    --cd-theme-chart-primary: #1d7a46;
+    --cd-theme-chart-secondary: #4c9d6b;
+    --cd-theme-chart-tertiary: #83bf98;
+    --cd-theme-chart-light: #bfe0ca;
+    --cd-theme-chart-grid: #eaf2ed;
+    --cd-theme-chart-axis: #d0e1d6;
+    --cd-theme-chart-label: #58685e;
+    --cd-theme-chart-area: rgba(29, 122, 70, 0.07);
+}
+
+/* スポーツ・バスケットボール: ボールの橙 */
+[data-cd-theme='sports-basketball'] {
+    --cd-theme-bg: #fbf8f5;
+    --cd-theme-bg-veil: inset 0 0 0 100vmax rgba(251, 248, 245, 0.38);
+    --cd-theme-bg-image-sp: url('/images/backgrounds/themes/cd-theme-sports-basketball-sp.webp');
+    --cd-theme-bg-image-pc: url('/images/backgrounds/themes/cd-theme-sports-basketball-pc.webp');
+    --cd-theme-accent: #b9520f;
+    --cd-theme-accent-hover: #9a430b;
+    --cd-theme-accent-image: linear-gradient(135deg, #cc6118 0%, #9c430a 100%);
+    --cd-theme-accent-fill: var(--cd-theme-accent-image);
+    --cd-theme-accent-image-hover: linear-gradient(
+        135deg,
+        #9a430b 0%,
+        #9a430b 100%
+    );
+    --cd-theme-accent-fill-hover: var(--cd-theme-accent-image-hover);
+    --cd-theme-accent-soft: #fcefe5;
+    --cd-theme-accent-shadow: 0 4px 12px rgba(185, 82, 15, 0.22);
+    --cd-theme-focus-ring: rgba(185, 82, 15, 0.18);
+    --cd-theme-selected: #fcebdf;
+    --cd-theme-track: #f4e3d6;
+    --cd-theme-highlight-line: #ecd4c2;
+    --cd-theme-highlight-ring: rgba(185, 82, 15, 0.18);
+    --cd-theme-sidebar-active-bg: #fcebdf;
+    --cd-theme-matrix-cell-hover: #fcebdf;
+    --cd-theme-chart-primary: #b9520f;
+    --cd-theme-chart-secondary: #d4783a;
+    --cd-theme-chart-tertiary: #e5a171;
+    --cd-theme-chart-light: #f3cfb2;
+    --cd-theme-chart-grid: #f4ede7;
+    --cd-theme-chart-axis: #e5d6ca;
+    --cd-theme-chart-label: #6b5f56;
+    --cd-theme-chart-area: rgba(185, 82, 15, 0.07);
+}
+
+/*
  * 和モダン: 和紙の背景・生成りのカード・紫の操作色・金の飾り・明朝の見出し・生成りのサイドバー。
  * アプリの背景画像は画面ごと（clear-dawn-hero.css の「和モダンの背景」）。下の画像はプレビュー用。
  */

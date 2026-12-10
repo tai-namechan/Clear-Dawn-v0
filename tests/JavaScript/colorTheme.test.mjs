@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
     applyColorTheme,
+    colorThemeKey,
     resolveColorTheme,
 } from '../../resources/js/lib/colorTheme.mjs';
 
@@ -45,6 +46,44 @@ describe('applyColorTheme', () => {
     });
 });
 
+describe('colorThemeKey', () => {
+    // App\Enums\AppTheme::colorThemeKey() と同じ決め方（保存を待たずに当てるため）。
+    it('splits seasonal by season and sports by sport', () => {
+        const base = { season: 'auto', sport: 'baseball' };
+
+        assert.equal(
+            colorThemeKey({ ...base, theme: 'standard' }, 'winter'),
+            'standard',
+        );
+        assert.equal(
+            colorThemeKey({ ...base, theme: 'elegant' }, 'winter'),
+            'elegant',
+        );
+        assert.equal(
+            colorThemeKey({ ...base, theme: 'seasonal' }, 'winter'),
+            'season-winter',
+        );
+        assert.equal(
+            colorThemeKey(
+                { ...base, theme: 'seasonal', season: 'spring' },
+                'winter',
+            ),
+            'season-spring',
+        );
+        assert.equal(
+            colorThemeKey({ ...base, theme: 'sports' }, 'winter'),
+            'sports-baseball',
+        );
+        assert.equal(
+            colorThemeKey(
+                { ...base, theme: 'sports', sport: 'soccer' },
+                'winter',
+            ),
+            'sports-soccer',
+        );
+    });
+});
+
 describe('theme wiring', () => {
     const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
     const source = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -54,6 +93,7 @@ describe('theme wiring', () => {
         // Inertia の success は履歴の復元では発火しない。
         const wiring = source('resources/js/composables/useColorTheme.ts');
         assert.match(wiring, /router\.on\('success'/);
+        assert.match(wiring, /auth\?\.user\?\.colorTheme/);
         assert.doesNotMatch(wiring, /router\.on\('navigate'/);
     });
 

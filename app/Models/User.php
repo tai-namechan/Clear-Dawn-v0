@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\AppTheme;
+use App\Enums\ThemeSeason;
+use App\Enums\ThemeSport;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -29,6 +31,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property string|null $timezone
  * @property AppTheme $theme
+ * @property ThemeSeason $theme_season
+ * @property ThemeSport $theme_sport
  * @property int $memory_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -52,6 +56,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     protected $attributes = [
         'theme' => 'standard',
+        'theme_season' => 'auto',
+        'theme_sport' => 'baseball',
     ];
 
     /**
@@ -66,6 +72,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'theme' => AppTheme::class,
+            'theme_season' => ThemeSeason::class,
+            'theme_sport' => ThemeSport::class,
         ];
     }
 
