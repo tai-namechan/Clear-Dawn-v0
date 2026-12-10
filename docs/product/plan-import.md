@@ -1,4 +1,4 @@
-# 計画の取り込み（2026-12-11 案）
+# 計画の取り込み（2026-12-11 決定）
 
 製品方針（2026-12-08 議事録「2. 個人の計画を、所定形式のファイルから取り込む」）を実装するための仕様。
 単語学習・バイオリン復帰計画・トレーニングメニューなどを、コードに固定せず、利用者ごとのデータとして取り込む。
@@ -106,7 +106,7 @@
 | | `sets` / `reps` / `amount` / `load` / `percent_of_reference` / `reference_lift` / `rpe` / `rest_seconds` / `side` / `tempo` / `cues` / `note` | | 処方。`percent_of_reference` は基準リフトの 1RM に対する比（個人の 1RM はファイルに書かない） |
 | | `required` / `progression` / `alternates` / `completion_condition` / `abort_condition` | | 必須度・進め方（`fixed` / `weekly` / `percent`）・代替種目・終える条件・中止する条件 |
 | `week_prescriptions[]` | `week` / `ref` | ○ | どの週の、どの種目か |
-| | `fixed_load` / `load_unit` / `percent_of_reference` / `sets` / `reps` / `rpe` / `is_test` / `intent` / `note` | | その週だけ変わる指示（docs/product/screens/programs.md「週別処方 → ルーティンステップの反映」） |
+| | `fixed_load` / `load_unit` / `percent_of_reference` / `sets` / `reps` / `rpe` / `is_test` / `intent` / `note` | | その週だけ変わる指示（docs/product/screens/programs.md「週別処方 → ルーティンステップの反映」）。`load_unit` は種目ごとに 1 つ（最初に書かれた単位を、種目の処方に持つ） |
 | `constraints[]` | `key` / `description` | ○ | 配置原則・上限・安全ルールなど |
 | | `kind` / `params` | | 種類（既定 `program_rule`）と、上限の数値などの補足（オブジェクト） |
 
@@ -144,12 +144,22 @@
 
 当日のプランは、今までどおりプログラムから生成される（生成を画面の表示から切り離すのは 5-4）。
 
+## 実装（5-2）
+
+| 部分 | 場所 |
+|---|---|
+| 入口 | 実行・練習 > プログラム > 「ファイルから取り込む」（`/programs/import`） |
+| 例 | `resources/plan-import/example.json`（このページの例と同じであることをテストで確かめる。AI への説明文にもそのまま入る） |
+| 検証 | `App\Services\PlanImport\PlanImportValidator`（エラーは 1 回に 50 件まで） |
+| プレビュー | `PlanImportPreview`（要約）・`PlanImportDrafts`（読んだ中身を利用者ごとに 30 分保存） |
+| 登録 | `ImportPlanService`（1 つのトランザクション） |
+
 ## 進め方（計画の F）
 
 | 番号 | 内容 |
 |---|---|
 | 5-1 | この仕様 |
-| 5-2 | 汎用の取り込み（検証・プレビュー → 確認 → 登録） |
+| 5-2 | 汎用の取り込み（検証・プレビュー → 確認 → 登録）… 済み |
 | 5-3 | バイオリン・11 週の計画を、この形式のデータファイルに移す。コマンド（`cleardawn:install-program` / `install-violin-program`）はデータファイルを取り込む形にする。登録済みの利用者のプログラムと実績の ID はそのまま（入れ直さない） |
 | 5-4 | 当日のプラン生成を、画面の表示（GET）から切り離す |
 
