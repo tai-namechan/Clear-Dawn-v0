@@ -39,7 +39,7 @@ Clear Dawn は「毎日迷わず使えるか」を最優先にする。**画面�
 | 主な操作 | `--cd-theme-accent(-hover)` / `-accent-fill(-hover)`（塗り。グラデーションも可） / `-accent-image(-hover)`（共通のボタン部品の塗りに重ねるグラデーション。単色のテーマは `none`） / `-on-accent` / `-accent-soft` / `-accent-shadow` / `-focus-ring` / `-selected` / `-segment(-hover)` / `-track` |
 | 飾り・段階の印 | `--cd-theme-highlight` / `-highlight-fill` / `-highlight-line` / `-highlight-ring` / `-highlight-ink`（スタンダードは主な色、和モダンは金） |
 | 背景の上の操作 | `--cd-theme-control-bg(-hover)` / `-control-line` / `-control-shadow` / `-control-blur` |
-| 枠 | `--cd-theme-header-bg` / `-nav-*`（下のナビ） / `-sidebar-*`（サイドバー。`-sidebar-decor` は星と月の飾りの表示。従来の夜明けのサイドバーと星・月の飾りはエレガントだけ） / `-offline-bg` |
+| 枠 | `--cd-theme-header-bg` / `-header-ink` / `-header-sub`（スマホのヘッダー。サイドバーと同じ濃いテーマの色） / `-header-bg-pc` / `-header-ink-pc` / `-header-sub-pc`（PC のヘッダー。サイドバーより薄い色） / `-nav-*`（下のナビ） / `-sidebar-*`（サイドバー。`-sidebar-decor` は星と月の飾りの表示。従来の夜明けのサイドバーと星・月の飾りはエレガントだけ） / `-offline-bg` |
 | 書体 | `--cd-theme-title-font` / `-title-tracking` / `-wordmark-font` / `-wordmark-weight` / `-wordmark-tracking` |
 | マトリクス・グラフ | `--cd-theme-matrix-*`（表の文字はどのテーマでも手書き風の Zen Kurenaido） / `--cd-theme-chart-*`（`-chart-area` は折れ線の下の塗り） |
 | 意味を持つ色（変えない） | `--cd-sem-*` / `--cd-pfc-*` |
@@ -51,7 +51,7 @@ shadcn/ui の色（`--primary` など）と従来の `--cd-ink` / `--cd-primary`
 変えてよい（テーマごとに上書きする）:
 
 - 背景画像・背景色
-- ヘッダー・ボタン・選択状態の色（ヘッダー・メインボタン・選択中のタブは同じアクセント色で揃える）
+- ヘッダー・サイドバー・ボタン・選択状態の色（サイドバーとスマホのヘッダーはテーマの色で塗り、PC のヘッダーはそれより薄い色にする。メインボタン・選択中のタブも同じアクセント色で揃える。エレガントのスマホのヘッダーはサイドバーと同じ夜の色）
 - カードの装飾
 - アイコンのアクセント色
 - 見出しの書体

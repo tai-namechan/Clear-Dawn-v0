@@ -311,8 +311,8 @@
     --cd-header-bg: var(--cd-theme-header-bg);
     --cd-header-control-bg: var(--cd-theme-control-bg);
     --cd-header-border: var(--cd-theme-control-line);
-    --cd-header-text: var(--cd-theme-ink);
-    --cd-header-text-muted: var(--cd-theme-sub);
+    --cd-header-text: var(--cd-theme-header-ink);
+    --cd-header-text-muted: var(--cd-theme-header-sub);
     --cd-text-primary: var(--cd-theme-ink);
     --cd-text-secondary: var(--cd-theme-sub);
     --cd-text-muted: var(--cd-theme-faint);
@@ -801,59 +801,79 @@
     color: var(--cd-theme-sidebar-ink);
 }
 
-/* 星と月の飾りは和モダンだけ（スタンダードでは出さない）。 */
-.cd-sidebar .cd-sidebar-decor {
+/*
+ * 星と月の飾りはエレガントだけ。サイドバーの中の部品は、スマホで body 直下に描かれる引き出しでも効くよう
+ * .cd-sidebar を前に付けない（どれも Clear Dawn のサイドバーにしかないクラス）。
+ */
+.cd-sidebar-decor {
     display: var(--cd-theme-sidebar-decor);
 }
 
-.cd-sidebar .cd-sidebar-brand,
-.cd-sidebar .cd-sidebar-wordmark {
+.cd-sidebar-brand,
+.cd-sidebar-wordmark {
     color: var(--cd-theme-sidebar-ink);
 }
 
-.cd-sidebar .cd-sidebar-nav-link {
+.cd-sidebar-nav-link {
     border: 1px solid transparent;
     background: transparent;
     color: var(--cd-theme-sidebar-sub);
 }
 
-.cd-sidebar .cd-sidebar-nav-link svg {
+.cd-sidebar-nav-link svg {
     color: var(--cd-theme-sidebar-sub);
 }
 
-.cd-sidebar .cd-sidebar-nav-link:hover {
+.cd-sidebar-nav-link:hover {
     background: var(--cd-theme-sidebar-hover);
     color: var(--cd-theme-sidebar-ink);
 }
 
-.cd-sidebar .cd-sidebar-nav-link:hover svg {
+.cd-sidebar-nav-link:hover svg {
     color: var(--cd-theme-sidebar-ink);
 }
 
-.cd-sidebar .cd-sidebar-nav-link.is-active {
+.cd-sidebar-nav-link.is-active {
     border-color: var(--cd-theme-sidebar-active-edge);
     background: var(--cd-theme-sidebar-active-bg);
     color: var(--cd-theme-sidebar-active-ink);
     box-shadow: var(--cd-theme-sidebar-active-shadow);
 }
 
-.cd-sidebar .cd-sidebar-nav-link.is-active svg {
+.cd-sidebar-nav-link.is-active svg {
     color: var(--cd-theme-sidebar-active-ink);
 }
 
-.cd-sidebar .cd-sidebar-nav-link:focus-visible {
-    outline: 2px solid var(--cd-theme-accent);
+/* サイドバーはテーマの色で塗るので、キーボードの選択枠はサイドバーの文字の色にする（主な色だと地と同じになる）。 */
+.cd-sidebar-nav-link:focus-visible {
+    outline: 2px solid var(--cd-theme-sidebar-ink);
     outline-offset: 2px;
 }
 
 /*
- * Clear Dawn app header — sits on the screen background; controls are small
- * cards in the theme's control colours (same on phones and desktop).
+ * Clear Dawn app header — painted in the theme colour like the sidebar (same on
+ * phones and desktop). Its controls stay small white cards with dark text.
  */
 .cd-app-header {
     background: var(--cd-header-bg);
     border-bottom: 1px solid var(--cd-theme-line);
     color: var(--cd-header-text);
+}
+
+/* iOS アプリではステータスバーの下までヘッダーの色を伸ばす（Web では 0）。 */
+@media (max-width: 767px) {
+    .cd-app-header {
+        padding-top: calc(0.75rem + env(safe-area-inset-top));
+    }
+}
+
+/* PC（サイドバーが横に出る幅）では、ヘッダーをサイドバーより薄い色にする。 */
+@media (min-width: 768px) {
+    .cd-app-header {
+        --cd-header-bg: var(--cd-theme-header-bg-pc);
+        --cd-header-text: var(--cd-theme-header-ink-pc);
+        --cd-header-text-muted: var(--cd-theme-header-sub-pc);
+    }
 }
 
 .cd-app-header .cd-app-header-title {
@@ -863,14 +883,20 @@
     letter-spacing: var(--cd-theme-wordmark-tracking);
 }
 
-.cd-app-header [data-sidebar='trigger'],
-.cd-app-header .text-cd-ink-muted {
+.cd-app-header [data-sidebar='trigger'] {
     color: var(--cd-header-text-muted);
 }
 
 .cd-app-header [data-sidebar='trigger']:hover {
-    background: var(--cd-theme-control-bg-hover);
+    /* 濃いヘッダー（スマホ）でも薄いヘッダー（PC）でも見えるよう、文字の色を薄く重ねる */
+    background: color-mix(in srgb, currentColor 12%, transparent);
     color: var(--cd-header-text);
+}
+
+/* ヘッダーもテーマの色で塗るので、キーボードの選択枠はヘッダーの文字の色にする。 */
+.cd-app-header [data-sidebar='trigger']:focus-visible {
+    outline: 2px solid var(--cd-header-text);
+    outline-offset: 2px;
 }
 
 .cd-app-header .cd-header-control,
@@ -878,7 +904,7 @@
 .cd-app-header [data-test='header-user-menu-button'] {
     background: var(--cd-header-control-bg);
     border: 1px solid var(--cd-header-border);
-    color: var(--cd-header-text);
+    color: var(--cd-theme-ink);
     box-shadow: var(--cd-theme-control-shadow);
 }
 
@@ -892,7 +918,7 @@
 .cd-app-header .cd-header-control:focus-visible,
 .cd-app-header [data-test='product-switcher-trigger']:focus-visible,
 .cd-app-header [data-test='header-user-menu-button']:focus-visible {
-    outline: 2px solid var(--cd-theme-accent);
+    outline: 2px solid var(--cd-header-text);
     outline-offset: 2px;
 }
 
@@ -903,5 +929,5 @@
 .cd-app-header .cd-header-control time,
 .cd-app-header .cd-header-control a,
 .cd-app-header .cd-header-control svg {
-    color: var(--cd-header-text);
+    color: var(--cd-theme-ink);
 }

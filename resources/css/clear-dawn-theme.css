@@ -80,21 +80,27 @@
     --cd-theme-control-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
     --cd-theme-control-blur: none;
 
-    /* ヘッダー・下のナビ・サイドバー */
-    --cd-theme-header-bg: transparent;
+    /* ヘッダー・サイドバー（PC・スマホ共通で、テーマの色で塗る）と下のナビ */
+    --cd-theme-header-bg: #0878da;
+    --cd-theme-header-ink: #ffffff; /* ヘッダーの上の文字（ロゴ・パンくず・サイドバーを開くボタン） */
+    --cd-theme-header-sub: rgba(255, 255, 255, 0.86);
+    /* PC のヘッダーはサイドバーより薄い色（スマホはサイドバーと同じ濃い色） */
+    --cd-theme-header-bg-pc: #e3effc;
+    --cd-theme-header-ink-pc: #17406b;
+    --cd-theme-header-sub-pc: #3f5f82;
     --cd-theme-nav-bg: rgba(255, 255, 255, 0.96);
     --cd-theme-nav-line: #e3e6ea;
     --cd-theme-nav-shadow: none;
     --cd-theme-nav-ink: #6b7280;
     --cd-theme-nav-active: var(--cd-theme-accent);
-    --cd-theme-sidebar-bg: #ffffff;
-    --cd-theme-sidebar-edge: #e3e6ea;
-    --cd-theme-sidebar-ink: #20242b;
-    --cd-theme-sidebar-sub: #5f6672;
-    --cd-theme-sidebar-hover: #f3f6fa;
-    --cd-theme-sidebar-active-bg: #eaf3fd;
-    --cd-theme-sidebar-active-ink: var(--cd-theme-accent);
-    --cd-theme-sidebar-active-edge: transparent;
+    --cd-theme-sidebar-bg: #0878da;
+    --cd-theme-sidebar-edge: transparent;
+    --cd-theme-sidebar-ink: #ffffff;
+    --cd-theme-sidebar-sub: rgba(255, 255, 255, 0.86);
+    --cd-theme-sidebar-hover: rgba(255, 255, 255, 0.14);
+    --cd-theme-sidebar-active-bg: rgba(255, 255, 255, 0.22);
+    --cd-theme-sidebar-active-ink: #ffffff;
+    --cd-theme-sidebar-active-edge: rgba(255, 255, 255, 0.35);
     --cd-theme-sidebar-active-shadow: none;
     --cd-theme-sidebar-decor: none; /* 星と月の飾り（display の値） */
     --cd-theme-offline-bg: #20242b;
@@ -191,7 +197,16 @@
     --cd-theme-control-shadow: 0 2px 8px rgba(52, 46, 98, 0.06);
     --cd-theme-control-blur: blur(8px);
 
-    --cd-theme-header-bg: transparent;
+    --cd-theme-header-bg: linear-gradient(
+        90deg,
+        hsl(237 32% 16%) 0%,
+        hsl(240 29% 24%) 100%
+    );
+    --cd-theme-header-ink: #f5f2ec;
+    --cd-theme-header-sub: #d9d5e2;
+    --cd-theme-header-bg-pc: #e9e7f4;
+    --cd-theme-header-ink-pc: #24223a;
+    --cd-theme-header-sub-pc: #55506b;
     --cd-theme-nav-bg: rgba(255, 255, 255, 0.95);
     --cd-theme-nav-line: #e6e3ef;
     --cd-theme-nav-shadow: 0 -6px 20px rgba(52, 46, 98, 0.05);
@@ -313,20 +328,29 @@
     --cd-theme-control-blur: none;
 
     /* ヘッダー・下のナビ・サイドバー */
-    --cd-theme-header-bg: transparent;
+    --cd-theme-header-bg: var(--cd-theme-accent);
+    --cd-theme-header-ink: #ffffff;
+    --cd-theme-header-sub: rgba(255, 255, 255, 0.86);
+    --cd-theme-header-bg-pc: color-mix(
+        in srgb,
+        var(--cd-theme-accent) 14%,
+        #ffffff
+    );
+    --cd-theme-header-ink-pc: #20242b;
+    --cd-theme-header-sub-pc: #4b5563;
     --cd-theme-nav-bg: rgba(255, 255, 255, 0.96);
     --cd-theme-nav-line: #e3e6ea;
     --cd-theme-nav-shadow: none;
     --cd-theme-nav-ink: #6b7280;
     --cd-theme-nav-active: var(--cd-theme-accent);
-    --cd-theme-sidebar-bg: #ffffff;
-    --cd-theme-sidebar-edge: #e3e6ea;
-    --cd-theme-sidebar-ink: #20242b;
-    --cd-theme-sidebar-sub: #5f6672;
-    --cd-theme-sidebar-hover: #f3f6fa;
-    --cd-theme-sidebar-active-bg: #eaf3fd;
-    --cd-theme-sidebar-active-ink: var(--cd-theme-accent);
-    --cd-theme-sidebar-active-edge: transparent;
+    --cd-theme-sidebar-bg: var(--cd-theme-accent);
+    --cd-theme-sidebar-edge: transparent;
+    --cd-theme-sidebar-ink: #ffffff;
+    --cd-theme-sidebar-sub: rgba(255, 255, 255, 0.86);
+    --cd-theme-sidebar-hover: rgba(255, 255, 255, 0.14);
+    --cd-theme-sidebar-active-bg: rgba(255, 255, 255, 0.22);
+    --cd-theme-sidebar-active-ink: #ffffff;
+    --cd-theme-sidebar-active-edge: rgba(255, 255, 255, 0.35);
     --cd-theme-sidebar-active-shadow: none;
     --cd-theme-sidebar-decor: none; /* 星と月の飾り（display の値） */
     --cd-theme-offline-bg: #20242b;
@@ -381,7 +405,6 @@
     --cd-theme-track: #f5e3ea;
     --cd-theme-highlight-line: #ecd5de;
     --cd-theme-highlight-ring: rgba(196, 77, 120, 0.18);
-    --cd-theme-sidebar-active-bg: #fbe9f0;
     --cd-theme-matrix-cell-hover: #fbe9f0;
     --cd-theme-chart-primary: #c44d78;
     --cd-theme-chart-secondary: #d97a9c;
@@ -416,7 +439,6 @@
     --cd-theme-track: #e0eee5;
     --cd-theme-highlight-line: #cfe3d6;
     --cd-theme-highlight-ring: rgba(46, 128, 73, 0.18);
-    --cd-theme-sidebar-active-bg: #e6f3ea;
     --cd-theme-matrix-cell-hover: #e6f3ea;
     --cd-theme-chart-primary: #2e8049;
     --cd-theme-chart-secondary: #5aa36f;
@@ -451,7 +473,6 @@
     --cd-theme-track: #f3e4da;
     --cd-theme-highlight-line: #ead6c9;
     --cd-theme-highlight-ring: rgba(184, 82, 42, 0.18);
-    --cd-theme-sidebar-active-bg: #fbebe2;
     --cd-theme-matrix-cell-hover: #fbebe2;
     --cd-theme-chart-primary: #b8522a;
     --cd-theme-chart-secondary: #d27a4c;
@@ -486,7 +507,6 @@
     --cd-theme-track: #e1eaf3;
     --cd-theme-highlight-line: #d3e0ec;
     --cd-theme-highlight-ring: rgba(47, 106, 163, 0.18);
-    --cd-theme-sidebar-active-bg: #e7f0f9;
     --cd-theme-matrix-cell-hover: #e7f0f9;
     --cd-theme-chart-primary: #2f6aa3;
     --cd-theme-chart-secondary: #5b8fc2;
@@ -523,7 +543,6 @@
     --cd-theme-track: #e0e7f1;
     --cd-theme-highlight-line: #d3dce9;
     --cd-theme-highlight-ring: rgba(31, 78, 140, 0.18);
-    --cd-theme-sidebar-active-bg: #e6edf7;
     --cd-theme-matrix-cell-hover: #e6edf7;
     --cd-theme-chart-primary: #1f4e8c;
     --cd-theme-chart-secondary: #4c79b3;
@@ -558,7 +577,6 @@
     --cd-theme-track: #dcece2;
     --cd-theme-highlight-line: #cbe2d4;
     --cd-theme-highlight-ring: rgba(29, 122, 70, 0.18);
-    --cd-theme-sidebar-active-bg: #e3f2e9;
     --cd-theme-matrix-cell-hover: #e3f2e9;
     --cd-theme-chart-primary: #1d7a46;
     --cd-theme-chart-secondary: #4c9d6b;
@@ -593,7 +611,6 @@
     --cd-theme-track: #f4e3d6;
     --cd-theme-highlight-line: #ecd4c2;
     --cd-theme-highlight-ring: rgba(185, 82, 15, 0.18);
-    --cd-theme-sidebar-active-bg: #fcebdf;
     --cd-theme-matrix-cell-hover: #fcebdf;
     --cd-theme-chart-primary: #b9520f;
     --cd-theme-chart-secondary: #d4783a;
@@ -667,15 +684,21 @@
     --cd-theme-nav-shadow: 0 -8px 24px rgba(37, 32, 74, 0.06);
     --cd-theme-nav-ink: #8a849c;
     --cd-theme-nav-active: #5f5899;
-    /* サイドバーは和紙の生成り（星と月の飾りはエレガントだけ） */
-    --cd-theme-sidebar-bg: linear-gradient(180deg, #fbf7ef 0%, #f3ede1 100%);
-    --cd-theme-sidebar-edge: rgba(150, 128, 92, 0.24);
-    --cd-theme-sidebar-ink: #23223a;
-    --cd-theme-sidebar-sub: #625d6d;
-    --cd-theme-sidebar-hover: rgba(111, 104, 173, 0.08);
-    --cd-theme-sidebar-active-bg: #e7e2f2;
-    --cd-theme-sidebar-active-ink: #5f5899;
-    --cd-theme-sidebar-active-edge: transparent;
+    --cd-theme-header-bg: linear-gradient(90deg, #6f68ad 0%, #5f5899 100%);
+    --cd-theme-header-ink: #ffffff;
+    --cd-theme-header-sub: rgba(255, 255, 255, 0.86);
+    --cd-theme-header-bg-pc: #ebe8f5;
+    --cd-theme-header-ink-pc: #23223a;
+    --cd-theme-header-sub-pc: #55505f;
+    /* ヘッダーとサイドバーは紫（星と月の飾りはエレガントだけ） */
+    --cd-theme-sidebar-bg: linear-gradient(180deg, #6f68ad 0%, #4f4988 100%);
+    --cd-theme-sidebar-edge: transparent;
+    --cd-theme-sidebar-ink: #ffffff;
+    --cd-theme-sidebar-sub: rgba(255, 255, 255, 0.86);
+    --cd-theme-sidebar-hover: rgba(255, 255, 255, 0.14);
+    --cd-theme-sidebar-active-bg: rgba(255, 255, 255, 0.22);
+    --cd-theme-sidebar-active-ink: #ffffff;
+    --cd-theme-sidebar-active-edge: rgba(255, 255, 255, 0.35);
     --cd-theme-sidebar-active-shadow: none;
     --cd-theme-sidebar-decor: none;
     --cd-theme-offline-bg: #4a447f;
