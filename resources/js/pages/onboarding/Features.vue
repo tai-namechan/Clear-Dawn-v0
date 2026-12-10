@@ -33,6 +33,7 @@ function submit(): void {
             v-model="form.features"
             :features="features"
             :error="form.errors.features"
+            variant="preview"
         />
         <Button
             type="submit"
