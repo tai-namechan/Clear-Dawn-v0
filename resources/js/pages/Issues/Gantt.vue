@@ -26,8 +26,8 @@ import {
     todayPosition,
 } from '@/lib/issueGantt.mjs';
 import type {
+    IssueFilterOptions,
     IssueFilters,
-    IssueFormOptions,
     IssueListItem,
     IssueRow,
 } from '@/types/issue';
@@ -55,7 +55,7 @@ const props = defineProps<{
         today: string;
     };
     filters: IssueFilters;
-    options: IssueFormOptions;
+    options: IssueFilterOptions;
 }>();
 
 const range = computed(() => ({
@@ -368,7 +368,7 @@ const periodLabel = computed(
             >
                 <div
                     ref="timeline"
-                    class="cd-issue-gantt-scroll max-h-[calc(100dvh-15rem)] min-h-64 overflow-auto"
+                    class="cd-issue-scroll max-h-[calc(100dvh-15rem)] min-h-64 overflow-auto"
                     tabindex="0"
                     aria-label="ガントの表（横と縦にスクロールできます）"
                     data-test="gantt-scroll"

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { Search } from '@lucide/vue';
 import { ref, watch } from 'vue';
-import type { IssueFilters, IssueFormOptions } from '@/types/issue';
+import type { IssueFilterOptions, IssueFilters } from '@/types/issue';
 
 /**
  * 課題の絞り込み（一覧・ガントで共通。検索条件は URL の query が正で、変えたら親の画面が読み直す）。
  */
 const props = defineProps<{
     filters: IssueFilters;
-    options: Pick<IssueFormOptions, 'statuses' | 'lifeAreas'>;
+    options: IssueFilterOptions;
 }>();
 
 const emit = defineEmits<{
