@@ -24,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  * - 種目は、分類・記録の仕方まで同じ既存の実施項目があれば使い、なければ作る（PlanImportItemMatcher。名前だけでは結びつけない）。
  * - 同じ名前のプログラムがあるときは、新しい版にする（旧版と実行済みの記録は残す）か、別のプログラムとして足す。
  *   名前の一致は PlanImportNames で比べる（DB の照合順序に任せない）。
- * - プレビューで見せた登録先（targetSnapshot）と今の登録先が違えば登録しない（R04）。
+ * - プレビューの画面が見せていた登録先（targetFingerprint。画面が登録のときに送り返す）と今の登録先が違えば登録しない（R04）。
  * - 同じ下書き（token）からの登録は 1 回だけ。結果を plan_import_receipts に残し、やり直しでは最初の結果を返す（R05）。
  * - 登録は利用者ごとに 1 つずつ行う（利用者の行をロックする）。
  * - 実行済みの記録は書き換えない。
@@ -63,14 +63,24 @@ final class ImportPlanService
     }
 
     /**
+     * 登録先の指紋。プレビューの画面に渡し、登録のときに送り返してもらう（同じ下書きを 2 つのタブで開いていても、押した画面が見ていた登録先と比べる）。
+     *
+     * @param  array<mixed>  $plan
+     */
+    public function targetFingerprint(User $user, array $plan): string
+    {
+        return hash('sha256', (string) json_encode($this->targetSnapshot($user, $plan)));
+    }
+
+    /**
      * @param  array<mixed>  $plan  PlanImportValidator を通った JSON
      * @param  self::MODE_*  $mode
      * @param  string  $token  下書きの token（同じ token からの登録は 1 回だけ）
-     * @param  array<string, mixed>  $expectedTarget  プレビューで見せた登録先（targetSnapshot）
+     * @param  string  $expectedTarget  登録を押した画面が見ていた登録先の指紋（targetFingerprint）
      *
      * @throws ValidationException 登録先が変わった・同じ下書きを別の方法で登録済み・登録したプログラムが削除済み（何も登録しない）
      */
-    public function handle(User $user, array $plan, string $mode, string $token, array $expectedTarget): PlanImportResult
+    public function handle(User $user, array $plan, string $mode, string $token, string $expectedTarget): PlanImportResult
     {
         return DB::transaction(function () use ($user, $plan, $mode, $token, $expectedTarget): PlanImportResult {
             // 利用者ごとに 1 つずつ処理する（版番号・「（2）」の名前・receipt がぶつからない）。
@@ -82,7 +92,7 @@ final class ImportPlanService
                 return $this->previousResult($receipt, $mode);
             }
 
-            if ($this->targetSnapshot($user, $plan) !== $expectedTarget) {
+            if (! hash_equals($this->targetFingerprint($user, $plan), $expectedTarget)) {
                 throw ValidationException::withMessages(['token' => self::STALE_MESSAGE]);
             }
 

@@ -20,6 +20,8 @@ class StorePlanImportRequest extends FormRequest
         return [
             'token' => ['required', 'string', 'size:40'],
             'mode' => ['required', 'string', Rule::in([ImportPlanService::MODE_NEW, ImportPlanService::MODE_VERSION])],
+            // 登録を押した画面が見ていた登録先の指紋（ImportPlanService::targetFingerprint）
+            'target' => ['required', 'string', 'size:64'],
         ];
     }
 }

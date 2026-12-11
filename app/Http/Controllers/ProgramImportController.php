@@ -31,11 +31,12 @@ class ProgramImportController extends Controller
         $token = $request->query('token');
         $draft = is_string($token) ? $drafts->get($user, $token) : null;
         $summary = null;
+        $targetFingerprint = null;
 
-        if (is_string($token) && $draft !== null && $draft['plan'] !== null) {
+        if ($draft !== null && $draft['plan'] !== null) {
             $summary = $preview->summarize($user, $draft['plan']);
-            // 今見せた登録先を覚え、登録のときに変わっていないかを比べる（R04）。
-            $drafts->rememberTarget($user, $token, $importer->targetSnapshot($user, $draft['plan']));
+            // この画面が見せる登録先の指紋。登録のときに送り返してもらい、変わっていないかを比べる（R04）。
+            $targetFingerprint = $importer->targetFingerprint($user, $draft['plan']);
         }
 
         return Inertia::render('Programs/Import', [
@@ -43,6 +44,7 @@ class ProgramImportController extends Controller
             'planErrors' => $draft['errors'] ?? [],
             'planWarnings' => $draft !== null && $draft['plan'] !== null ? $draft['warnings'] : [],
             'summary' => $summary,
+            'targetFingerprint' => $targetFingerprint,
             'expired' => is_string($token) && $draft === null,
             'example' => (string) file_get_contents(resource_path('plan-import/example.json')),
         ]);
@@ -51,7 +53,7 @@ class ProgramImportController extends Controller
     /**
      * 中身を読み、検証し、プレビューへ移す（エラーがあってもプレビューで一覧にする）。
      */
-    public function preview(PreviewPlanImportRequest $request, PlanImportValidator $validator, PlanImportDrafts $drafts, ImportPlanService $importer): RedirectResponse
+    public function preview(PreviewPlanImportRequest $request, PlanImportValidator $validator, PlanImportDrafts $drafts): RedirectResponse
     {
         try {
             $plan = json_decode($request->planText(), true, 64, JSON_THROW_ON_ERROR);
@@ -67,7 +69,6 @@ class ProgramImportController extends Controller
             'plan' => $errors === [] ? $plan : null,
             'errors' => $errors,
             'warnings' => $validator->warnings(),
-            'target' => $errors === [] ? $importer->targetSnapshot($request->user(), $plan) : null,
         ]);
 
         return to_route('programs.import.create', ['token' => $token]);
@@ -104,7 +105,7 @@ class ProgramImportController extends Controller
         }
 
         try {
-            $result = $importer->handle($user, $draft['plan'], $request->validated('mode'), $token, $draft['target'] ?? []);
+            $result = $importer->handle($user, $draft['plan'], $request->validated('mode'), $token, $request->validated('target'));
         } catch (QueryException $exception) {
             // 検証をすり抜けた DB の制約違反など。トランザクションで全部取り消しているので、何も残っていない。
             report($exception);

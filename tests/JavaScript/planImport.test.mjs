@@ -16,9 +16,11 @@ describe('plan import screen', () => {
     it('re-syncs the register form when a new preview arrives', () => {
         // 読み込み → プレビューは同じ画面で props だけが変わる。古い token で登録しないように合わせ直す。
         const page = read('resources/js/pages/Programs/Import.vue');
+        assert.match(page, /watch\(\s*\(\) => props\.token,/);
+        // 登録先の指紋は、表示し直したら送る値も変える（古い画面の指紋で登録しない）。
         assert.match(
             page,
-            /watch\(\s*\(\) => \[props\.token, props\.summary\?\.existingProgram\?\.id\]/,
+            /watch\(\s*\(\) => props\.targetFingerprint,[\s\S]*?storeForm\.target = fingerprint/,
         );
         assert.match(page, /storeForm\.token = token \?\? ''/);
     });
