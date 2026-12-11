@@ -68,6 +68,32 @@ class RoutineBulkStepsTest extends TestCase
         $this->assertEquals([2, 15, '回', 45, 'care'], [$steps[2]->target_blocks, $steps[2]->target_amount, $steps[2]->amount_unit, $steps[2]->rest_seconds, $steps[2]->purpose?->value]);
     }
 
+    public function test_default_amounts_are_expressed_in_the_items_own_unit(): void
+    {
+        $user = User::factory()->create();
+        $routine = Routine::factory()->create(['user_id' => $user->id]);
+        $minutes = $this->item($user, '身体＋調弦', TrackingType::Duration);
+        $minutes->update(['default_amount_unit' => '分']);
+        $meters = $this->item($user, 'ウォーキング', TrackingType::Distance);
+        $meters->update(['default_amount_unit' => 'm']);
+        $pages = $this->item($user, '単語帳', TrackingType::Count);
+        $pages->update(['default_amount_unit' => 'ページ']);
+        $mismatched = $this->item($user, '素振り', TrackingType::Duration);
+        $mismatched->update(['default_amount_unit' => 'km']);
+
+        $this->actingAs($user)
+            ->postJson(route('routine-steps.bulk-store', $routine), ['routine_item_ids' => [$minutes->id, $meters->id, $pages->id, $mismatched->id]])
+            ->assertOk();
+
+        $steps = $routine->routineSteps()->get();
+        // 30 秒は 0.5 分、1 km は 1000 m。単位だけを差し替えて量が変わることはない。
+        $this->assertEquals([0.5, '分'], [$steps[0]->target_amount, $steps[0]->amount_unit]);
+        $this->assertEquals([1000, 'm'], [$steps[1]->target_amount, $steps[1]->amount_unit]);
+        $this->assertEquals([10, 'ページ'], [$steps[2]->target_amount, $steps[2]->amount_unit]);
+        // 時間の種目に距離の単位が付いているような換算できない組み合わせは、既定の単位のまま。
+        $this->assertEquals([30, '秒'], [$steps[3]->target_amount, $steps[3]->amount_unit]);
+    }
+
     public function test_other_users_items_and_templates_are_rejected(): void
     {
         $user = User::factory()->create();

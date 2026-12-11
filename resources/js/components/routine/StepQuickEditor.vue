@@ -47,7 +47,7 @@ const amount = ref<number | null>(
     props.step.target_amount === null ? null : Number(props.step.target_amount),
 );
 const rest = ref<number | null>(props.step.rest_seconds);
-const load = ref<string>(
+const load = ref<string | number>(
     props.step.target_load === null
         ? ''
         : String(Number(props.step.target_load)),
@@ -89,7 +89,9 @@ const changes = computed(() => {
         next.rest_seconds = rest.value;
     }
 
-    const loadValue = load.value.trim() === '' ? null : Number(load.value);
+    // type="number" の入力は v-model で数値になるため、文字列にそろえてから空かどうかを見る。
+    const loadText = String(load.value ?? '').trim();
+    const loadValue = loadText === '' ? null : Number(loadText);
 
     if (
         hasLoad.value &&

@@ -60,6 +60,48 @@ final class GetRoutineStepDefaultsQuery
     }
 
     /**
+     * 時間・距離の既定の量を、1 あたりの基準（秒・メートル）で表したもの。
+     *
+     * @var array<string, float>
+     */
+    private const UNIT_SCALE = [
+        '秒' => 1.0,
+        '分' => 60.0,
+        '時間' => 3600.0,
+        'm' => 1.0,
+        'km' => 1000.0,
+    ];
+
+    /**
+     * 既定の量を、種目の既定の単位で表し直す（例: 30 秒 → 0.5 分、1 km → 1000 m）。
+     * 換算できない単位（回・ページなど、または時間と距離の取り違え）は、既定の単位をそのまま使う。
+     * 単位だけを差し替えて量が変わる（30 秒が 30 分になる）のを防ぐため。
+     *
+     * @return array{0: float|null, 1: string|null}
+     */
+    private static function inItemUnit(?float $amount, ?string $unit, ?string $itemUnit): array
+    {
+        if ($amount === null || $unit === null || $itemUnit === null || $itemUnit === $unit) {
+            return [$amount, $unit];
+        }
+
+        $isDuration = static fn (string $u): bool => in_array($u, ['秒', '分', '時間'], true);
+        $from = self::UNIT_SCALE[$unit] ?? null;
+        $to = self::UNIT_SCALE[$itemUnit] ?? null;
+
+        if ($from !== null && $to !== null && $isDuration($unit) === $isDuration($itemUnit)) {
+            return [round($amount * $from / $to, 2), $itemUnit];
+        }
+
+        // 回・カウントのように量に単位の換算がない記録は、種目の単位（ページなど）を使う。
+        if ($from === null) {
+            return [$amount, $itemUnit];
+        }
+
+        return [$amount, $unit];
+    }
+
+    /**
      * 使ったことのない種目の既定（記録の仕方ごと）。
      *
      * @return array{target_blocks: int, target_amount: float|null, amount_unit: string|null, target_load: float|null, load_unit: string|null, rest_seconds: int|null, purpose: null}
@@ -74,10 +116,12 @@ final class GetRoutineStepDefaultsQuery
             TrackingType::Check, TrackingType::Text => [1, null, null, null],
         };
 
+        [$amount, $unit] = self::inItemUnit($amount, $unit, $item->default_amount_unit);
+
         return [
             'target_blocks' => $blocks,
             'target_amount' => $amount,
-            'amount_unit' => $item->default_amount_unit ?? $unit,
+            'amount_unit' => $unit,
             'target_load' => null,
             'load_unit' => $item->tracking_type === TrackingType::WeightReps ? ($item->default_load_unit ?? 'kg') : null,
             'rest_seconds' => $rest,
