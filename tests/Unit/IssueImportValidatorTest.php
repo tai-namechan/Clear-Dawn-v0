@@ -166,4 +166,16 @@ class IssueImportValidatorTest extends TestCase
         $this->assertSame(['2行目: 列の数（3）が見出し（2）と合いません'], $reader->read("title,status\na,未着手,余分\n")['errors']);
         $this->assertStringStartsWith('JSON として読めません', $reader->read('{"format": ')['errors'][0]);
     }
+
+    public function test_a_badly_broken_or_too_long_csv_stops_early(): void
+    {
+        $reader = new IssueImportReader;
+
+        $broken = $reader->read("title,status\n".str_repeat("a,b,c\n", 600));
+        $this->assertCount(IssueImportValidator::MAX_ERRORS, $broken['errors']);
+
+        $long = $reader->read("title,status\n".str_repeat("a,未着手\n", 600));
+        $this->assertCount(IssueImportValidator::MAX_ISSUES + 1, $long['data']['issues']);
+        $this->assertSame(['issues: 課題は 500 件までです'], (new IssueImportValidator)->validate($long['data'], $long['paths']));
+    }
 }

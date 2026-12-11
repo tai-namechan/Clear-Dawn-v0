@@ -10,6 +10,7 @@ use JsonException;
  * - `{` で始まれば JSON、それ以外は CSV として読む。
  * - CSV は 1 行目が見出し。空のセルは「書いていない」（項目を作らない）。値は文字列のまま読む（式として扱わない）。
  * - CSV のエラーの場所は「3行目」のように行番号で返す（paths）。
+ * - 大きく壊れたファイルでも読む量を抑える（エラーは IssueImportValidator::MAX_ERRORS 件まで、課題は上限を 1 件超えたところまで）。
  */
 final class IssueImportReader
 {
@@ -56,7 +57,8 @@ final class IssueImportReader
         $errors = [];
         $warnings = [];
 
-        while (true) {
+        // 読む量に上限を置く（エラーは 50 件まで、課題は上限を 1 件超えたら止める。超えたことは検証で伝える）。
+        while (count($errors) < IssueImportValidator::MAX_ERRORS && count($issues) <= IssueImportValidator::MAX_ISSUES) {
             $start = (int) ftell($stream);
             $record = fgetcsv($stream, escape: '');
 
@@ -119,7 +121,7 @@ final class IssueImportReader
             'data' => $errors === [] ? ['format' => IssueImportValidator::FORMAT, 'version' => 1, 'issues' => $issues] : null,
             'paths' => $paths,
             'errors' => $errors,
-            'warnings' => $warnings,
+            'warnings' => array_slice($warnings, 0, IssueImportValidator::MAX_WARNINGS),
         ];
     }
 
