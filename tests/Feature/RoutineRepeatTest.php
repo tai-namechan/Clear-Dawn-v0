@@ -12,10 +12,12 @@ use App\Models\RoutineRepeatRule;
 use App\Models\RoutineSession;
 use App\Models\RoutineStep;
 use App\Models\User;
+use App\Services\StartRoutineSessionService;
 use Database\Seeders\MatrixRowSeeder;
 use Database\Seeders\MetricSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -232,5 +234,20 @@ class RoutineRepeatTest extends TestCase
 
         $this->actingAs($user)->get(route('routines.show', $routine))
             ->assertInertia(fn (Assert $page) => $page->where('routine.repeat.weekdays', [1, 3, 5]));
+    }
+
+    public function test_a_skipped_plan_cannot_be_started_afterwards(): void
+    {
+        $user = User::factory()->create();
+        $this->repeat($this->template($user), [1]);
+        $this->actingAs($user)->get(route('routines.index'));
+        $occurrence = RoutineRepeatOccurrence::query()->sole();
+        $plan = $occurrence->plan;
+
+        // 開始の権限を確かめたあと、セッションを作る前にスキップされた場合を再現する（サービスが状態を確かめ直す）。
+        $this->actingAs($user)->post(route('routine-repeat-occurrences.skip', $occurrence))->assertSessionHasNoErrors();
+
+        $this->expectException(ValidationException::class);
+        app(StartRoutineSessionService::class)->handle($user, $plan);
     }
 }

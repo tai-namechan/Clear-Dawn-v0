@@ -59,12 +59,16 @@ const repeatBadge = computed(() =>
         : null,
 );
 
-/** 繰り返しで入った、まだ始めていないプランだけスキップできる。 */
+/**
+ * 繰り返しで入った、一度も始めていないプランだけスキップできる（始めて中止したプランもスキップできない。
+ * サーバーの SkipRepeatOccurrenceService と同じ条件）。
+ */
 const canSkip = computed(
     () =>
         props.plan.repeat?.status === 'active' &&
-        status.value === 'not_started',
+        (props.plan.sessions ?? []).length === 0,
 );
+const skipError = ref<string | null>(null);
 
 function skipToday(): void {
     if (!props.plan.repeat) {
@@ -72,10 +76,17 @@ function skipToday(): void {
     }
 
     skipping.value = true;
+    skipError.value = null;
     router.post(
         RoutineRepeatController.skip.url(props.plan.repeat.occurrence_id),
         {},
-        { preserveScroll: true, onFinish: () => (skipping.value = false) },
+        {
+            preserveScroll: true,
+            onError: (errors) =>
+                (skipError.value =
+                    errors.occurrence ?? 'スキップできませんでした。'),
+            onFinish: () => (skipping.value = false),
+        },
     );
 }
 const selectingChoiceId = ref<string | null>(null);
@@ -342,6 +353,13 @@ async function selectChoice(choiceOptionId: string): Promise<void> {
             </Button>
         </div>
 
+        <p
+            v-if="skipError"
+            role="alert"
+            class="mt-1 text-right font-sans text-xs text-[var(--cd-sem-over)]"
+        >
+            {{ skipError }}
+        </p>
         <div v-if="canSkip" class="mt-1 flex justify-end">
             <button
                 type="button"

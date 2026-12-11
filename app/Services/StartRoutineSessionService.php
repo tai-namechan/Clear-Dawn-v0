@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\RoutinePlanStatus;
 use App\Enums\RoutineSessionStatus;
 use App\Enums\RoutineSessionStepStatus;
 use App\Models\RoutinePlan;
@@ -10,6 +11,7 @@ use App\Models\RoutineSession;
 use App\Models\User;
 use App\Support\RoutineStepDisplay;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class StartRoutineSessionService
@@ -26,6 +28,14 @@ class StartRoutineSessionService
         return DB::transaction(function () use ($user, $plan): RoutineSession {
             if ($plan->user_id !== $user->id) {
                 throw new RuntimeException('Routine plan does not belong to user.');
+            }
+
+            // 「今日はやらない」（SkipRepeatOccurrenceService）と同じプランの行をロックし、開始してよい状態かを確かめ直す。
+            // 同時に押されても、隠したプランに実行中のセッションが残らないようにする。
+            $locked = RoutinePlan::query()->whereKey($plan->id)->lockForUpdate()->first();
+
+            if ($locked === null || $locked->status !== RoutinePlanStatus::Ready) {
+                throw ValidationException::withMessages(['plan' => 'このプランは今は開始できません（スキップしたか、まだ準備中です）。画面を読み込み直してください。']);
             }
 
             $plan->load(['steps' => fn ($query) => $query->orderBy('sort_order'), 'steps.routineItem']);
