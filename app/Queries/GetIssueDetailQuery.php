@@ -90,6 +90,20 @@ final class GetIssueDetailQuery
     }
 
     /**
+     * 絞り込みに使う選択肢だけ（一覧以外の画面用。親の候補などは読まない）。
+     *
+     * @return array{statuses: list<array{value: string, label: string}>, lifeAreas: list<array{id: string, name: string}>}
+     */
+    public function filterOptions(User $user): array
+    {
+        return [
+            'statuses' => IssueStatus::options(),
+            'lifeAreas' => array_values(LifeArea::query()->where('user_id', $user->id)->where('is_active', true)->orderBy('sort_order')
+                ->get(['id', 'name'])->map(fn (LifeArea $area): array => ['id' => $area->id, 'name' => $area->name])->all()),
+        ];
+    }
+
+    /**
      * フォームの選択肢（自分のカテゴリー・目標・親にできる課題）。
      *
      * @return array<string, mixed>

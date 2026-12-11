@@ -32,6 +32,12 @@ export interface IssueFormOptions {
     canHaveParent: boolean;
 }
 
+/** 絞り込みに使う選択肢（一覧以外の画面。GetIssueDetailQuery::filterOptions） */
+export type IssueFilterOptions = Pick<
+    IssueFormOptions,
+    'statuses' | 'lifeAreas'
+>;
+
 export interface IssueFilters {
     q: string | null;
     status: string[];

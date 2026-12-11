@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Domain\Yoyu\Support\UserTimezoneResolver;
 use App\Http\Requests\Issues\IssueGanttRequest;
 use App\Http\Requests\Issues\IssueIndexRequest;
+use App\Http\Requests\Issues\IssueOverviewRequest;
 use App\Http\Requests\Issues\IssueRevisionRequest;
 use App\Http\Requests\Issues\StoreIssueRequest;
 use App\Http\Requests\Issues\UpdateIssueRequest;
+use App\Http\Requests\Issues\UpdateIssueStatusRequest;
 use App\Models\Issue;
+use App\Queries\GetIssueBoardQuery;
 use App\Queries\GetIssueDetailQuery;
 use App\Queries\GetIssueGanttQuery;
+use App\Queries\GetIssueOverviewQuery;
 use App\Queries\GetIssuesQuery;
 use App\Queries\IssuePresenter;
 use App\Services\Issues\ArchiveIssueService;
@@ -90,7 +94,99 @@ class IssueController extends Controller
                 'today' => $today->toDateString(),
             ],
             'filters' => $filters,
-            'options' => $detail->options($user),
+            'options' => $detail->filterOptions($user),
+        ]);
+    }
+
+    /**
+     * ボード（issues-proposal.md §7.6）。一覧と同じ検索条件で、状態ごとの列に分ける。
+     */
+    public function board(
+        IssueIndexRequest $request,
+        GetIssueBoardQuery $query,
+        GetIssueDetailQuery $detail,
+        UserTimezoneResolver $timezones,
+    ): Response {
+        $user = $request->user();
+        $today = CarbonImmutable::parse($timezones->todayDateString($user));
+        $filters = $request->filters();
+
+        return Inertia::render('Issues/Board', [
+            'columns' => array_map(fn (array $column): array => [
+                'status' => $column['status']->value,
+                'label' => $column['status']->label(),
+                'total' => $column['total'],
+                'issues' => $column['issues']->map(fn (Issue $issue): array => [
+                    ...IssuePresenter::row($issue),
+                    'revision' => $issue->revision,
+                    'parent' => $issue->parent === null ? null : [
+                        'id' => $issue->parent->id,
+                        'key' => $issue->parent->issue_key,
+                        'title' => $issue->parent->title,
+                    ],
+                ])->all(),
+            ], $query->handle($user, $filters, $today)),
+            'maxCards' => GetIssueBoardQuery::MAX_CARDS,
+            'today' => $today->toDateString(),
+            'filters' => $filters,
+            'options' => $detail->filterOptions($user),
+        ]);
+    }
+
+    /**
+     * ボードから状態だけを変える。読んだ revision が今と違えば保存しない。変更は履歴に残る。
+     */
+    public function updateStatus(UpdateIssueStatusRequest $request, Issue $issue, UpdateIssueService $service): RedirectResponse
+    {
+        Gate::authorize('update', $issue);
+
+        $status = $request->status();
+        $service->handle($request->user(), $issue, ['status' => $status], $request->revision());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "「{$issue->title}」を{$status->label()}にしました。"]);
+
+        return back();
+    }
+
+    /**
+     * 課題の状況（issues-proposal.md §7.7）。今の件数だけを数える。
+     */
+    public function overview(
+        IssueOverviewRequest $request,
+        GetIssueOverviewQuery $query,
+        GetIssueDetailQuery $detail,
+        UserTimezoneResolver $timezones,
+    ): Response {
+        $user = $request->user();
+        $today = CarbonImmutable::parse($timezones->todayDateString($user));
+        $filters = $request->filters();
+        $scope = $request->scope();
+        $result = $query->handle($user, $filters, $scope, $today);
+
+        return Inertia::render('Issues/Overview', [
+            'scope' => $scope,
+            'total' => $result['total'],
+            'byStatus' => array_map(fn (array $row): array => [
+                'status' => $row['status']->value,
+                'label' => $row['status']->label(),
+                'count' => $row['count'],
+            ], $result['byStatus']),
+            'byLifeArea' => $result['byLifeArea'],
+            'overdue' => $result['overdue'],
+            'noDue' => $result['noDue'],
+            'parents' => array_map(fn (array $row): array => [
+                'id' => $row['issue']->id,
+                'key' => $row['issue']->issue_key,
+                'title' => $row['issue']->title,
+                'status' => $row['issue']->status->value,
+                'statusLabel' => $row['issue']->status->label(),
+                'childTotal' => $row['childTotal'],
+                'childByStatus' => $row['childByStatus'],
+            ], $result['parents']),
+            'parentTotal' => $result['parentTotal'],
+            'maxParents' => GetIssueOverviewQuery::MAX_PARENTS,
+            'filters' => $filters,
+            'options' => $detail->filterOptions($user),
         ]);
     }
 

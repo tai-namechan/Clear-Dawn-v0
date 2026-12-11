@@ -113,10 +113,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // 課題管理（ADR-0014 Stage 3）
     Route::get('issues', [IssueController::class, 'index'])->name('issues.index');
+    Route::get('issues/board', [IssueController::class, 'board'])->name('issues.board');
     Route::get('issues/gantt', [IssueController::class, 'gantt'])->name('issues.gantt');
+    Route::get('issues/overview', [IssueController::class, 'overview'])->name('issues.overview');
     Route::post('issues', [IssueController::class, 'store'])->name('issues.store');
     Route::get('issues/{issue}', [IssueController::class, 'show'])->name('issues.show');
     Route::patch('issues/{issue}', [IssueController::class, 'update'])->name('issues.update');
+    Route::patch('issues/{issue}/status', [IssueController::class, 'updateStatus'])->name('issues.status.update');
     Route::post('issues/{issue}/archive', [IssueController::class, 'archive'])->name('issues.archive');
     Route::post('issues/{issue}/restore', [IssueController::class, 'restore'])->name('issues.restore');
     Route::scopeBindings()->group(function () {
