@@ -22,8 +22,8 @@
 | ナビ | Clear Dawn の主な入口は 5 つ（マトリクス・課題管理・実行・練習・食事・コンディション）。スマホの表示名はマトリクス・課題・実行・練習・食事・体調。機能の値 `today` はそのまま（表示名だけ「マトリクス」）、`issues` を追加。全機能を選んでいた利用者には課題管理も足し、選び方を変えていた利用者の設定は変えない。新しい利用者の初期選択は全部 |
 | 課題画面の色 | 課題管理の画面だけのローカルなトークン（information-architecture §5 の候補色）。全体のテーマは変えない |
 
-この ADR が参照する資料のうち、`docs/audit/2026-12-11-planning-current-state.md`、`docs/audit/2026-12-11-plan-import-pr-review.md`、
-`docs/product/planning-data-import-proposal.md` はまだリポジトリに入っていない（受け取ったら追加する）。
+参照資料: [現行調査](../audit/2026-12-11-planning-current-state.md)、[#242/#243 レビュー（R01〜R14）](../audit/2026-12-11-plan-import-pr-review.md)、
+[計画・課題の JSON/CSV 入出力共通設計](../product/planning-data-import-proposal.md)。
 
 ## 1. 課題正本の選定
 
