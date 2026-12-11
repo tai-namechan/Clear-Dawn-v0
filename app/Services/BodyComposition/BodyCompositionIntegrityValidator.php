@@ -65,7 +65,7 @@ class BodyCompositionIntegrityValidator
                 && ! in_array('lean_exceeds_weight', $failures, true)
                 && ! in_array('fat_exceeds_weight', $failures, true)
                 && ! in_array('composition_sum', $failures, true),
-            failures: array_values($failures),
+            failures: $failures,
         );
     }
 }
