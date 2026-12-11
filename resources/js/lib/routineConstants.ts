@@ -203,7 +203,7 @@ export const activityLogEventTypeLabels: Record<ActivityLogEventType, string> =
     {
         matrix_item_completed: 'マトリクス完了',
         matrix_item_reopened: 'マトリクス再開',
-        routine_session_completed: 'ルーティン実行完了',
+        routine_session_completed: '実行を完了',
     };
 
 /** 実施項目カテゴリから purpose を推定（ステップに purpose 未設定時） */

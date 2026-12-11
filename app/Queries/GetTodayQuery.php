@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 class GetTodayQuery
 {
     /**
-     * 指定日のルーティンプランと実行状態を返す。
+     * 指定日のプラン（今日の実行）と実行状態を返す。
      *
      * @return Collection<int, RoutinePlan>
      */

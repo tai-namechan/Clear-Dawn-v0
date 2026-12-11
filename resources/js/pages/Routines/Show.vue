@@ -97,7 +97,7 @@ watch(flowPhase, (phase) => {
 });
 
 const pageHeading = computed(() =>
-    isCreateMode.value ? 'ルーティンを作成' : 'ルーティンを編集',
+    isCreateMode.value ? '活動テンプレートを作成' : '活動テンプレートを編集',
 );
 
 const pageSubtitle = computed(() => {
@@ -247,7 +247,7 @@ async function saveRoutine(): Promise<void> {
     const name = formName.value.trim();
 
     if (!name) {
-        formError.value = 'ルーティン名を入力してください。';
+        formError.value = 'テンプレート名を入力してください。';
 
         return;
     }
@@ -400,7 +400,7 @@ const creationStepIndex = computed(() =>
                         class="inline-flex items-center gap-2 font-sans text-sm font-medium text-cd-ink-muted transition-colors hover:text-primary"
                     >
                         <ArrowLeft :size="16" :stroke-width="1.6" />
-                        ルーティン一覧
+                        活動テンプレート一覧
                     </Link>
 
                     <div

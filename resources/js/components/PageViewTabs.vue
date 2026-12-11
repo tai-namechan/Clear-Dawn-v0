@@ -2,6 +2,8 @@
 export type PageViewTab = {
     id: string;
     label: string;
+    /** 幅の狭い画面（スマホ）で使う短い名前。省くと label のまま（例: 活動テンプレート → テンプレート） */
+    shortLabel?: string;
 };
 
 interface Props {
@@ -42,7 +44,11 @@ const emit = defineEmits<{
             :aria-controls="`panel-${tab.id}`"
             @click="emit('update:modelValue', tab.id)"
         >
-            {{ tab.label }}
+            <template v-if="tab.shortLabel">
+                <span class="sm:hidden">{{ tab.shortLabel }}</span>
+                <span class="hidden sm:inline">{{ tab.label }}</span>
+            </template>
+            <template v-else>{{ tab.label }}</template>
         </button>
     </div>
 </template>

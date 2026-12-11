@@ -34,9 +34,9 @@ interface Props {
 const props = defineProps<Props>();
 
 const viewTabs = [
-    { id: 'today', label: '今日' },
-    { id: 'routines', label: 'ルーティン' },
-    { id: 'history', label: '履歴' },
+    { id: 'today', label: '今日の実行' },
+    { id: 'routines', label: '活動テンプレート', shortLabel: 'テンプレート' },
+    { id: 'history', label: '実行履歴' },
 ];
 
 const activeTab = ref(props.tab);
@@ -164,9 +164,7 @@ function historyDescription(log: ActivityLog): string {
         const title =
             summary?.type === 'routine_session' ? summary.plan_title : null;
 
-        return title
-            ? `ルーティン実行「${title}」を完了`
-            : 'ルーティン実行を完了';
+        return title ? `「${title}」の実行を完了` : '実行を完了';
     }
 
     return activityLogEventTypeLabels[log.event_type];
@@ -174,13 +172,13 @@ function historyDescription(log: ActivityLog): string {
 </script>
 
 <template>
-    <Head title="ルーティン" />
+    <Head title="実行・練習" />
 
     <div class="flex h-full flex-1 flex-col rounded-xl p-4 md:px-6 md:pb-6">
         <div class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4">
             <PageTabShell
-                title="ルーティン"
-                subtitle="今日やるセッションを最初に。ルーティンと履歴はここから。"
+                title="実行・練習"
+                subtitle="今日の実行を最初に。活動テンプレートと実行履歴はここから。"
             >
                 <template #hero>
                     <TodayProgressPanel
@@ -230,7 +228,7 @@ function historyDescription(log: ActivityLog): string {
                     <PageViewTabs
                         :model-value="activeTab"
                         :tabs="viewTabs"
-                        aria-label="ルーティン表示切替"
+                        aria-label="実行・練習の表示切替"
                         @update:model-value="onTabChange"
                     />
                 </template>
@@ -292,7 +290,7 @@ function historyDescription(log: ActivityLog): string {
                                 <p
                                     class="mt-1 font-sans text-sm text-cd-ink-muted"
                                 >
-                                    ルーティンを追加するか、プログラムからプランを生成してください。
+                                    活動テンプレートから追加するか、プログラムからプランを生成してください。
                                 </p>
                                 <div
                                     class="mt-4 flex flex-wrap justify-center gap-2"
@@ -302,7 +300,7 @@ function historyDescription(log: ActivityLog): string {
                                         class="font-sans"
                                         @click="openRoutinesTab"
                                     >
-                                        ルーティンを選ぶ
+                                        テンプレートを選ぶ
                                     </Button>
                                     <Button
                                         type="button"
@@ -325,7 +323,7 @@ function historyDescription(log: ActivityLog): string {
                                 @click="openRoutinesTab"
                             >
                                 <Plus :size="16" :stroke-width="1.8" />
-                                ルーティンから追加
+                                テンプレートから追加
                             </Button>
 
                             <button
@@ -352,7 +350,7 @@ function historyDescription(log: ActivityLog): string {
                     </div>
                 </div>
 
-                <!-- ルーティン一覧 -->
+                <!-- 活動テンプレート一覧 -->
                 <div
                     v-show="activeTab === 'routines'"
                     id="panel-routines"
@@ -364,7 +362,7 @@ function historyDescription(log: ActivityLog): string {
                         class="flex flex-wrap items-center justify-between gap-2"
                     >
                         <p class="font-sans text-sm text-cd-ink-muted">
-                            保存したルーティンを今日のプランに追加できます。
+                            保存した活動テンプレートを、今日の実行に追加できます。
                         </p>
                         <div class="flex flex-wrap gap-2">
                             <Button
@@ -401,14 +399,14 @@ function historyDescription(log: ActivityLog): string {
                         class="bg-cd-cream/40 rounded-2xl border border-dashed border-cd-line px-4 py-10 text-center"
                     >
                         <p class="font-sans text-sm font-medium text-cd-ink">
-                            ルーティンがまだありません
+                            活動テンプレートがまだありません
                         </p>
                         <p class="mt-1 font-sans text-sm text-cd-ink-muted">
                             よくやる流れを保存して、今日のプランにすぐ追加できます。
                         </p>
                         <Button type="button" class="mt-4 font-sans" as-child>
                             <Link href="/routines/create">
-                                最初のルーティンを作る
+                                最初のテンプレートを作る
                             </Link>
                         </Button>
                     </div>
@@ -505,7 +503,7 @@ function historyDescription(log: ActivityLog): string {
                     class="flex flex-col gap-3"
                 >
                     <p class="font-sans text-sm text-cd-ink-muted">
-                        最近のルーティン実行・マトリクス完了など。
+                        最近の実行・マトリクスの完了など。
                     </p>
 
                     <div

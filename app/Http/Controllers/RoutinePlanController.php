@@ -23,7 +23,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * 当日のプラン（その日にやるルーティンの実体）の表示・作成・編集・削除。
+ * 当日のプラン（その日にやる活動テンプレートの実体）の表示・作成・編集・削除。
  */
 class RoutinePlanController extends Controller
 {
@@ -63,7 +63,7 @@ class RoutinePlanController extends Controller
     }
 
     /**
-     * プランを作成する（ルーティンを元にする場合はその内容を写す）。
+     * プランを作成する（活動テンプレートを元にする場合はその内容を写す）。
      */
     public function store(StoreRoutinePlanRequest $request, CreateRoutinePlanService $service): JsonResponse
     {

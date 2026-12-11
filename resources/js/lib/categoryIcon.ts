@@ -12,7 +12,7 @@ import type { Component } from 'vue';
 import type { RoutineItemCategory } from '@/types/routine';
 
 /**
- * 実施項目カテゴリのアイコン。ルーティン一覧と「今日のセッション」で同じ対応表を使う。
+ * 実施項目カテゴリのアイコン。活動テンプレート一覧と「今日のセッション」で同じ対応表を使う。
  */
 export function categoryIcon(
     category: RoutineItemCategory | null | undefined,

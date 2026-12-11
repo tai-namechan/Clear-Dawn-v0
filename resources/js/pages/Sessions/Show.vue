@@ -358,7 +358,7 @@ const metrics = computed((): MetricChip[] => {
 </script>
 
 <template>
-    <Head title="ルーティン実行" />
+    <Head title="実行" />
 
     <div class="flex flex-1 shrink-0 flex-col rounded-xl p-4 md:px-6 lg:pb-6">
         <div class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4">
@@ -379,7 +379,7 @@ const metrics = computed((): MetricChip[] => {
                             <h1
                                 class="font-sans text-2xl font-semibold tracking-tight text-cd-ink md:text-3xl"
                             >
-                                ルーティン実行
+                                実行
                             </h1>
                             <p
                                 v-if="allStepsResolved"

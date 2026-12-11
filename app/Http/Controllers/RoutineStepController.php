@@ -17,12 +17,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * ルーティンのステップの追加・編集・削除・並べ替え。
+ * 活動テンプレート（DB では Routine）のステップの追加・編集・削除・並べ替え。
  */
 class RoutineStepController extends Controller
 {
     /**
-     * ルーティンにステップを追加する。
+     * 活動テンプレートにステップを追加する。
      */
     public function store(
         StoreRoutineStepRequest $request,
@@ -40,7 +40,7 @@ class RoutineStepController extends Controller
     }
 
     /**
-     * ルーティンのステップを編集する。
+     * 活動テンプレートのステップを編集する。
      */
     public function update(
         UpdateRoutineStepRequest $request,
@@ -58,7 +58,7 @@ class RoutineStepController extends Controller
     }
 
     /**
-     * ルーティンのステップを削除する。
+     * 活動テンプレートのステップを削除する。
      */
     public function destroy(
         Routine $routine,
@@ -73,7 +73,7 @@ class RoutineStepController extends Controller
     }
 
     /**
-     * ルーティンのステップを並べ替える。
+     * 活動テンプレートのステップを並べ替える。
      */
     public function reorder(
         ReorderRoutineStepsRequest $request,

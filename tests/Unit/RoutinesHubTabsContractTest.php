@@ -69,9 +69,9 @@ class RoutinesHubTabsContractTest extends TestCase
             'Programs list must offer a back path to routines',
         );
         $this->assertStringContainsString(
-            '← ルーティン',
+            '← 実行・練習',
             $source,
-            'Back link label must point users to routines',
+            'Back link label must point users to the practice hub',
         );
     }
 
@@ -222,5 +222,30 @@ class RoutinesHubTabsContractTest extends TestCase
         $this->assertNotFalse($contents);
 
         return $contents;
+    }
+
+    /**
+     * 画面では「ルーティン」を「活動テンプレート」と呼ぶ（docs/product/screens/routines.md「名称」。DB の Routine はそのまま）。
+     */
+    public function test_practice_screens_call_routines_activity_templates(): void
+    {
+        $hub = $this->pageSource('resources/js/pages/Routines/Index.vue');
+
+        foreach (["label: '今日の実行'", "label: '活動テンプレート'", "label: '実行履歴'", 'title="実行・練習"'] as $expected) {
+            $this->assertStringContainsString($expected, $hub);
+        }
+
+        foreach ([
+            'resources/js/pages/Routines/Index.vue',
+            'resources/js/pages/Routines/Show.vue',
+            'resources/js/pages/Sessions/Show.vue',
+            'resources/js/pages/History/Index.vue',
+            'resources/js/pages/Programs/Index.vue',
+            'resources/js/components/forms/RoutineBasicsForm.vue',
+            'resources/js/components/routine/RoutineEditorSidebar.vue',
+            'resources/js/components/routine/StepEditorDialog.vue',
+        ] as $relative) {
+            $this->assertStringNotContainsString('ルーティン', $this->pageSource($relative), "{$relative} must say 活動テンプレート, not ルーティン");
+        }
     }
 }

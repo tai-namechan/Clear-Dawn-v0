@@ -36,7 +36,7 @@ const lifeAreaId = defineModel<string | null>('lifeAreaId', { required: true });
     <div class="grid gap-4 md:grid-cols-2">
         <div class="space-y-2 md:col-span-2">
             <label class="font-sans text-xs font-medium text-cd-ink-muted">
-                ルーティン名
+                テンプレート名
             </label>
             <Input
                 v-model="name"

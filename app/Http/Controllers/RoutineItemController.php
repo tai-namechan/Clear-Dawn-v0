@@ -20,7 +20,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * メニュー（ルーティンに入れる種目・項目）の一覧・詳細・作成・編集・削除。
+ * 種目（活動テンプレートに入れる項目）の一覧・詳細・作成・編集・削除。
  */
 class RoutineItemController extends Controller
 {
