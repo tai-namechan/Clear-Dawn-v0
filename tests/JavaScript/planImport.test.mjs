@@ -16,7 +16,10 @@ describe('plan import screen', () => {
     it('re-syncs the register form when a new preview arrives', () => {
         // 読み込み → プレビューは同じ画面で props だけが変わる。古い token で登録しないように合わせ直す。
         const page = read('resources/js/pages/Programs/Import.vue');
-        assert.match(page, /watch\(\s*\(\) => props\.token,/);
+        assert.match(
+            page,
+            /watch\(\s*\(\) => \[props\.token, props\.summary\?\.existingProgram\?\.id\]/,
+        );
         assert.match(page, /storeForm\.token = token \?\? ''/);
     });
 

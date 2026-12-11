@@ -111,12 +111,17 @@ const storeForm = useForm({
 });
 
 // 読み込み → プレビューは同じ画面のまま props だけが変わる（画面の状態は残る）ので、新しいプレビューに合わせ直す。
+// 登録先が変わって表示し直したとき（同じ token のまま、同じ名前のプログラムが増えた・消えた）も、選択を既定に戻す。
+// エラーは消さない（なぜ表示し直したのかを、ボタンのそばに残す）。
 watch(
-    () => props.token,
-    (token) => {
+    () => [props.token, props.summary?.existingProgram?.id] as const,
+    ([token, existingProgramId], [previousToken]) => {
         storeForm.token = token ?? '';
-        storeForm.mode = props.summary?.existingProgram ? 'version' : 'new';
-        storeForm.clearErrors();
+        storeForm.mode = existingProgramId ? 'version' : 'new';
+
+        if (token !== previousToken) {
+            storeForm.clearErrors();
+        }
     },
 );
 
