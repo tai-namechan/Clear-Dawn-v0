@@ -113,9 +113,7 @@ function eventDescription(log: ActivityLog): string {
         const title =
             summary?.type === 'routine_session' ? summary.plan_title : null;
 
-        return title
-            ? `ルーティン実行「${title}」を完了`
-            : 'ルーティン実行を完了';
+        return title ? `「${title}」の実行を完了` : '実行を完了';
     }
 
     return activityLogEventTypeLabels[log.event_type];
@@ -134,7 +132,7 @@ const eventTypeOptions = Object.entries(activityLogEventTypeLabels) as Array<
             <PageSectionCard hero>
                 <PageTitleOrnament
                     title="履歴"
-                    subtitle="完了したルーティンとマトリクスの活動を振り返ります。"
+                    subtitle="完了した実行とマトリクスの活動を振り返ります。"
                     align="left"
                 />
             </PageSectionCard>

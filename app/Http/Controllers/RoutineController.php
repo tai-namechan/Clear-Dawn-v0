@@ -34,12 +34,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * ルーティン画面（今日・メニュー・履歴の各タブ）と、ルーティンの作成・編集・削除。
+ * 実行・練習の画面（今日の実行・活動テンプレート・実行履歴の各タブ）と、活動テンプレート（DB では Routine）の作成・編集・削除。
  */
 class RoutineController extends Controller
 {
     /**
-     * ルーティン画面を表示する。
+     * 実行・練習の画面を表示する。
      * 表示する日の当日プランの生成とルール評価もここで行う（旧 /today からの転送先）。
      */
     public function index(
@@ -86,7 +86,7 @@ class RoutineController extends Controller
     }
 
     /**
-     * ルーティンの新規作成画面を表示する。
+     * 活動テンプレートの新規作成画面を表示する。
      */
     public function create(Request $request, GetRoutinesQuery $routinesQuery): Response
     {
@@ -119,7 +119,7 @@ class RoutineController extends Controller
     }
 
     /**
-     * ルーティンの編集画面を表示する。
+     * 活動テンプレートの編集画面を表示する。
      */
     public function show(
         Request $request,
@@ -159,7 +159,7 @@ class RoutineController extends Controller
     }
 
     /**
-     * ルーティンを作成する。
+     * 活動テンプレートを作成する。
      */
     public function store(StoreRoutineRequest $request, CreateRoutineService $service): JsonResponse
     {
@@ -174,7 +174,7 @@ class RoutineController extends Controller
     }
 
     /**
-     * ルーティンを編集する。
+     * 活動テンプレートを編集する。
      */
     public function update(
         UpdateRoutineRequest $request,
@@ -191,7 +191,7 @@ class RoutineController extends Controller
     }
 
     /**
-     * ルーティンを削除する。
+     * 活動テンプレートを削除する。
      */
     public function destroy(Routine $routine, DeleteRoutineService $service): JsonResponse
     {

@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\DB;
 class CreateRoutinePlanService
 {
     /**
-     * 空のプラン、またはルーティンからステップをスナップショットして作成する。
-     * ルーティンにステップが1件以上ある場合は Ready、空プランは Draft。
+     * 空のプラン、または活動テンプレートからステップをスナップショットして作成する。
+     * テンプレートにステップが1件以上ある場合は Ready、空プランは Draft。
      *
      * 表示名・動画は作成時点で解決してスナップショットする:
      * title はそのまま、video_id = step.video_id ?? item.default_video_id。

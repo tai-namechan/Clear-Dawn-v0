@@ -11,7 +11,7 @@
 |---|---|---|---|
 | `today` | マトリクス | マトリクス・やること（値は以前の「今日」のまま） | /dashboard |
 | `issues` | 課題管理 | 課題（2026-12-11 追加。ADR-0014） | /issues |
-| `practice` | 実行・練習 | ルーティン | /routines |
+| `practice` | 実行・練習 | 活動テンプレート・プログラム・練習の実行 | /routines |
 | `meals` | 食事 | 食事 | /meals |
 | `condition` | コンディション | コンディション管理 | /records |
 

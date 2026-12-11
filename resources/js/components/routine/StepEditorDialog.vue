@@ -930,7 +930,7 @@ defineExpose({
                             @input="fieldErrors.title = undefined"
                         />
                         <p class="font-sans text-xs text-cd-ink-muted">
-                            このルーティン内だけの表示名。未入力なら実施項目名を表示します。
+                            このテンプレート内だけの表示名。未入力なら実施項目名を表示します。
                         </p>
                         <InputError :message="fieldErrors.title" />
                     </section>
@@ -1156,7 +1156,7 @@ defineExpose({
                                     </SelectContent>
                                 </Select>
                                 <p class="font-sans text-xs text-cd-ink-muted">
-                                    未選択なら実施項目の既定動画を使います。必要ならルーティン用に差し替えられます。
+                                    未選択なら実施項目の既定動画を使います。必要ならこのテンプレート用に差し替えられます。
                                 </p>
                             </div>
                         </div>

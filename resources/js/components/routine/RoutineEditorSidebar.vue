@@ -40,10 +40,13 @@ const canDelete = computed(() => props.routine.id !== null);
 
 <template>
     <aside class="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
-        <section aria-label="ルーティン概要" class="cd-panel overflow-hidden">
+        <section
+            aria-label="テンプレートの概要"
+            class="cd-panel overflow-hidden"
+        >
             <div class="border-b border-cd-line px-4 py-3.5">
                 <h2 class="font-sans text-sm font-semibold text-cd-ink">
-                    ルーティン概要
+                    テンプレートの概要
                 </h2>
             </div>
 

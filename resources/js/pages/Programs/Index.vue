@@ -36,7 +36,7 @@ function programStatusClass(status: string): string {
                     href="/routines"
                     class="mb-3 inline-flex items-center gap-2 font-sans text-sm font-medium text-cd-ink-muted transition-colors hover:text-primary"
                 >
-                    ← ルーティン
+                    ← 実行・練習
                 </Link>
                 <PageTitleOrnament
                     title="プログラム"

@@ -137,7 +137,7 @@ async function deleteItem(item: RoutineItem): Promise<void> {
                 <div class="flex items-start justify-between gap-4">
                     <PageTitleOrnament
                         title="実施項目（整理用）"
-                        subtitle="ステップで使う「やることを」まとめて見る画面です。普段はルーティンの「ステップを追加」だけで十分です。"
+                        subtitle="ステップで使う「やることを」まとめて見る画面です。普段は活動テンプレートの「ステップを追加」だけで十分です。"
                         align="left"
                     />
 
@@ -241,7 +241,7 @@ async function deleteItem(item: RoutineItem): Promise<void> {
                     実施項目がまだありません。
                 </p>
                 <p class="mt-2 font-sans text-sm text-cd-ink-muted">
-                    普段はルーティンの「ステップを追加」から作れます。ここはまとめて整理したいとき用です。
+                    普段は活動テンプレートの「ステップを追加」から作れます。ここはまとめて整理したいとき用です。
                 </p>
             </PageSectionCard>
         </div>

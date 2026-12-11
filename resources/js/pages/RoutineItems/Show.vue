@@ -77,7 +77,7 @@ defineProps<Props>();
                     利用状況
                 </h2>
                 <p class="mt-3 font-sans text-sm text-cd-ink-muted">
-                    この実施項目を含むルーティン・実行プランの一覧は準備中です。
+                    この種目を含む活動テンプレート・実行プランの一覧は準備中です。
                 </p>
             </PageSectionCard>
 
