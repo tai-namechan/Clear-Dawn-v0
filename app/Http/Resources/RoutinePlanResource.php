@@ -37,6 +37,14 @@ class RoutinePlanResource extends JsonResource
             'sessions' => $this->relationLoaded('sessions')
                 ? RoutineSessionSummaryResource::collection($this->sessions)->resolve()
                 : [],
+            // 繰り返しで入ったプラン（手で足しただけなら null）。今の繰り返し設定の曜日を添える（設定を消したら null）。
+            'repeat' => $this->whenLoaded('repeatOccurrence', fn () => $this->repeatOccurrence === null ? null : [
+                'occurrence_id' => $this->repeatOccurrence->id,
+                'status' => $this->repeatOccurrence->status->value,
+                'weekdays' => $this->repeatOccurrence->routine?->repeatRule === null
+                    ? null
+                    : $this->repeatOccurrence->routine->repeatRule->weekdays,
+            ]),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

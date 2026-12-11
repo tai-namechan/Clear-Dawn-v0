@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -135,5 +136,15 @@ class RoutinePlan extends Model
     public function sessions(): HasMany
     {
         return $this->hasMany(RoutineSession::class)->orderByDesc('started_at');
+    }
+
+    /**
+     * 繰り返しで作った（または今日の分として扱った）ときの記録。手で足しただけのプランは null。
+     *
+     * @return HasOne<RoutineRepeatOccurrence, $this>
+     */
+    public function repeatOccurrence(): HasOne
+    {
+        return $this->hasOne(RoutineRepeatOccurrence::class, 'routine_plan_id');
     }
 }

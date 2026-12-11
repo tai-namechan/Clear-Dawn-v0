@@ -94,6 +94,13 @@ export type RoutineStep = {
     video?: Video;
 };
 
+/** 活動テンプレートの繰り返し設定（曜日は 1=月〜7=日） */
+export type RoutineRepeat = {
+    weekdays: number[];
+    starts_on: string;
+    ends_on: string | null;
+};
+
 export type Routine = {
     id: string;
     name: string;
@@ -103,6 +110,8 @@ export type Routine = {
     life_area_id: string | null;
     steps_count?: number;
     primary_category?: RoutineItemCategory | null;
+    /** 繰り返し設定（なければ null） */
+    repeat?: RoutineRepeat | null;
     created_at: string | null;
 };
 
@@ -189,6 +198,12 @@ export type RoutinePlan = {
     life_area?: LifeArea;
     steps?: RoutinePlanStep[];
     sessions?: RoutineSession[];
+    /** 繰り返しで入ったプラン（手で足しただけなら null）。weekdays は今の設定（消したら null） */
+    repeat?: {
+        occurrence_id: string;
+        status: 'active' | 'skipped';
+        weekdays: number[] | null;
+    } | null;
     created_at: string | null;
 };
 

@@ -10,6 +10,7 @@ import {
     Target,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import RoutineRepeatController from '@/actions/App/Http/Controllers/RoutineRepeatController';
 import PageTabShell from '@/components/PageTabShell.vue';
 import PageViewTabs from '@/components/PageViewTabs.vue';
 import TodayPlanCard from '@/components/routine/TodayPlanCard.vue';
@@ -17,6 +18,7 @@ import TodayProgressPanel from '@/components/routine/TodayProgressPanel.vue';
 import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/apiFetch';
 import { categoryIcon } from '@/lib/categoryIcon';
+import { repeatLabel } from '@/lib/repeatDays.mjs';
 import { activityLogEventTypeLabels } from '@/lib/routineConstants';
 import { displayDurationMinutes, planRunStatus } from '@/lib/todayPlanDisplay';
 import type { ActivityLog, Routine, RoutinePlan } from '@/types/routine';
@@ -63,6 +65,25 @@ const activePlans = computed(() =>
 const displayedPlans = computed(() =>
     props.plans.filter((plan) => plan.status !== 'archived'),
 );
+
+/** 繰り返しの「今日はやらない」でスキップしたプラン（リング・予定時間には数えない。「戻す」で元に戻せる）。 */
+const skippedPlans = computed(() =>
+    props.plans.filter(
+        (plan) =>
+            plan.status === 'archived' && plan.repeat?.status === 'skipped',
+    ),
+);
+
+const restoringId = ref<string | null>(null);
+
+function restoreSkipped(occurrenceId: string): void {
+    restoringId.value = occurrenceId;
+    router.post(
+        RoutineRepeatController.restore.url(occurrenceId),
+        {},
+        { preserveScroll: true, onFinish: () => (restoringId.value = null) },
+    );
+}
 
 const visiblePlans = computed(() => {
     if (showCompleted.value) {
@@ -260,7 +281,7 @@ function historyDescription(log: ActivityLog): string {
                                     <p
                                         class="mt-1 font-sans text-sm text-cd-ink-muted"
                                     >
-                                        プログラム生成プランと手動プランをここから開始します。
+                                        プログラム・繰り返し・手で追加したプランを、ここから開始します。
                                     </p>
                                 </div>
                             </div>
@@ -314,6 +335,41 @@ function historyDescription(log: ActivityLog): string {
                                     </Button>
                                 </div>
                             </div>
+
+                            <ul
+                                v-if="skippedPlans.length > 0"
+                                class="mt-3 flex list-none flex-col gap-2"
+                                aria-label="今日はやらない活動"
+                                data-test="skipped-plans"
+                            >
+                                <li
+                                    v-for="plan in skippedPlans"
+                                    :key="plan.id"
+                                    class="flex items-center gap-3 rounded-2xl border border-dashed border-cd-line px-4 py-3 font-sans text-sm text-cd-ink-muted"
+                                >
+                                    <span class="min-w-0 flex-1 truncate">
+                                        {{ plan.title }}
+                                        <span class="ml-1 text-xs"
+                                            >今日はやらない</span
+                                        >
+                                    </span>
+                                    <button
+                                        type="button"
+                                        class="shrink-0 text-xs font-semibold text-[var(--cd-theme-accent)] hover:underline"
+                                        :disabled="
+                                            restoringId ===
+                                            plan.repeat?.occurrence_id
+                                        "
+                                        @click="
+                                            restoreSkipped(
+                                                plan.repeat!.occurrence_id,
+                                            )
+                                        "
+                                    >
+                                        戻す
+                                    </button>
+                                </li>
+                            </ul>
 
                             <Button
                                 v-if="visiblePlans.length > 0"
@@ -447,6 +503,20 @@ function historyDescription(log: ActivityLog): string {
                                             {{ routine.steps_count ?? 0 }}
                                             ステップ
                                         </p>
+                                        <span
+                                            class="mt-1 inline-flex rounded-full px-2 py-0.5 font-sans text-[0.68rem] font-semibold"
+                                            :class="
+                                                routine.repeat
+                                                    ? 'bg-[var(--cd-theme-accent-soft)] text-[var(--cd-theme-accent)]'
+                                                    : 'bg-cd-line/50 text-cd-ink-muted'
+                                            "
+                                            data-test="routine-repeat-badge"
+                                            >{{
+                                                repeatLabel(
+                                                    routine.repeat?.weekdays,
+                                                ) ?? '繰り返しなし'
+                                            }}</span
+                                        >
                                     </div>
                                 </div>
                                 <p

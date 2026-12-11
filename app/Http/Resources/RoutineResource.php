@@ -24,6 +24,8 @@ class RoutineResource extends JsonResource
             'sort_order' => $this->sort_order,
             'life_area_id' => $this->life_area_id,
             'steps_count' => $this->whenCounted('routineSteps'),
+            // 繰り返し設定（なければ null）。読んでいないときは出さない。
+            'repeat' => $this->whenLoaded('repeatRule', fn () => $this->repeatRule === null ? null : RoutineRepeatRuleResource::make($this->repeatRule)->resolve()),
             'primary_category' => $this->relationLoaded('routineSteps')
                 ? $this->routineSteps->first()?->routineItem?->category?->value
                 : null,

@@ -24,6 +24,7 @@ class RoutineEditorResource extends JsonResource
             'sort_order' => $this->sort_order,
             'life_area_id' => $this->life_area_id,
             'life_area' => LifeAreaResource::make($this->whenLoaded('lifeArea')),
+            'repeat' => $this->whenLoaded('repeatRule', fn () => $this->repeatRule === null ? null : RoutineRepeatRuleResource::make($this->repeatRule)->resolve()),
             'steps' => $this->relationLoaded('routineSteps')
                 ? RoutineStepResource::collection($this->routineSteps)->resolve()
                 : [],

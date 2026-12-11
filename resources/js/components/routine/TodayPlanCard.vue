@@ -15,6 +15,7 @@ import {
 import { IconBarbell, IconBed, IconRun, IconYoga } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 import type { Component } from 'vue';
+import RoutineRepeatController from '@/actions/App/Http/Controllers/RoutineRepeatController';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -25,6 +26,7 @@ import {
 import { apiFetch } from '@/lib/apiFetch';
 import { categoryIcon } from '@/lib/categoryIcon';
 import { planStepProgress } from '@/lib/planProgress.mjs';
+import { repeatLabel } from '@/lib/repeatDays.mjs';
 import { planRunStatusBadgeClasses } from '@/lib/statusBadge';
 import {
     displayDurationMinutes,
@@ -48,6 +50,34 @@ interface Props {
 
 const props = defineProps<Props>();
 const starting = ref(false);
+const skipping = ref(false);
+
+/** 繰り返しで入ったプランの印（毎日・月・水・金 など。設定を消していれば「繰り返し」） */
+const repeatBadge = computed(() =>
+    props.plan.repeat
+        ? (repeatLabel(props.plan.repeat.weekdays) ?? '繰り返し')
+        : null,
+);
+
+/** 繰り返しで入った、まだ始めていないプランだけスキップできる。 */
+const canSkip = computed(
+    () =>
+        props.plan.repeat?.status === 'active' &&
+        status.value === 'not_started',
+);
+
+function skipToday(): void {
+    if (!props.plan.repeat) {
+        return;
+    }
+
+    skipping.value = true;
+    router.post(
+        RoutineRepeatController.skip.url(props.plan.repeat.occurrence_id),
+        {},
+        { preserveScroll: true, onFinish: () => (skipping.value = false) },
+    );
+}
 const selectingChoiceId = ref<string | null>(null);
 const status = computed(() => planRunStatus(props.plan));
 const needsChoice = computed(() => props.choiceContext?.needs_choice === true);
@@ -223,6 +253,12 @@ async function selectChoice(choiceOptionId: string): Promise<void> {
                         {{ statusMeta[status].label }}
                     </span>
                     <span
+                        v-if="repeatBadge"
+                        class="inline-flex shrink-0 items-center rounded-full bg-[var(--cd-theme-accent-soft)] px-2 py-0.5 font-sans text-[0.68rem] font-semibold text-[var(--cd-theme-accent)]"
+                        data-test="plan-repeat-badge"
+                        >{{ repeatBadge }}</span
+                    >
+                    <span
                         class="min-w-0 truncate font-sans text-xs text-cd-ink-muted"
                         >{{ description }}</span
                     >
@@ -283,7 +319,6 @@ async function selectChoice(choiceOptionId: string): Promise<void> {
                     <span v-if="clockRange">{{ clockRange }}</span>
                 </p>
             </div>
-
             <Button
                 v-if="status === 'not_started' && !needsChoice"
                 type="button"
@@ -305,6 +340,18 @@ async function selectChoice(choiceOptionId: string): Promise<void> {
                     {{ primaryLabel }}
                 </Link>
             </Button>
+        </div>
+
+        <div v-if="canSkip" class="mt-1 flex justify-end">
+            <button
+                type="button"
+                class="px-1 py-1 font-sans text-xs text-cd-ink-muted underline-offset-4 hover:text-cd-ink hover:underline"
+                :disabled="skipping"
+                data-test="plan-skip"
+                @click="skipToday"
+            >
+                {{ skipping ? 'スキップ中…' : '今日はやらない' }}
+            </button>
         </div>
 
         <div

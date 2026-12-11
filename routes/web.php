@@ -29,6 +29,7 @@ use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\RoutineItemController;
 use App\Http\Controllers\RoutinePlanController;
 use App\Http\Controllers\RoutinePlanStepController;
+use App\Http\Controllers\RoutineRepeatController;
 use App\Http\Controllers\RoutineSessionController;
 use App\Http\Controllers\RoutineSessionStepController;
 use App\Http\Controllers\RoutineStepController;
@@ -186,6 +187,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('routines/{routine}', [RoutineController::class, 'show'])->name('routines.show');
     Route::patch('routines/{routine}', [RoutineController::class, 'update'])->name('routines.update');
     Route::delete('routines/{routine}', [RoutineController::class, 'destroy'])->name('routines.destroy');
+    Route::put('routines/{routine}/repeat', [RoutineRepeatController::class, 'update'])->name('routines.repeat.update');
+    Route::post('repeat-occurrences/{occurrence}/skip', [RoutineRepeatController::class, 'skip'])->name('routine-repeat-occurrences.skip');
+    Route::post('repeat-occurrences/{occurrence}/restore', [RoutineRepeatController::class, 'restore'])->name('routine-repeat-occurrences.restore');
     Route::post('routines/{routine}/steps', [RoutineStepController::class, 'store'])->name('routine-steps.store');
     Route::patch('routines/{routine}/steps/reorder', [RoutineStepController::class, 'reorder'])->name('routine-steps.reorder');
     Route::patch('routines/{routine}/steps/{routineStep}', [RoutineStepController::class, 'update'])->name('routine-steps.update');
