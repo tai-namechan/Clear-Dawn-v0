@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RoutineSteps\BulkStoreRoutineStepsRequest;
 use App\Http\Requests\RoutineSteps\ReorderRoutineStepsRequest;
 use App\Http\Requests\RoutineSteps\StoreRoutineStepRequest;
 use App\Http\Requests\RoutineSteps\UpdateRoutineStepRequest;
 use App\Http\Resources\RoutineStepResource;
 use App\Models\Routine;
 use App\Models\RoutineStep;
+use App\Services\BulkAddRoutineStepsService;
 use App\Services\CreateRoutineStepService;
 use App\Services\DeleteRoutineStepService;
 use App\Services\ReorderRoutineStepsService;
@@ -36,6 +38,26 @@ class RoutineStepController extends Controller
 
         return response()->json([
             'step' => RoutineStepResource::make($step->load(['routineItem', 'video']))->resolve(),
+        ]);
+    }
+
+    /**
+     * 種目をまとめて活動テンプレートに足す（docs/product/screens/routines.md「活動テンプレートの編集」）。
+     */
+    public function bulkStore(
+        BulkStoreRoutineStepsRequest $request,
+        Routine $routine,
+        BulkAddRoutineStepsService $service,
+    ): JsonResponse {
+        Gate::authorize('update', $routine);
+
+        $steps = $service->handle($request->user(), $routine, $request->itemIds());
+
+        return response()->json([
+            'steps' => array_map(
+                fn (RoutineStep $step): array => RoutineStepResource::make($step->load(['routineItem', 'video']))->resolve(),
+                $steps,
+            ),
         ]);
     }
 

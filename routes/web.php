@@ -191,6 +191,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('repeat-occurrences/{occurrence}/skip', [RoutineRepeatController::class, 'skip'])->name('routine-repeat-occurrences.skip');
     Route::post('repeat-occurrences/{occurrence}/restore', [RoutineRepeatController::class, 'restore'])->name('routine-repeat-occurrences.restore');
     Route::post('routines/{routine}/steps', [RoutineStepController::class, 'store'])->name('routine-steps.store');
+    Route::post('routines/{routine}/steps/bulk', [RoutineStepController::class, 'bulkStore'])->name('routine-steps.bulk-store');
     Route::patch('routines/{routine}/steps/reorder', [RoutineStepController::class, 'reorder'])->name('routine-steps.reorder');
     Route::patch('routines/{routine}/steps/{routineStep}', [RoutineStepController::class, 'update'])->name('routine-steps.update');
     Route::delete('routines/{routine}/steps/{routineStep}', [RoutineStepController::class, 'destroy'])->name('routine-steps.destroy');

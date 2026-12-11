@@ -19,6 +19,7 @@ use App\Queries\GetActivityHistoryQuery;
 use App\Queries\GetRoutineEditorQuery;
 use App\Queries\GetRoutineItemsQuery;
 use App\Queries\GetRoutinesQuery;
+use App\Queries\GetRoutineStepDefaultsQuery;
 use App\Queries\GetTodayOpsQuery;
 use App\Queries\GetTodayQuery;
 use App\Services\CreateRoutineService;
@@ -135,6 +136,7 @@ class RoutineController extends Controller
         GetRoutineEditorQuery $query,
         GetRoutinesQuery $routinesQuery,
         GetRoutineItemsQuery $routineItemsQuery,
+        GetRoutineStepDefaultsQuery $stepDefaults,
     ): Response {
         Gate::authorize('view', $routine);
 
@@ -161,6 +163,8 @@ class RoutineController extends Controller
             'lifeAreas' => LifeAreaResource::collection($lifeAreas)->resolve(),
             'otherRoutines' => RoutineResource::collection($otherRoutines)->resolve(),
             'routineItems' => RoutineItemResource::collection($routineItems)->resolve(),
+            // 種目を足すときの値（前に使った値か既定）。種目を選ぶパネルで「前回 3セット × 15回」と見せる。
+            'itemDefaults' => $stepDefaults->handle($user),
             'videos' => VideoResource::collection($videos)->resolve(),
             'isCreating' => false,
         ]);
