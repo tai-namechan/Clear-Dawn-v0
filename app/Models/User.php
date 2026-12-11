@@ -123,6 +123,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * @return HasMany<Issue, $this>
+     */
+    public function issues(): HasMany
+    {
+        return $this->hasMany(Issue::class);
+    }
+
+    /**
      * @return HasMany<LifeArea, $this>
      */
     public function lifeAreas(): HasMany

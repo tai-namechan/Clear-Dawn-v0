@@ -24,7 +24,7 @@ const items = computed(() => navItemsFor(page.props.auth.user?.features));
                 :stroke-width="1.8"
                 aria-hidden="true"
             />
-            <span>{{ item.label }}</span>
+            <span>{{ item.mobileLabel ?? item.label }}</span>
         </Link>
     </nav>
 </template>

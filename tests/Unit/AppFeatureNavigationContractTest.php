@@ -15,7 +15,7 @@ class AppFeatureNavigationContractTest extends TestCase
         $source = (string) file_get_contents(resource_path('js/lib/clearDawnNavigation.mjs'));
         $mainItems = substr($source, 0, (int) strpos($source, 'clearDawnSettingsNavItem'));
 
-        preg_match_all("/key: '([a-z]+)',\\s*label: '[^']+',\\s*href: '([^']+)'/", $mainItems, $matches, PREG_SET_ORDER);
+        preg_match_all("/key: '([a-z]+)',\\s*label: '[^']+',\\s*(?:mobileLabel: '[^']+',\\s*)?href: '([^']+)'/", $mainItems, $matches, PREG_SET_ORDER);
 
         $this->assertSame(
             array_map(fn (AppFeature $feature): array => [$feature->value, $feature->path()], AppFeature::cases()),

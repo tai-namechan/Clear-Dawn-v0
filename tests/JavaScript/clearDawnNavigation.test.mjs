@@ -19,15 +19,22 @@ function activeKey(path) {
 }
 
 describe('clearDawnNavItems', () => {
-    it('lists the four main destinations in a fixed order', () => {
+    it('lists the five main destinations in a fixed order', () => {
         assert.deepEqual(
             clearDawnNavItems.map((item) => item.label),
-            ['今日', '食事', 'コンディション', '実行・練習'],
+            ['マトリクス', '課題管理', '実行・練習', '食事', 'コンディション'],
+        );
+        // 下部ナビは幅が狭いので短い名前にする。
+        assert.deepEqual(
+            clearDawnNavItems.map((item) => item.mobileLabel ?? item.label),
+            ['マトリクス', '課題', '実行・練習', '食事', '体調'],
         );
         assert.deepEqual(
             clearDawnNavItems.map((item) => item.href),
-            ['/dashboard', '/meals', '/records', '/routines'],
+            ['/dashboard', '/issues', '/routines', '/meals', '/records'],
         );
+        // マトリクスの key は以前の「今日」のまま（保存済みの選択を変えない）。
+        assert.equal(clearDawnNavItems[0].key, 'today');
     });
 
     it('keeps settings out of the main destinations', () => {
@@ -61,6 +68,7 @@ describe('clearDawnNavItems', () => {
         assert.equal(activeKey('/life-areas'), 'today');
         assert.equal(activeKey('/records/weight'), 'condition');
         assert.equal(activeKey('/meals?date=2026-11-22'), 'meals');
+        assert.equal(activeKey('/issues/01J000'), 'issues');
         assert.equal(activeKey('/settings/password'), null);
         assert.equal(activeKey('/mealsx'), null);
     });
@@ -75,8 +83,8 @@ describe('navItemsFor', () => {
     });
 
     it('shows every destination when nothing is chosen yet', () => {
-        assert.equal(navItemsFor(undefined).length, 4);
-        assert.equal(navItemsFor([]).length, 4);
+        assert.equal(navItemsFor(undefined).length, 5);
+        assert.equal(navItemsFor([]).length, 5);
     });
 });
 

@@ -1,17 +1,19 @@
 /**
- * Clear Dawn のメインナビ定義（docs/product/information-architecture.md）。サイドバーとモバイル下部ナビで共有する。
+ * Clear Dawn のメインナビ定義（docs/product/information-architecture.md、ADR-0014 §0）。サイドバーとモバイル下部ナビで共有する。
  *
- * - 主な行き先は「今日・食事・コンディション・実行・練習」の 4 つ。テーマを変えても順番と位置は変えない。
+ * - 主な行き先は「マトリクス・課題管理・実行・練習・食事・コンディション」の 5 つ。テーマを変えても順番と位置は変えない。
+ * - マトリクスの key は以前の「今日」の today のまま（保存済みの機能の選択を変えないため）。
  * - 設定は主な行き先に入れない。サイドバーでは下に分けて置き、スマホではヘッダーのユーザーメニューから開く。
  * - 目標・動画はナビに置かず、ルーティン画面に入口を置く（表示中は「実行・練習」を選択状態にする）。
  */
 
-/** @typedef {'today' | 'meals' | 'condition' | 'practice' | 'settings'} ClearDawnNavKey */
+/** @typedef {'today' | 'issues' | 'practice' | 'meals' | 'condition' | 'settings'} ClearDawnNavKey */
 
 /**
  * @typedef {object} ClearDawnNavItem
  * @property {ClearDawnNavKey} key
- * @property {string} label 表示名（サイドバー・下部ナビ共通）
+ * @property {string} label 表示名（サイドバー）
+ * @property {string} [mobileLabel] 下部ナビの表示名（幅が狭いので短くする。なければ label）
  * @property {string} href
  * @property {string[]} paths 選択状態にするパスの前方一致
  */
@@ -20,21 +22,16 @@
 export const clearDawnNavItems = [
     {
         key: 'today',
-        label: '今日',
+        label: 'マトリクス',
         href: '/dashboard',
         paths: ['/dashboard', '/life-areas'],
     },
     {
-        key: 'meals',
-        label: '食事',
-        href: '/meals',
-        paths: ['/meals'],
-    },
-    {
-        key: 'condition',
-        label: 'コンディション',
-        href: '/records',
-        paths: ['/records'],
+        key: 'issues',
+        label: '課題管理',
+        mobileLabel: '課題',
+        href: '/issues',
+        paths: ['/issues'],
     },
     {
         key: 'practice',
@@ -50,6 +47,19 @@ export const clearDawnNavItems = [
             '/goals',
             '/videos',
         ],
+    },
+    {
+        key: 'meals',
+        label: '食事',
+        href: '/meals',
+        paths: ['/meals'],
+    },
+    {
+        key: 'condition',
+        label: 'コンディション',
+        mobileLabel: '体調',
+        href: '/records',
+        paths: ['/records'],
     },
 ];
 

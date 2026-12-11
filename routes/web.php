@@ -11,6 +11,8 @@ use App\Http\Controllers\FoodItemController;
 use App\Http\Controllers\GoalController;
 use App\Http\Controllers\GoalMetricController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\IssueCommentController;
+use App\Http\Controllers\IssueController;
 use App\Http\Controllers\LifeAreaController;
 use App\Http\Controllers\MatrixCellItemController;
 use App\Http\Controllers\MealEntryController;
@@ -108,6 +110,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('life-areas/{lifeArea}', [LifeAreaController::class, 'update'])->name('life-areas.update');
     Route::delete('life-areas/{lifeArea}', [LifeAreaController::class, 'destroy'])->name('life-areas.destroy');
     Route::patch('life-areas/{lifeArea}/restore', [LifeAreaController::class, 'restore'])->name('life-areas.restore');
+
+    // 課題管理（ADR-0014 Stage 3）
+    Route::get('issues', [IssueController::class, 'index'])->name('issues.index');
+    Route::post('issues', [IssueController::class, 'store'])->name('issues.store');
+    Route::get('issues/{issue}', [IssueController::class, 'show'])->name('issues.show');
+    Route::patch('issues/{issue}', [IssueController::class, 'update'])->name('issues.update');
+    Route::post('issues/{issue}/archive', [IssueController::class, 'archive'])->name('issues.archive');
+    Route::post('issues/{issue}/restore', [IssueController::class, 'restore'])->name('issues.restore');
+    Route::scopeBindings()->group(function () {
+        Route::post('issues/{issue}/comments', [IssueCommentController::class, 'store'])->name('issues.comments.store');
+        Route::patch('issues/{issue}/comments/{comment}', [IssueCommentController::class, 'update'])->name('issues.comments.update');
+        Route::delete('issues/{issue}/comments/{comment}', [IssueCommentController::class, 'destroy'])->name('issues.comments.destroy');
+    });
 
     Route::get('goals', [GoalController::class, 'index'])->name('goals.index');
     Route::post('goals', [GoalController::class, 'store'])->name('goals.store');
