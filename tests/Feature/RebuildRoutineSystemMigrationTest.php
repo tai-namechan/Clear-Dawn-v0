@@ -101,6 +101,9 @@ class RebuildRoutineSystemMigrationTest extends TestCase
     {
         Schema::disableForeignKeyConstraints();
 
+        // 旧スキーマにはまだない、ルーティン（活動テンプレート）を参照する新しいテーブル。
+        Schema::dropIfExists('routine_repeat_occurrences');
+        Schema::dropIfExists('routine_repeat_rules');
         Schema::dropIfExists('routine_block_logs');
         Schema::dropIfExists('routine_session_steps');
         Schema::dropIfExists('routine_sessions');

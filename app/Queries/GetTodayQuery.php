@@ -24,6 +24,7 @@ class GetTodayQuery
                 'steps' => fn ($query) => $query->orderBy('sort_order'),
                 'steps.routineItem',
                 'sessions' => fn ($query) => $query->orderByDesc('started_at'),
+                'repeatOccurrence.routine.repeatRule',
             ])
             ->orderBy('created_at')
             ->get();

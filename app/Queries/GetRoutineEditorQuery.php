@@ -16,6 +16,7 @@ class GetRoutineEditorQuery
             ->whereKey($routineId)
             ->with([
                 'lifeArea',
+                'repeatRule',
                 'routineSteps' => fn ($query) => $query->orderBy('sort_order'),
                 'routineSteps.routineItem',
                 'routineSteps.video',

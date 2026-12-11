@@ -18,6 +18,7 @@ class GetRoutinesQuery
             ->when($activeOnly, fn ($query) => $query->where('is_active', true))
             ->with([
                 'lifeArea',
+                'repeatRule',
                 'routineSteps' => fn ($query) => $query->orderBy('sort_order')->with('routineItem'),
             ])
             ->withCount('routineSteps')

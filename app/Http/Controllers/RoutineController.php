@@ -25,6 +25,7 @@ use App\Services\CreateRoutineService;
 use App\Services\DeleteRoutineService;
 use App\Services\EvaluateRulesForDayService;
 use App\Services\GenerateProgramDayPlansService;
+use App\Services\RoutineRepeat\GenerateRepeatPlansService;
 use App\Services\UpdateRoutineService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,6 +50,7 @@ class RoutineController extends Controller
         GetTodayOpsQuery $opsQuery,
         GetActivityHistoryQuery $historyQuery,
         GenerateProgramDayPlansService $generateProgramDayPlans,
+        GenerateRepeatPlansService $generateRepeatPlans,
         EvaluateRulesForDayService $evaluateRules,
         UserTimezoneResolver $timezoneResolver,
     ): Response {
@@ -62,6 +64,12 @@ class RoutineController extends Controller
         );
 
         $generateProgramDayPlans->handle($user, $date);
+
+        // 繰り返しの分は、今日を開いたときだけ作る（過去・未来の日を見ても作らない）。
+        if ($date->toDateString() === $today) {
+            $generateRepeatPlans->handle($user, $date);
+        }
+
         $evaluateRules->handle($user, $date);
 
         $routines = $query->handle($user);

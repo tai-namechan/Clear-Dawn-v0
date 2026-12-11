@@ -7,6 +7,7 @@ import PageSectionCard from '@/components/PageSectionCard.vue';
 import PageTitleOrnament from '@/components/PageTitleOrnament.vue';
 import ReorderableList from '@/components/ReorderableList.vue';
 import RoutineEditorSidebar from '@/components/routine/RoutineEditorSidebar.vue';
+import RoutineRepeatCard from '@/components/routine/RoutineRepeatCard.vue';
 import StepEditorDialog from '@/components/routine/StepEditorDialog.vue';
 import type { StepEditorPayload } from '@/components/routine/StepEditorDialog.vue';
 import { Button } from '@/components/ui/button';
@@ -561,6 +562,12 @@ const creationStepIndex = computed(() =>
                             </Button>
                         </div>
                     </section>
+
+                    <RoutineRepeatCard
+                        v-if="!isCreateMode && routine.id"
+                        :routine-id="routine.id"
+                        :repeat="routine.repeat ?? null"
+                    />
 
                     <section
                         v-if="!isCreateMode"

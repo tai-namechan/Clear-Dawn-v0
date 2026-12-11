@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -77,5 +78,15 @@ class Routine extends Model
     public function routinePlans(): HasMany
     {
         return $this->hasMany(RoutinePlan::class);
+    }
+
+    /**
+     * 繰り返し設定（なければ null。テンプレートごとに 1 つ）。
+     *
+     * @return HasOne<RoutineRepeatRule, $this>
+     */
+    public function repeatRule(): HasOne
+    {
+        return $this->hasOne(RoutineRepeatRule::class);
     }
 }
