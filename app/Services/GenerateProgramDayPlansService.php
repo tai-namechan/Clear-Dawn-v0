@@ -7,7 +7,6 @@ use App\Enums\PlanGenerationSource;
 use App\Enums\ProgramStatus;
 use App\Enums\ProgramVersionStatus;
 use App\Enums\RoutinePlanStatus;
-use App\Models\PersonalProfileEntry;
 use App\Models\Program;
 use App\Models\ProgramDayStep;
 use App\Models\ProgramDayTemplate;
@@ -17,7 +16,7 @@ use App\Models\ProgramWeek;
 use App\Models\ProgramWeekItemPrescription;
 use App\Models\RoutinePlan;
 use App\Models\User;
-use App\Support\LoadRounding;
+use App\Services\Programs\ProgramPrescriptionResolver;
 use App\Support\ProgramStepKindMapper;
 use App\Support\RoutineStepDisplay;
 use Illuminate\Support\Carbon;
@@ -35,6 +34,8 @@ use Illuminate\Validation\ValidationException;
  */
 class GenerateProgramDayPlansService
 {
+    public function __construct(private readonly ProgramPrescriptionResolver $prescriptionResolver) {}
+
     /**
      * @return Collection<int, RoutinePlan>
      */
@@ -267,7 +268,16 @@ class GenerateProgramDayPlansService
 
             /** @var ProgramStepItem $item */
             foreach ($dayStep->items as $item) {
-                $resolved = $this->resolveTargets($user, $item, $week, $plan->scheduled_on);
+                /** @var ProgramWeekItemPrescription|null $prescription */
+                $prescription = $item->weekPrescriptions->first(
+                    fn (ProgramWeekItemPrescription $row): bool => $row->program_week_id === $week->id,
+                );
+                $resolved = $this->prescriptionResolver->resolve(
+                    $user,
+                    $item,
+                    $prescription,
+                    Carbon::parse($plan->scheduled_on->format('Y-m-d')),
+                );
 
                 $plan->steps()->create([
                     'routine_item_id' => $item->routine_item_id,
@@ -289,65 +299,6 @@ class GenerateProgramDayPlansService
                 ]);
             }
         }
-    }
-
-    /**
-     * @return array{
-     *     target_load: float|null,
-     *     load_unit: string|null,
-     *     target_amount: float|null,
-     *     amount_unit: string|null,
-     *     target_blocks: int|null,
-     *     rest_seconds: int|null,
-     *     percent_of_reference: string|null,
-     *     rpe_target: string|null,
-     *     prescription_intent: string|null,
-     *     prescription_note: string|null
-     * }
-     */
-    private function resolveTargets(User $user, ProgramStepItem $item, ProgramWeek $week, \DateTimeInterface $asOf): array
-    {
-        $asOfCarbon = Carbon::parse($asOf->format('Y-m-d'));
-        /** @var ProgramWeekItemPrescription|null $prescription */
-        $prescription = $item->weekPrescriptions->first(
-            fn (ProgramWeekItemPrescription $row): bool => $row->program_week_id === $week->id,
-        );
-
-        $percent = $prescription?->percent_of_reference ?? $item->percent_of_reference;
-        $fixedLoad = $prescription?->fixed_load ?? $item->fixed_load;
-        $sets = $prescription?->sets ?? $item->sets;
-        $reps = $prescription?->reps ?? $item->reps;
-        $rpe = $prescription?->rpe_target ?? $item->rpe_target;
-
-        $targetLoad = null;
-        $loadUnit = $item->load_unit;
-
-        if ($fixedLoad !== null) {
-            $targetLoad = (float) $fixedLoad;
-        } elseif ($percent !== null && $item->reference_lift !== null) {
-            $oneRm = PersonalProfileEntry::currentFor($user, $item->reference_lift, $asOfCarbon)?->value_numeric;
-
-            if ($oneRm !== null) {
-                $targetLoad = LoadRounding::r125((float) $oneRm * (float) $percent);
-                $loadUnit = $loadUnit ?? 'kg';
-            }
-        }
-
-        $targetAmount = $item->amount_value !== null ? (float) $item->amount_value : ($reps !== null ? (float) $reps : null);
-        $amountUnit = $item->amount_unit ?? ($reps !== null ? 'reps' : null);
-
-        return [
-            'target_load' => $targetLoad,
-            'load_unit' => $loadUnit,
-            'target_amount' => $targetAmount,
-            'amount_unit' => $amountUnit,
-            'target_blocks' => $sets,
-            'rest_seconds' => $item->rest_seconds,
-            'percent_of_reference' => $percent,
-            'rpe_target' => $rpe,
-            'prescription_intent' => $prescription?->intent,
-            'prescription_note' => $prescription?->note,
-        ];
     }
 
     /**

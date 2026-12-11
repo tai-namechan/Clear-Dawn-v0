@@ -57,8 +57,43 @@ final class PlanImportValidator
         PersonalProfileEntry::KEY_ONE_RM_DEADLIFT,
     ];
 
+    /** 1 つのプレビューで返す「知らない項目」の上限 */
+    public const MAX_WARNINGS = 50;
+
+    /**
+     * この形式（v1）で読む項目。ここにない項目は保存されないので、警告として一覧にする（docs/product/plan-import.md「検証」）。
+     * constraints[].params の中身は自由な補足なので見ない。
+     *
+     * @var array<string, list<string>>
+     */
+    private const KNOWN_KEYS = [
+        'root' => ['format', 'version', 'program', 'schedule', 'items', 'phases', 'weeks', 'days', 'week_prescriptions', 'constraints'],
+        'program' => ['name', 'purpose', 'design_philosophy'],
+        'schedule' => ['starts_on', 'ends_on'],
+        'item' => ['key', 'name', 'category', 'tracking'],
+        'week' => ['number', 'intent'],
+        'phase' => ['name', 'intent', 'weeks', 'progression_conditions'],
+        'day' => ['code', 'name', 'assignment', 'weekday', 'priority', 'optional', 'note', 'minutes', 'choice', 'steps'],
+        'choice' => ['name', 'hint', 'options'],
+        'option' => ['key', 'label', 'description', 'minutes'],
+        'step' => ['name', 'kind', 'required', 'minutes', 'purpose', 'note', 'start_condition', 'completion_condition', 'abort_condition', 'option', 'items'],
+        'stepItem' => [
+            'item', 'ref', 'sets', 'reps', 'amount', 'load', 'percent_of_reference', 'reference_lift', 'rpe', 'rest_seconds',
+            'side', 'tempo', 'cues', 'note', 'required', 'progression', 'alternates', 'completion_condition', 'abort_condition',
+        ],
+        'quantity' => ['value', 'unit'],
+        'weekPrescription' => ['week', 'ref', 'fixed_load', 'load_unit', 'percent_of_reference', 'sets', 'reps', 'rpe', 'is_test', 'intent', 'note'],
+        'constraint' => ['key', 'description', 'kind', 'params'],
+    ];
+
     /** @var list<string> */
     private array $errors = [];
+
+    /** @var list<string> */
+    private array $warnings = [];
+
+    /** @var array<string, string> ref => 重量の単位（最初に書かれたもの） */
+    private array $loadUnitByRef = [];
 
     /**
      * @return list<string> エラー（なければ空）
@@ -66,10 +101,14 @@ final class PlanImportValidator
     public function validate(mixed $data): array
     {
         $this->errors = [];
+        $this->warnings = [];
+        $this->loadUnitByRef = [];
 
         if (! $this->isObject($data)) {
             return ['ファイルの中身が JSON のオブジェクト（{ … }）ではありません'];
         }
+
+        $this->checkKnownKeys($data, 'root', '');
 
         if (($data['format'] ?? null) !== self::FORMAT) {
             $this->error('format', '"'.self::FORMAT.'" と書いてください');
@@ -91,6 +130,16 @@ final class PlanImportValidator
         return array_slice($this->errors, 0, self::MAX_ERRORS);
     }
 
+    /**
+     * 直前の validate() で見つけた、保存されない（この形式にない）項目。登録は止めないが、利用者の確認が要る。
+     *
+     * @return list<string>
+     */
+    public function warnings(): array
+    {
+        return array_slice($this->warnings, 0, self::MAX_WARNINGS);
+    }
+
     private function validateProgram(mixed $program): void
     {
         if (! $this->isObject($program)) {
@@ -99,6 +148,7 @@ final class PlanImportValidator
             return;
         }
 
+        $this->checkKnownKeys($program, 'program', 'program');
         $this->requiredString($program, 'name', 'program', self::SHORT_TEXT);
         $this->optionalString($program, 'purpose', 'program', self::LONG_TEXT);
         $this->optionalString($program, 'design_philosophy', 'program', self::LONG_TEXT);
@@ -115,6 +165,7 @@ final class PlanImportValidator
             return null;
         }
 
+        $this->checkKnownKeys($schedule, 'schedule', 'schedule');
         $startsOn = $this->date($schedule, 'starts_on', 'schedule');
         $endsOn = $this->date($schedule, 'ends_on', 'schedule');
 
@@ -147,6 +198,8 @@ final class PlanImportValidator
         }
 
         $keys = [];
+        $seenKeys = [];
+        $seenNames = [];
 
         foreach ($items as $index => $item) {
             $path = "items[{$index}]";
@@ -157,16 +210,27 @@ final class PlanImportValidator
                 continue;
             }
 
+            $this->checkKnownKeys($item, 'item', $path);
             $key = $this->key($item, 'key', $path);
 
             if ($key !== null) {
-                if (in_array($key, $keys, true)) {
-                    $this->error("{$path}.key", "\"{$key}\" が重複しています");
-                }
+                $this->checkUnique($seenKeys, $key, "{$path}.key");
                 $keys[] = $key;
             }
 
-            $this->requiredString($item, 'name', $path, self::SHORT_TEXT);
+            $name = $this->requiredString($item, 'name', $path, self::SHORT_TEXT);
+
+            if ($name !== null) {
+                // 同じ種目を 2 つの key で書くと、どちらを既存の種目と結びつけるか決められない（R12）。
+                $normalized = PlanImportNames::normalize($name);
+
+                if (array_key_exists($normalized, $seenNames)) {
+                    $this->error("{$path}.name", "\"{$name}\" は {$seenNames[$normalized]} と同じ名前です。1 つの種目にまとめるか、名前を変えてください");
+                } else {
+                    $seenNames[$normalized] = "items[{$index}]";
+                }
+            }
+
             $this->requiredEnum($item, 'category', $path, RoutineItemCategory::class);
             $this->requiredEnum($item, 'tracking', $path, TrackingType::class);
         }
@@ -200,6 +264,8 @@ final class PlanImportValidator
 
                 continue;
             }
+
+            $this->checkKnownKeys($week, 'week', $path);
 
             if (($week['number'] ?? null) !== $index + 1) {
                 $this->error("{$path}.number", ($index + 1).' にしてください（週は 1 から順に並べます）');
@@ -239,6 +305,7 @@ final class PlanImportValidator
                 continue;
             }
 
+            $this->checkKnownKeys($phase, 'phase', $path);
             $this->requiredString($phase, 'name', $path, self::SHORT_TEXT);
             $this->requiredEnum($phase, 'intent', $path, PhaseIntent::class);
             $this->optionalString($phase, 'progression_conditions', $path, self::LONG_TEXT);
@@ -293,6 +360,7 @@ final class PlanImportValidator
 
         $codes = [];
         $refs = [];
+        $seenRefs = [];
 
         foreach ($days as $dayIndex => $day) {
             $path = "days[{$dayIndex}]";
@@ -303,13 +371,11 @@ final class PlanImportValidator
                 continue;
             }
 
+            $this->checkKnownKeys($day, 'day', $path);
             $code = $this->requiredString($day, 'code', $path, 20);
 
             if ($code !== null) {
-                if (in_array($code, $codes, true)) {
-                    $this->error("{$path}.code", "\"{$code}\" が重複しています");
-                }
-                $codes[] = $code;
+                $this->checkUnique($codes, $code, "{$path}.code");
             }
 
             $this->requiredString($day, 'name', $path, self::SHORT_TEXT);
@@ -337,7 +403,7 @@ final class PlanImportValidator
             }
 
             $optionKeys = $this->validateChoice($day['choice'] ?? null, "{$path}.choice");
-            $refs = [...$refs, ...$this->validateSteps($day['steps'] ?? null, $path, $itemKeys, $optionKeys, array_keys($refs))];
+            $refs = [...$refs, ...$this->validateSteps($day['steps'] ?? null, $path, $itemKeys, $optionKeys, $seenRefs)];
         }
 
         return $refs;
@@ -358,6 +424,7 @@ final class PlanImportValidator
             return [];
         }
 
+        $this->checkKnownKeys($choice, 'choice', $path);
         $this->requiredString($choice, 'name', $path, self::SHORT_TEXT);
         $this->optionalString($choice, 'hint', $path, self::LONG_TEXT);
 
@@ -370,6 +437,7 @@ final class PlanImportValidator
         }
 
         $keys = [];
+        $seenKeys = [];
 
         foreach ($options as $index => $option) {
             $optionPath = "{$path}.options[{$index}]";
@@ -380,12 +448,11 @@ final class PlanImportValidator
                 continue;
             }
 
+            $this->checkKnownKeys($option, 'option', $optionPath);
             $key = $this->key($option, 'key', $optionPath);
 
             if ($key !== null) {
-                if (in_array($key, $keys, true)) {
-                    $this->error("{$optionPath}.key", "\"{$key}\" が重複しています");
-                }
+                $this->checkUnique($seenKeys, $key, "{$optionPath}.key");
                 $keys[] = $key;
             }
 
@@ -400,10 +467,10 @@ final class PlanImportValidator
     /**
      * @param  list<string>  $itemKeys
      * @param  list<string>  $optionKeys
-     * @param  list<string>  $knownRefs  ほかの DAY で使った ref
+     * @param  array<string, string>  $seenRefs  これまでに使った ref（大文字小文字をそろえた値 => 元の値）。この DAY の分を足す
      * @return array<string, bool> この DAY で増えた ref => その種目に基準リフトがあるか
      */
-    private function validateSteps(mixed $steps, string $dayPath, array $itemKeys, array $optionKeys, array $knownRefs): array
+    private function validateSteps(mixed $steps, string $dayPath, array $itemKeys, array $optionKeys, array &$seenRefs): array
     {
         $path = "{$dayPath}.steps";
 
@@ -428,6 +495,7 @@ final class PlanImportValidator
                 continue;
             }
 
+            $this->checkKnownKeys($step, 'step', $stepPath);
             $this->requiredString($step, 'name', $stepPath, self::SHORT_TEXT);
             $this->requiredEnum($step, 'kind', $stepPath, ProgramStepKind::class);
             $this->optionalEnum($step, 'required', $stepPath, RequiredLevel::class);
@@ -464,24 +532,30 @@ final class PlanImportValidator
                     continue;
                 }
 
+                $this->checkKnownKeys($item, 'stepItem', $itemPath);
                 $itemKey = $item['item'] ?? null;
 
                 if (! is_string($itemKey) || ! in_array($itemKey, $itemKeys, true)) {
                     $this->error("{$itemPath}.item", '"'.$this->describe($itemKey).'" という種目は items にありません');
                 }
 
+                $ref = null;
+
                 if (array_key_exists('ref', $item)) {
                     $ref = $this->key($item, 'ref', $itemPath);
 
                     if ($ref !== null) {
-                        if (in_array($ref, [...$knownRefs, ...array_keys($refs)], true)) {
-                            $this->error("{$itemPath}.ref", "\"{$ref}\" が重複しています");
-                        }
+                        $this->checkUnique($seenRefs, $ref, "{$itemPath}.ref");
                         $refs[$ref] = array_key_exists('reference_lift', $item);
                     }
                 }
 
                 $this->validatePrescription($item, $itemPath);
+
+                // 週別処方の単位と比べるため、基本の重量の単位を覚えておく（R03）。
+                if ($ref !== null && $this->isObject($item['load'] ?? null) && is_string($item['load']['unit'] ?? null) && trim($item['load']['unit']) !== '') {
+                    $this->loadUnitByRef[$ref] = trim($item['load']['unit']);
+                }
             }
         }
 
@@ -496,8 +570,8 @@ final class PlanImportValidator
         $this->optionalInt($item, 'sets', $path, 0, 100);
         $this->optionalInt($item, 'reps', $path, 0, 1000);
         $this->optionalInt($item, 'rest_seconds', $path, 0, 3600);
-        $this->optionalNumber($item, 'rpe', $path, 0, 10);
-        $this->optionalNumber($item, 'percent_of_reference', $path, 0, 2);
+        $this->optionalNumber($item, 'rpe', $path, 0, 10, 1);
+        $this->optionalNumber($item, 'percent_of_reference', $path, 0, 2, 4);
         $this->optionalEnum($item, 'required', $path, RequiredLevel::class);
         $this->optionalEnum($item, 'progression', $path, ProgressionMode::class);
 
@@ -524,9 +598,13 @@ final class PlanImportValidator
                 continue;
             }
 
-            if ($value['value'] < 0 || $value['value'] > self::MAX_DECIMAL_VALUE) {
-                $this->error("{$path}.{$field}.value", '0〜'.self::MAX_DECIMAL_VALUE.' の数値にしてください');
+            $this->checkKnownKeys($value, 'quantity', "{$path}.{$field}");
+
+            if (trim($value['unit']) === '') {
+                $this->error("{$path}.{$field}.unit", '単位を書いてください（例: kg・bpm・分）');
             }
+
+            $this->optionalNumber($value, 'value', "{$path}.{$field}", 0, self::MAX_DECIMAL_VALUE, 2);
         }
 
         if (array_key_exists('reference_lift', $item) && ! in_array($item['reference_lift'], self::REFERENCE_LIFTS, true)) {
@@ -574,6 +652,7 @@ final class PlanImportValidator
                 continue;
             }
 
+            $this->checkKnownKeys($prescription, 'weekPrescription', $path);
             $week = $prescription['week'] ?? null;
             $ref = $prescription['ref'] ?? null;
 
@@ -597,12 +676,13 @@ final class PlanImportValidator
                 $seen[] = $pair;
             }
 
-            $this->optionalNumber($prescription, 'fixed_load', $path, 0, self::MAX_DECIMAL_VALUE);
+            $this->optionalNumber($prescription, 'fixed_load', $path, 0, self::MAX_DECIMAL_VALUE, 2);
             $this->optionalString($prescription, 'load_unit', $path, 20);
-            $this->optionalNumber($prescription, 'percent_of_reference', $path, 0, 2);
+            $this->checkLoadUnit($prescription, $path, is_string($ref) && array_key_exists($ref, $refs) ? $ref : null);
+            $this->optionalNumber($prescription, 'percent_of_reference', $path, 0, 2, 4);
             $this->optionalInt($prescription, 'sets', $path, 0, 100);
             $this->optionalInt($prescription, 'reps', $path, 0, 1000);
-            $this->optionalNumber($prescription, 'rpe', $path, 0, 10);
+            $this->optionalNumber($prescription, 'rpe', $path, 0, 10, 1);
             $this->optionalBool($prescription, 'is_test', $path);
             $this->optionalString($prescription, 'intent', $path, self::SHORT_TEXT);
             $this->optionalString($prescription, 'note', $path, self::SHORT_TEXT);
@@ -628,13 +708,11 @@ final class PlanImportValidator
                 continue;
             }
 
+            $this->checkKnownKeys($constraint, 'constraint', $path);
             $key = $this->requiredString($constraint, 'key', $path, 50);
 
             if ($key !== null) {
-                if (in_array($key, $keys, true)) {
-                    $this->error("{$path}.key", "\"{$key}\" が重複しています");
-                }
-                $keys[] = $key;
+                $this->checkUnique($keys, $key, "{$path}.key");
             }
 
             $this->requiredString($constraint, 'description', $path, self::LONG_TEXT);
@@ -644,6 +722,75 @@ final class PlanImportValidator
                 $this->error("{$path}.params", 'オブジェクトで書いてください');
             }
         }
+    }
+
+    /**
+     * 週別処方の単位を、同じ ref の単位（基本の load.unit か、先に書かれた週の load_unit）と比べる（R03）。
+     * 週別処方の行には単位の列がないので、混ぜると 2 つ目以降の単位が失われる。
+     *
+     * @param  array<string, mixed>  $prescription
+     */
+    private function checkLoadUnit(array $prescription, string $path, ?string $ref): void
+    {
+        $unit = $prescription['load_unit'] ?? null;
+
+        if (! is_string($unit)) {
+            return;
+        }
+
+        if (trim($unit) === '') {
+            $this->error("{$path}.load_unit", '単位を書いてください（例: kg・bpm）。単位がなければ load_unit を書かないでください');
+
+            return;
+        }
+
+        if ($ref === null) {
+            return;
+        }
+
+        $known = $this->loadUnitByRef[$ref] ?? null;
+
+        if ($known === null) {
+            $this->loadUnitByRef[$ref] = trim($unit);
+        } elseif ($known !== trim($unit)) {
+            $this->error("{$path}.load_unit", "\"{$ref}\" の単位は \"{$known}\" です。同じ種目の単位は 1 つにそろえてください（kg と bpm のように混ぜられません）");
+        }
+    }
+
+    /**
+     * この形式にない項目を、保存されない項目として警告に積む（R07）。
+     *
+     * @param  array<string, mixed>  $data
+     * @param  key-of<self::KNOWN_KEYS>  $kind
+     */
+    private function checkKnownKeys(array $data, string $kind, string $path): void
+    {
+        foreach (array_keys($data) as $field) {
+            if (! in_array($field, self::KNOWN_KEYS[$kind], true)) {
+                $where = $path === '' ? (string) $field : "{$path}.{$field}";
+                $this->warnings[] = "{$where}: この形式にない項目のため、保存されません";
+            }
+        }
+    }
+
+    /**
+     * 大文字小文字だけが違う値も重複として扱う（DB の照合順序によっては同じ値になる。R14）。
+     *
+     * @param  array<string, string>  $seen  大文字小文字をそろえた値 => 最初に書かれた値
+     */
+    private function checkUnique(array &$seen, string $value, string $path): void
+    {
+        $folded = mb_strtolower($value);
+
+        if (! array_key_exists($folded, $seen)) {
+            $seen[$folded] = $value;
+
+            return;
+        }
+
+        $this->error($path, $seen[$folded] === $value
+            ? "\"{$value}\" が重複しています"
+            : "\"{$value}\" は \"{$seen[$folded]}\" と大文字小文字しか違いません。別の名前にしてください");
     }
 
     // ---------------------------------------------------------------- helpers
@@ -781,8 +928,9 @@ final class PlanImportValidator
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  int  $decimals  小数の桁の上限（DB の decimal の桁。丸めて保存しないよう、超えたら止める）
      */
-    private function optionalNumber(array $data, string $field, string $path, float $min, float $max): void
+    private function optionalNumber(array $data, string $field, string $path, float $min, float $max, int $decimals): void
     {
         if (! array_key_exists($field, $data) || $data[$field] === null) {
             return;
@@ -790,8 +938,16 @@ final class PlanImportValidator
 
         $value = $data[$field];
 
-        if (! $this->isNumber($value) || $value < $min || $value > $max) {
+        if (! $this->isNumber($value) || ! is_finite((float) $value) || $value < $min || $value > $max) {
             $this->error("{$path}.{$field}", "{$min}〜{$max} の数値にしてください");
+
+            return;
+        }
+
+        $scaled = (float) $value * (10 ** $decimals);
+
+        if (abs($scaled - round($scaled)) > 1e-6) {
+            $this->error("{$path}.{$field}", "小数は {$decimals} 桁までにしてください");
         }
     }
 

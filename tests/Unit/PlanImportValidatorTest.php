@@ -181,4 +181,131 @@ class PlanImportValidatorTest extends TestCase
 
         $this->assertCount(PlanImportValidator::MAX_ERRORS, $errors);
     }
+
+    /**
+     * @return array<string, array{Closure(array<string, mixed>): array<string, mixed>, string}>
+     */
+    public static function ambiguousPlans(): array
+    {
+        return [
+            '基本 kg・週 bpm（R03）' => [function (array $plan) {
+                $plan['days'][0]['steps'][0]['items'][0]['load'] = ['value' => 40, 'unit' => 'kg'];
+
+                return $plan;
+            }, 'week_prescriptions[0].load_unit: "scale-a" の単位は "kg" です。同じ種目の単位は 1 つにそろえてください（kg と bpm のように混ぜられません）'],
+            'W1 bpm・W2 kg（R03）' => [function (array $plan) {
+                $plan['week_prescriptions'][1]['load_unit'] = 'kg';
+
+                return $plan;
+            }, 'week_prescriptions[1].load_unit: "scale-a" の単位は "bpm" です。同じ種目の単位は 1 つにそろえてください（kg と bpm のように混ぜられません）'],
+            '空の単位' => [function (array $plan) {
+                $plan['week_prescriptions'][0]['load_unit'] = ' ';
+
+                return $plan;
+            }, 'week_prescriptions[0].load_unit: 単位を書いてください（例: kg・bpm）。単位がなければ load_unit を書かないでください'],
+            '量の空の単位' => [function (array $plan) {
+                $plan['days'][0]['steps'][0]['items'][0]['amount']['unit'] = '';
+
+                return $plan;
+            }, 'days[0].steps[0].items[0].amount.unit: 単位を書いてください（例: kg・bpm・分）'],
+            '量の小数 3 桁（R10）' => [function (array $plan) {
+                $plan['days'][0]['steps'][0]['items'][0]['amount']['value'] = 5.125;
+
+                return $plan;
+            }, 'days[0].steps[0].items[0].amount.value: 小数は 2 桁までにしてください'],
+            '週の固定値の小数 3 桁（R10）' => [function (array $plan) {
+                $plan['week_prescriptions'][0]['fixed_load'] = 60.005;
+
+                return $plan;
+            }, 'week_prescriptions[0].fixed_load: 小数は 2 桁までにしてください'],
+            '比の小数 5 桁（R10）' => [function (array $plan) {
+                $plan['days'][0]['steps'][0]['items'][0]['reference_lift'] = 'one_rm_bench';
+                $plan['days'][0]['steps'][0]['items'][0]['percent_of_reference'] = 0.74565;
+
+                return $plan;
+            }, 'days[0].steps[0].items[0].percent_of_reference: 小数は 4 桁までにしてください'],
+            'RPE の小数 2 桁（R10）' => [function (array $plan) {
+                $plan['week_prescriptions'][0]['rpe'] = 7.25;
+
+                return $plan;
+            }, 'week_prescriptions[0].rpe: 小数は 1 桁までにしてください'],
+            'マイナスの量（R10）' => [function (array $plan) {
+                $plan['days'][0]['steps'][0]['items'][0]['amount']['value'] = -1;
+
+                return $plan;
+            }, 'days[0].steps[0].items[0].amount.value: 0〜999999.99 の数値にしてください'],
+            '大文字小文字だけ違う種目の key（R14）' => [function (array $plan) {
+                $plan['items'][] = ['key' => 'Scale', 'name' => 'スケール', 'category' => 'music', 'tracking' => 'duration'];
+
+                return $plan;
+            }, 'items[1].key: "Scale" は "scale" と大文字小文字しか違いません。別の名前にしてください'],
+            '大文字小文字だけ違う DAY の code（R14）' => [function (array $plan) {
+                $day = $plan['days'][0];
+                $day['code'] = 'a';
+                $day['weekday'] = 2;
+                $day['steps'][0]['items'][0]['ref'] = 'scale-b';
+                $plan['days'][] = $day;
+
+                return $plan;
+            }, 'days[1].code: "a" は "A" と大文字小文字しか違いません。別の名前にしてください'],
+            '大文字小文字だけ違う ref（R14）' => [function (array $plan) {
+                $plan['days'][0]['steps'][0]['items'][] = ['item' => 'scale', 'ref' => 'SCALE-A'];
+
+                return $plan;
+            }, 'days[0].steps[0].items[1].ref: "SCALE-A" は "scale-a" と大文字小文字しか違いません。別の名前にしてください'],
+            'ファイルの中で同じ種目名（R12）' => [function (array $plan) {
+                $plan['items'][] = ['key' => 'scale-2', 'name' => ' 音階 ', 'category' => 'music', 'tracking' => 'duration'];
+
+                return $plan;
+            }, 'items[1].name: " 音階 " は items[0] と同じ名前です。1 つの種目にまとめるか、名前を変えてください'],
+        ];
+    }
+
+    /**
+     * 意味があいまいなファイル（単位の混在・桁・大文字小文字だけの違い・同名の種目）は止める。
+     *
+     * @param  Closure(array<string, mixed>): array<string, mixed>  $break
+     */
+    #[DataProvider('ambiguousPlans')]
+    public function test_ambiguous_plans_are_stopped_with_the_place(Closure $break, string $expected): void
+    {
+        $this->assertContains($expected, (new PlanImportValidator)->validate($break($this->example())));
+    }
+
+    public function test_the_same_unit_across_weeks_and_allowed_decimals_are_accepted(): void
+    {
+        $plan = $this->example();
+        $plan['days'][0]['steps'][0]['items'][0]['load'] = ['value' => 60, 'unit' => 'bpm'];
+        $plan['days'][0]['steps'][0]['items'][0]['amount']['value'] = 2.5;
+        $plan['week_prescriptions'][0]['fixed_load'] = 62.25;
+        $plan['week_prescriptions'][0]['rpe'] = 7.5;
+
+        $this->assertSame([], (new PlanImportValidator)->validate($plan));
+    }
+
+    public function test_unknown_fields_are_listed_as_warnings_with_their_place(): void
+    {
+        $plan = $this->example();
+        $plan['author'] = 'AI';
+        $plan['program']['goal'] = '10/1 のレッスン';
+        $plan['week_prescriptions'][0]['tempo'] = '60';
+        $plan['constraints'][0]['params'] = ['anything' => 'is free'];
+
+        $validator = new PlanImportValidator;
+
+        $this->assertSame([], $validator->validate($plan));
+        $this->assertSame([
+            'author: この形式にない項目のため、保存されません',
+            'program.goal: この形式にない項目のため、保存されません',
+            'week_prescriptions[0].tempo: この形式にない項目のため、保存されません',
+        ], $validator->warnings());
+    }
+
+    public function test_the_bundled_example_has_no_unknown_fields(): void
+    {
+        $validator = new PlanImportValidator;
+        $validator->validate($this->example());
+
+        $this->assertSame([], $validator->warnings());
+    }
 }

@@ -9,6 +9,13 @@ import type {
     TrackingType,
     VideoStatus,
 } from '@/types/routine';
+import {
+    formatAmountTarget,
+    formatLoadTarget,
+    formatQuantityDisplay,
+} from './quantityFormat.mjs';
+
+export { formatAmountTarget, formatLoadTarget, formatQuantityDisplay };
 
 export const WORK_SECONDS_PER_BLOCK = 30;
 
@@ -270,51 +277,6 @@ export function formatVideoDuration(seconds: number | null): string {
     const secs = seconds % 60;
 
     return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
-
-/**
- * Decimal cast 由来の "6.00" を "6" に整え、表示用の末尾ゼロを落とす。
- */
-export function formatQuantityDisplay(
-    value: string | number | null | undefined,
-): string | null {
-    if (value === null || value === undefined || value === '') {
-        return null;
-    }
-
-    const numeric = Number(value);
-
-    if (!Number.isFinite(numeric)) {
-        return String(value);
-    }
-
-    return String(numeric);
-}
-
-export function formatLoadTarget(
-    load: string | number | null | undefined,
-    unit: string | null | undefined,
-): string | null {
-    const text = formatQuantityDisplay(load);
-
-    if (text === null) {
-        return null;
-    }
-
-    return unit ? `${text}${unit}` : text;
-}
-
-export function formatAmountTarget(
-    amount: string | number | null | undefined,
-    unit: string | null | undefined,
-): string | null {
-    const text = formatQuantityDisplay(amount);
-
-    if (text === null) {
-        return null;
-    }
-
-    return unit ? `${text}${unit}` : text;
 }
 
 export function formatStepTarget(step: {

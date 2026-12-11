@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\PersonalProfileEntry;
 use App\Models\Program;
+use App\Models\ProgramStepItem;
 use App\Models\User;
 use App\Services\InstallElevenWeekProgramService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -71,22 +72,60 @@ class ProgramTest extends TestCase
                 ->has('program.active_version.day_templates.1.choice_group.options', 4));
     }
 
-    public function test_roadmap_displays_weeks_and_percent_based_prescriptions(): void
+    /**
+     * ロードマップの props（roadmap）。
+     *
+     * @return array<string, mixed>
+     */
+    private function roadmap(User $user, Program $program): array
+    {
+        $props = [];
+        $this->actingAs($user)->get(route('programs.roadmap', $program))
+            ->assertOk()
+            ->assertInertia(function (Assert $page) use (&$props): void {
+                $page->component('Programs/Roadmap');
+                $props = $page->toArray()['props'];
+            });
+
+        return $props['roadmap'];
+    }
+
+    /**
+     * 週のロードマップの行を、種目名で探す。
+     *
+     * @param  array<string, mixed>  $week
+     * @return array<string, mixed>
+     */
+    private function rowFor(array $week, string $itemName): array
+    {
+        return collect($week['days'])->flatMap(fn (array $day): array => $day['rows'])
+            ->firstOrFail(fn (array $row): bool => $row['item_name'] === $itemName);
+    }
+
+    public function test_roadmap_lists_every_item_of_each_day_not_only_weekly_ones(): void
     {
         $user = User::factory()->create();
         $program = $this->installProgram($user);
+        $version = $program->activeVersion()->sole();
 
-        $this->actingAs($user)
-            ->get(route('programs.roadmap', $program))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Programs/Roadmap')
-                ->has('roadmap.phases', 5)
-                ->has('roadmap.weeks', 11)
-                ->has('roadmap.day_templates', 7)
-                ->has('roadmap.weeks.0.prescriptions', 4)
-                // 個人1RM 未投入の間は表示重量なし（percent のみ）
-                ->where('roadmap.weeks.0.prescriptions.0.display_load', null));
+        $roadmap = $this->roadmap($user, $program);
+
+        $this->assertCount(5, $roadmap['phases']);
+        $this->assertCount(11, $roadmap['weeks']);
+        $this->assertCount(7, $roadmap['day_templates']);
+
+        // 週別処方の有無にかかわらず、その版の種目がすべて週ごとに並ぶ。
+        $rowCount = collect($roadmap['weeks'][0]['days'])->sum(fn (array $day): int => count($day['rows']));
+        $this->assertSame(
+            ProgramStepItem::query()->whereHas('dayStep.dayTemplate', fn ($query) => $query->where('program_version_id', $version->id))->count(),
+            $rowCount,
+        );
+
+        // 個人1RM 未投入の間は重量を出さず、比率と「1RM未登録」を伝える（0 kg にしない）。
+        $bench = $this->rowFor($roadmap['weeks'][0], 'ベンチプレス');
+        $this->assertNull($bench['target_load']);
+        $this->assertNotNull($bench['percent_of_reference']);
+        $this->assertTrue($bench['reference_missing']);
     }
 
     public function test_roadmap_derives_display_load_from_personal_one_rep_max(): void
@@ -102,18 +141,34 @@ class ProgramTest extends TestCase
             'effective_from' => '2026-07-01',
         ]);
 
-        $response = $this->actingAs($user)->get(route('programs.roadmap', $program));
-        $response->assertOk();
-
-        $props = [];
-        $response->assertInertia(function (Assert $page) use (&$props): void {
-            $props = $page->toArray()['props'];
-        });
-
-        $week1Bench = collect($props['roadmap']['weeks'][0]['prescriptions'])
-            ->first(fn (array $prescription) => $prescription['item_name'] === 'ベンチプレス');
+        $bench = $this->rowFor($this->roadmap($user, $program)['weeks'][0], 'ベンチプレス');
 
         // 57kg × 0.7456 = 42.4992 → 1.25kg 丸めで 42.5
-        $this->assertSame(42.5, $week1Bench['display_load']);
+        $this->assertSame(42.5, $bench['target_load']);
+        $this->assertSame('kg', $bench['load_unit']);
+        $this->assertFalse($bench['reference_missing']);
+    }
+
+    public function test_roadmap_shows_fixed_weekly_values_in_their_own_unit(): void
+    {
+        $user = User::factory()->create();
+        $response = $this->actingAs($user)->post(route('programs.import.preview'), [
+            'content' => (string) file_get_contents(resource_path('plan-import/example.json')),
+        ]);
+        parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $query['token'], 'mode' => 'new']);
+        $program = Program::query()->where('user_id', $user->id)->sole();
+
+        $weeks = $this->roadmap($user, $program)['weeks'];
+        $week1 = $this->rowFor($weeks[0], '音階');
+        $week2 = $this->rowFor($weeks[1], '音階');
+
+        // 例のファイル: 音階 2 セット × 5 分、W1 は 60 bpm（G dur）、W2 は 66 bpm。
+        // 数値は JSON になると 60.0 と 60 の区別がなくなるので、値で比べる。
+        $this->assertEquals([60, 'bpm'], [$week1['target_load'], $week1['load_unit']]);
+        $this->assertEquals([66, 'bpm'], [$week2['target_load'], $week2['load_unit']]);
+        $this->assertEquals([2, 5, 'min'], [$week1['target_blocks'], $week1['target_amount'], $week1['amount_unit']]);
+        $this->assertSame(['G dur', '♩=60'], [$week1['intent'], $week1['note']]);
+        $this->assertFalse($week1['reference_missing']);
     }
 }

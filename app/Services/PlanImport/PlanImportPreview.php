@@ -20,7 +20,10 @@ final class PlanImportPreview
         'test' => '測定',
     ];
 
-    public function __construct(private readonly ImportPlanService $importer) {}
+    public function __construct(
+        private readonly ImportPlanService $importer,
+        private readonly PlanImportItemMatcher $itemMatcher,
+    ) {}
 
     /**
      * @param  array<mixed>  $plan  PlanImportValidator を通った JSON
@@ -31,19 +34,16 @@ final class PlanImportPreview
      *     weekCount: int,
      *     phases: list<array{name: string, intent: string, weeks: string}>,
      *     days: list<array{code: string, name: string, when: string, stepCount: int, itemCount: int}>,
-     *     items: array{total: int, reused: int, created: int, createdNames: list<string>},
+     *     items: array{total: int, reused: int, created: int},
      *     weekPrescriptionCount: int,
      *     constraintCount: int,
      *     existingProgram: array{id: string, name: string}|null,
+     *     separateName: string|null,
      * }
      */
     public function summarize(User $user, array $plan): array
     {
-        $reused = $this->importer->matchExistingItems($user, $plan['items']);
-        $createdNames = array_values(array_map(
-            fn (array $item): string => self::text($item['name']),
-            array_filter($plan['items'], fn (array $item): bool => ! isset($reused[$item['key']])),
-        ));
+        $reused = count($this->itemMatcher->match($user, $plan['items']));
         $existing = $this->importer->existingProgram($user, $plan['program']['name']);
 
         return [
@@ -69,13 +69,13 @@ final class PlanImportPreview
             ], $plan['days'])),
             'items' => [
                 'total' => count($plan['items']),
-                'reused' => count($reused),
-                'created' => count($createdNames),
-                'createdNames' => array_slice($createdNames, 0, 20),
+                'reused' => $reused,
+                'created' => count($plan['items']) - $reused,
             ],
             'weekPrescriptionCount' => count($plan['week_prescriptions'] ?? []),
             'constraintCount' => count($plan['constraints'] ?? []),
             'existingProgram' => $existing === null ? null : ['id' => $existing->id, 'name' => $existing->name],
+            'separateName' => $existing === null ? null : $this->importer->separateName($user, $plan['program']['name']),
         ];
     }
 

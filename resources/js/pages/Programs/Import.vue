@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { CircleAlert, ClipboardCopy, FileJson, FileUp } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ProgramImportController from '@/actions/App/Http/Controllers/ProgramImportController';
 import InputError from '@/components/InputError.vue';
 import PageSectionCard from '@/components/PageSectionCard.vue';
 import PageTitleOrnament from '@/components/PageTitleOrnament.vue';
 import { Button } from '@/components/ui/button';
+import {
+    describePlanError,
+    fixRequestForAi,
+} from '@/lib/planImportGuidance.mjs';
 import { planImportInstructions } from '@/lib/planImportInstructions';
 import { index as programsIndex } from '@/routes/programs';
 import { create as importCreate } from '@/routes/programs/import';
@@ -24,20 +28,17 @@ interface Summary {
         stepCount: number;
         itemCount: number;
     }[];
-    items: {
-        total: number;
-        reused: number;
-        created: number;
-        createdNames: string[];
-    };
+    items: { total: number; reused: number; created: number };
     weekPrescriptionCount: number;
     constraintCount: number;
     existingProgram: { id: string; name: string } | null;
+    separateName: string | null;
 }
 
 const props = defineProps<{
     token: string | null;
     planErrors: string[];
+    planWarnings: string[];
     summary: Summary | null;
     expired: boolean;
     example: string;
@@ -50,6 +51,22 @@ async function copyInstructions(): Promise<void> {
     await navigator.clipboard.writeText(planImportInstructions(props.example));
     copied.value = true;
     window.setTimeout(() => (copied.value = false), 2500);
+}
+
+const describedErrors = computed(() => props.planErrors.map(describePlanError));
+/** 保存されない項目の場所（「プログラム の goal」など）を 1 行にまとめる。 */
+const ignoredFields = computed(() =>
+    props.planWarnings
+        .map(describePlanError)
+        .map((warning) => warning.place ?? warning.message)
+        .join('、'),
+);
+const fixRequestCopied = ref(false);
+
+async function copyFixRequest(): Promise<void> {
+    await navigator.clipboard.writeText(fixRequestForAi(props.planErrors));
+    fixRequestCopied.value = true;
+    window.setTimeout(() => (fixRequestCopied.value = false), 2500);
 }
 
 const loadForm = useForm<{ file: File | null; content: string }>({
@@ -95,16 +112,26 @@ const storeForm = useForm({
 
 // 読み込み → プレビューは同じ画面のまま props だけが変わる（画面の状態は残る）ので、新しいプレビューに合わせ直す。
 watch(
-    () => [props.token, props.summary?.existingProgram?.id] as const,
-    ([token, existingProgramId]) => {
+    () => props.token,
+    (token) => {
         storeForm.token = token ?? '';
-        storeForm.mode = existingProgramId ? 'version' : 'new';
+        storeForm.mode = props.summary?.existingProgram ? 'version' : 'new';
         storeForm.clearErrors();
     },
 );
 
+/** 登録を押したあとにサーバーが返したエラー（押した場所のそばにまとめて出す）。 */
+const storeErrors = computed(() =>
+    Object.values(storeForm.errors).filter(
+        (message): message is string => typeof message === 'string',
+    ),
+);
+
 function store(): void {
-    storeForm.post(ProgramImportController.store.url());
+    // エラーで戻ったときに、押したボタン（とそばのエラー）が見えている位置のままにする。
+    storeForm.post(ProgramImportController.store.url(), {
+        preserveScroll: 'errors',
+    });
 }
 </script>
 
@@ -140,21 +167,53 @@ function store(): void {
                         />
                         <div>
                             <h2 class="text-base font-semibold">
-                                取り込めませんでした（{{ planErrors.length }}
+                                ファイルに直すところがあります（{{
+                                    planErrors.length
+                                }}
                                 件）
                             </h2>
-                            <p class="mt-1 text-sm">
-                                次のところを直して（または AI
-                                に直してもらって）、もう一度読み込んでください。何も登録していません。
+                            <p class="mt-1 text-sm text-cd-ink">
+                                何も登録していません。下のボタンで直してほしいことをコピーし、計画を作った
+                                ChatGPT / Claude の会話に貼り付けると、直した
+                                JSON を返してもらえます。それを下の「2.
+                                取り込む」でもう一度読み込んでください。
                             </p>
                         </div>
                     </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-3">
+                        <Button
+                            type="button"
+                            data-test="copy-fix-request"
+                            @click="copyFixRequest"
+                        >
+                            <ClipboardCopy aria-hidden="true" />
+                            AI に直してもらう文をコピー
+                        </Button>
+                        <span
+                            v-if="fixRequestCopied"
+                            role="status"
+                            class="text-sm text-cd-ink-muted"
+                        >
+                            コピーしました
+                        </span>
+                    </div>
                     <ul
-                        class="mt-3 space-y-1 text-xs leading-relaxed break-all text-cd-ink"
+                        class="mt-4 divide-y divide-cd-line text-sm"
                         data-test="plan-errors"
                     >
-                        <li v-for="error in planErrors" :key="error">
-                            {{ error }}
+                        <li
+                            v-for="(error, index) in describedErrors"
+                            :key="index"
+                            class="py-2"
+                        >
+                            <span
+                                v-if="error.place"
+                                class="block text-xs font-semibold break-all text-cd-ink-muted"
+                                >{{ error.place }}</span
+                            >
+                            <span class="break-all text-cd-ink">{{
+                                error.message
+                            }}</span>
                         </li>
                     </ul>
                 </PageSectionCard>
@@ -303,23 +362,8 @@ function store(): void {
                         </span>
                     </dd>
                     <dt class="text-cd-ink-muted">種目</dt>
-                    <dd class="text-cd-ink">
-                        {{ summary.items.total }} 個（新しく作る
-                        {{ summary.items.created }}・いまの種目を使う
-                        {{ summary.items.reused }}）
-                        <span
-                            v-if="summary.items.createdNames.length > 0"
-                            class="mt-1 block text-xs text-cd-ink-muted"
-                        >
-                            新しく作る:
-                            {{ summary.items.createdNames.join('、')
-                            }}{{
-                                summary.items.created >
-                                summary.items.createdNames.length
-                                    ? ' ほか'
-                                    : ''
-                            }}
-                        </span>
+                    <dd class="text-cd-ink" data-test="item-counts">
+                        {{ summary.items.total }} 個
                     </dd>
                     <dt class="text-cd-ink-muted">週ごとの指示</dt>
                     <dd class="text-cd-ink">
@@ -350,6 +394,16 @@ function store(): void {
                 </ul>
 
                 <form class="mt-5 space-y-4" @submit.prevent="store">
+                    <p
+                        v-if="planWarnings.length > 0"
+                        class="text-xs leading-relaxed text-cd-ink-muted"
+                        data-test="plan-warnings"
+                    >
+                        この形式にない項目は保存されません（{{
+                            ignoredFields
+                        }}）。
+                    </p>
+
                     <fieldset
                         v-if="summary.existingProgram"
                         class="rounded-xl border border-cd-line p-3"
@@ -379,10 +433,26 @@ function store(): void {
                                 class="mt-1"
                                 data-test="mode-new"
                             />
-                            <span>別のプログラムとして追加する</span>
+                            <span
+                                >別のプログラムとして追加する（「{{
+                                    summary.separateName
+                                }}」になります）</span
+                            >
                         </label>
                     </fieldset>
-                    <InputError :message="storeForm.errors.token" />
+                    <div
+                        v-if="storeErrors.length > 0"
+                        role="alert"
+                        class="rounded-xl border border-[var(--cd-sem-over)] p-3 text-sm text-[var(--cd-sem-over)]"
+                        data-test="store-errors"
+                    >
+                        <p class="font-semibold">登録できませんでした</p>
+                        <ul class="mt-1 space-y-1 text-cd-ink">
+                            <li v-for="message in storeErrors" :key="message">
+                                {{ message }}
+                            </li>
+                        </ul>
+                    </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <Button
                             type="submit"

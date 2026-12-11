@@ -4,6 +4,11 @@ import { ArrowLeft } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import PageSectionCard from '@/components/PageSectionCard.vue';
 import PageTitleOrnament from '@/components/PageTitleOrnament.vue';
+import {
+    formatRoadmapLoad,
+    formatRoadmapNotes,
+    formatRoadmapVolume,
+} from '@/lib/prescriptionDisplay.mjs';
 import { show } from '@/routes/programs';
 import type { RoadmapData } from '@/types/program';
 
@@ -34,6 +39,19 @@ const selectedWeek = computed(() =>
     props.roadmap.weeks.find(
         (week) => week.week_number === selectedWeekNumber.value,
     ),
+);
+
+/** 選んだ週の DAY ごとの処方を、表示用の文字にしておく（行ごとに何度も整形しない）。 */
+const selectedDays = computed(() =>
+    (selectedWeek.value?.days ?? []).map((day) => ({
+        ...day,
+        rows: day.rows.map((row) => ({
+            ...row,
+            load: formatRoadmapLoad(row),
+            volume: formatRoadmapVolume(row),
+            notes: formatRoadmapNotes(row),
+        })),
+    })),
 );
 </script>
 
@@ -124,117 +142,115 @@ const selectedWeek = computed(() =>
                         </span>
                     </div>
 
-                    <div
-                        v-if="selectedWeek.prescriptions.length > 0"
-                        class="mt-3 overflow-x-auto"
+                    <p
+                        v-if="selectedDays.length === 0"
+                        class="mt-3 font-sans text-sm text-cd-ink-muted"
                     >
-                        <table class="w-full font-sans text-sm">
-                            <thead>
-                                <tr
-                                    class="border-b border-cd-line text-left text-xs text-cd-ink-muted"
-                                >
-                                    <th class="py-2 pr-3 font-normal">種目</th>
-                                    <th class="py-2 pr-3 font-normal">重量</th>
-                                    <th class="py-2 pr-3 font-normal">
-                                        セット×レップ
-                                    </th>
-                                    <th class="py-2 font-normal">RPE</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr
-                                    v-for="prescription in selectedWeek.prescriptions"
-                                    :key="prescription.id"
-                                    class="border-b border-cd-line/60 last:border-b-0"
-                                >
-                                    <td class="py-2 pr-3 text-cd-ink">
-                                        {{ prescription.item_name }}
-                                        <span class="text-xs text-cd-ink-muted">
-                                            ({{ prescription.day_code }})
-                                        </span>
-                                    </td>
-                                    <td class="py-2 pr-3">
-                                        <template v-if="prescription.is_test">
+                        この週の処方はありません。
+                    </p>
+
+                    <section
+                        v-for="day in selectedDays"
+                        :key="day.code"
+                        class="mt-4"
+                        :aria-label="`${day.code} ${day.name}`"
+                        data-test="roadmap-day"
+                    >
+                        <h3 class="font-sans text-sm font-semibold text-cd-ink">
+                            {{ day.code }} {{ day.name }}
+                        </h3>
+                        <div class="mt-1 overflow-x-auto">
+                            <table class="w-full font-sans text-sm">
+                                <thead>
+                                    <tr
+                                        class="border-b border-cd-line text-left text-xs text-cd-ink-muted"
+                                    >
+                                        <th class="py-2 pr-3 font-normal">
+                                            種目
+                                        </th>
+                                        <th class="py-2 pr-3 font-normal">
+                                            負荷
+                                        </th>
+                                        <th class="py-2 pr-3 font-normal">
+                                            量
+                                        </th>
+                                        <th class="py-2 font-normal">補足</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr
+                                        v-for="row in day.rows"
+                                        :key="row.id"
+                                        class="border-b border-cd-line/60 align-top last:border-b-0"
+                                        data-test="roadmap-row"
+                                    >
+                                        <td class="py-2 pr-3 text-cd-ink">
+                                            {{ row.item_name }}
                                             <span
+                                                v-if="row.option_label"
+                                                class="block text-xs text-cd-ink-muted"
+                                            >
+                                                {{
+                                                    row.option_label
+                                                }}を選んだとき
+                                            </span>
+                                        </td>
+                                        <td class="py-2 pr-3 whitespace-nowrap">
+                                            <span
+                                                v-if="row.load.kind === 'test'"
                                                 class="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive"
                                             >
-                                                1RM測定
+                                                {{ row.load.text }}
                                             </span>
-                                        </template>
-                                        <template
-                                            v-else-if="
-                                                prescription.display_load !==
-                                                null
-                                            "
+                                            <template v-else>
+                                                <span
+                                                    :class="
+                                                        row.load.kind ===
+                                                        'value'
+                                                            ? 'font-semibold text-cd-ink'
+                                                            : 'text-cd-ink-muted'
+                                                    "
+                                                >
+                                                    {{ row.load.text }}
+                                                </span>
+                                                <span
+                                                    v-if="row.load.detail"
+                                                    class="ml-1 text-xs text-cd-ink-muted"
+                                                >
+                                                    （{{ row.load.detail }}）
+                                                </span>
+                                            </template>
+                                        </td>
+                                        <td
+                                            class="py-2 pr-3 whitespace-nowrap text-cd-ink"
+                                        >
+                                            {{ row.volume }}
+                                        </td>
+                                        <td
+                                            class="py-2 text-xs leading-relaxed text-cd-ink-muted"
                                         >
                                             <span
-                                                class="font-semibold text-cd-ink"
+                                                v-for="(
+                                                    note, index
+                                                ) in row.notes"
+                                                :key="index"
+                                                class="block"
                                             >
-                                                {{ prescription.display_load
-                                                }}{{
-                                                    prescription.load_unit ??
-                                                    'kg'
-                                                }}
+                                                {{ note }}
                                             </span>
-                                            <span
-                                                class="ml-1 text-xs text-cd-ink-muted"
-                                            >
-                                                ({{
-                                                    (
-                                                        Number(
-                                                            prescription.percent_of_reference,
-                                                        ) * 100
-                                                    ).toFixed(1)
-                                                }}%)
-                                            </span>
-                                        </template>
-                                        <template
-                                            v-else-if="
-                                                prescription.percent_of_reference !==
-                                                null
-                                            "
-                                        >
-                                            1RM比
-                                            {{
-                                                (
-                                                    Number(
-                                                        prescription.percent_of_reference,
-                                                    ) * 100
-                                                ).toFixed(1)
-                                            }}%
-                                        </template>
-                                        <template v-else>—</template>
-                                    </td>
-                                    <td class="py-2 pr-3 text-cd-ink">
-                                        <template
-                                            v-if="
-                                                prescription.sets !== null &&
-                                                prescription.reps !== null
-                                            "
-                                        >
-                                            {{ prescription.sets }}×{{
-                                                prescription.reps
-                                            }}
-                                        </template>
-                                        <template v-else>—</template>
-                                    </td>
-                                    <td class="py-2 text-cd-ink">
-                                        {{
-                                            prescription.rpe_target !== null
-                                                ? Number(
-                                                      prescription.rpe_target,
-                                                  )
-                                                : '—'
-                                        }}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <p class="mt-2 font-sans text-xs text-cd-ink-muted">
-                            重量は現在1RM × 週次比率（1.25kg丸め）。1RM
-                            未登録の種目は比率のみ表示されます。
-                        </p>
-                    </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                    <p
+                        v-if="selectedDays.length > 0"
+                        class="mt-3 font-sans text-xs text-cd-ink-muted"
+                    >
+                        比率の重量は、今日時点の1RM × 比率（1.25kg丸め）。1RM
+                        が未登録なら比率だけ表示します。
+                    </p>
                 </div>
             </PageSectionCard>
 

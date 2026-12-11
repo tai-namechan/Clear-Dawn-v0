@@ -32,6 +32,7 @@ class ProgramImportController extends Controller
         return Inertia::render('Programs/Import', [
             'token' => $draft !== null ? $token : null,
             'planErrors' => $draft['errors'] ?? [],
+            'planWarnings' => $draft !== null && $draft['plan'] !== null ? $draft['warnings'] : [],
             'summary' => $draft !== null && $draft['plan'] !== null
                 ? $preview->summarize($request->user(), $draft['plan'])
                 : null,
@@ -58,6 +59,7 @@ class ProgramImportController extends Controller
         $token = $drafts->put($request->user(), [
             'plan' => $errors === [] ? $plan : null,
             'errors' => $errors,
+            'warnings' => $validator->warnings(),
         ]);
 
         return to_route('programs.import.create', ['token' => $token]);

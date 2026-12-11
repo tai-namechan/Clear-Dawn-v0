@@ -4,14 +4,21 @@ namespace Tests\Feature;
 
 use App\Enums\ProgramVersionStatus;
 use App\Enums\ProgressionMode;
+use App\Enums\RoutineItemCategory;
+use App\Enums\TrackingType;
 use App\Models\Program;
 use App\Models\ProgramStepItem;
+use App\Models\ProgramWeekItemPrescription;
 use App\Models\RoutineItem;
+use App\Models\RoutinePlan;
 use App\Models\User;
 use App\Services\PlanImport\PlanImportDrafts;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -44,6 +51,30 @@ class ProgramImportTest extends TestCase
         parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
 
         return $query['token'];
+    }
+
+    /**
+     * プレビューの要約（画面に渡る props.summary）。
+     *
+     * @return array<string, mixed>
+     */
+    private function summary(User $user, string $token): array
+    {
+        $summary = [];
+        $this->actingAs($user)->get(route('programs.import.create', ['token' => $token]))
+            ->assertInertia(function (Assert $page) use (&$summary): void {
+                $summary = $page->toArray()['props']['summary'];
+            });
+
+        return $summary;
+    }
+
+    /**
+     * 画面で何も変えずに登録する。
+     */
+    private function storeWithDefaults(User $user, string $token, string $mode): TestResponse
+    {
+        return $this->actingAs($user)->post(route('programs.import.store'), ['token' => $token, 'mode' => $mode]);
     }
 
     public function test_guests_cannot_import(): void
@@ -86,8 +117,10 @@ class ProgramImportTest extends TestCase
                 ->where('summary.name', 'ヴァイオリン復帰（例・2週）')
                 ->where('summary.weekCount', 2)
                 ->where('summary.days.0.when', '毎週月曜')
-                ->where('summary.items.created', 1)
-                ->where('summary.existingProgram', null),
+                ->where('summary.items', ['total' => 1, 'reused' => 0, 'created' => 1])
+                ->where('summary.existingProgram', null)
+                ->where('summary.separateName', null)
+                ->where('planWarnings', []),
             );
 
         $response = $this->actingAs($user)->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new']);
@@ -160,20 +193,21 @@ class ProgramImportTest extends TestCase
         $this->assertSame(0, Program::query()->count());
     }
 
-    public function test_existing_routine_items_are_reused_ignoring_spaces_and_width(): void
+    public function test_a_compatible_item_is_reused_without_asking_ignoring_spaces_width_and_case(): void
     {
         $user = User::factory()->create();
-        $existing = RoutineItem::factory()->create(['user_id' => $user->id, 'name' => '音階']);
+        $existing = $this->existingItem($user, ['name' => 'Ｓｃａｌｅ 音階']);
+        $this->existingItem($user, ['name' => 'scale 音階']);
         $plan = $this->example();
-        $plan['items'][0]['name'] = ' 音階 ';
+        $plan['items'][0]['name'] = ' scale  音階 ';
 
         $token = $this->previewToken($user, $plan);
-        $this->actingAs($user)->get(route('programs.import.create', ['token' => $token]))
-            ->assertInertia(fn (Assert $page) => $page->where('summary.items.reused', 1)->where('summary.items.created', 0));
+        $this->assertSame(['total' => 1, 'reused' => 1, 'created' => 0], $this->summary($user, $token)['items']);
 
-        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new']);
+        $this->storeWithDefaults($user, $token, 'new')->assertSessionHasNoErrors();
 
-        $this->assertSame(1, RoutineItem::query()->where('user_id', $user->id)->count());
+        // 条件に合う項目が複数あれば、いちばん古いものを使う。
+        $this->assertSame(2, RoutineItem::query()->where('user_id', $user->id)->count());
         $this->assertSame($existing->id, ProgramStepItem::query()->sole()->routine_item_id);
     }
 
@@ -188,7 +222,7 @@ class ProgramImportTest extends TestCase
         $this->actingAs($user)->get(route('programs.import.create', ['token' => $token]))
             ->assertInertia(fn (Assert $page) => $page->where('summary.existingProgram.id', $program->id));
 
-        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $token, 'mode' => 'version'])
+        $this->storeWithDefaults($user, $token, 'version')
             ->assertRedirect(route('programs.roadmap', $program));
 
         $this->assertSame(1, Program::query()->count());
@@ -203,7 +237,9 @@ class ProgramImportTest extends TestCase
     {
         $user = User::factory()->create();
         $this->actingAs($user)->post(route('programs.import.store'), ['token' => $this->previewToken($user, $this->example()), 'mode' => 'new']);
-        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $this->previewToken($user, $this->example()), 'mode' => 'new']);
+        $token = $this->previewToken($user, $this->example());
+        $this->assertSame('ヴァイオリン復帰（例・2週）（2）', $this->summary($user, $token)['separateName']);
+        $this->storeWithDefaults($user, $token, 'new')->assertSessionHasNoErrors();
 
         $this->assertSame(
             ['ヴァイオリン復帰（例・2週）', 'ヴァイオリン復帰（例・2週）（2）'],
@@ -251,5 +287,158 @@ class ProgramImportTest extends TestCase
         $this->assertSame(0, RoutineItem::query()->count());
         // 下書きは残す（直さずにもう一度押しても同じ結果になるだけで、消すと読み込み直しが必要になる）。
         $this->assertNotNull(app(PlanImportDrafts::class)->get($user, $token));
+    }
+
+    /**
+     * 利用者の既存の種目（既定は、例のファイルの「音階」と同じ分類・記録の仕方）。
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function existingItem(User $user, array $attributes = []): RoutineItem
+    {
+        return RoutineItem::factory()->create([
+            'user_id' => $user->id,
+            'name' => '音階',
+            'category' => RoutineItemCategory::Music,
+            'tracking_type' => TrackingType::Duration,
+            'is_active' => true,
+            ...$attributes,
+        ]);
+    }
+
+    public function test_a_same_named_item_with_another_tracking_type_category_or_inactive_is_not_reused(): void
+    {
+        $user = User::factory()->create();
+        $reps = $this->existingItem($user, ['tracking_type' => TrackingType::Reps]);
+        $study = $this->existingItem($user, ['category' => RoutineItemCategory::Study]);
+        $inactive = $this->existingItem($user, ['is_active' => false]);
+        $token = $this->previewToken($user, $this->example());
+
+        $this->assertSame(['total' => 1, 'reused' => 0, 'created' => 1], $this->summary($user, $token)['items']);
+        $this->storeWithDefaults($user, $token, 'new')->assertSessionHasNoErrors();
+
+        $stepItem = ProgramStepItem::query()->sole();
+        $this->assertNotContains($stepItem->routine_item_id, [$reps->id, $study->id, $inactive->id]);
+        $this->assertSame(TrackingType::Duration, $stepItem->routineItem->tracking_type);
+        $this->assertSame(TrackingType::Reps, $reps->fresh()->tracking_type);
+    }
+
+    public function test_another_users_item_is_never_reused(): void
+    {
+        $user = User::factory()->create();
+        $foreign = $this->existingItem(User::factory()->create());
+        $token = $this->previewToken($user, $this->example());
+
+        $this->storeWithDefaults($user, $token, 'new')->assertSessionHasNoErrors();
+
+        $this->assertNotSame($foreign->id, ProgramStepItem::query()->sole()->routine_item_id);
+        $this->assertSame($user->id, ProgramStepItem::query()->sole()->routineItem->user_id);
+    }
+
+    public function test_program_names_match_ignoring_case_and_width(): void
+    {
+        $user = User::factory()->create();
+        $existing = Program::factory()->create(['user_id' => $user->id, 'name' => 'Violin Return']);
+        $plan = $this->example();
+        $plan['program']['name'] = 'ｖｉｏｌｉｎ return';
+
+        $token = $this->previewToken($user, $plan);
+
+        $this->assertSame($existing->id, $this->summary($user, $token)['existingProgram']['id']);
+    }
+
+    public function test_a_long_name_with_a_suffix_stays_within_the_column_and_matches_the_preview(): void
+    {
+        $user = User::factory()->create();
+        $name = str_repeat('長', 255);
+        Program::factory()->create(['user_id' => $user->id, 'name' => $name]);
+        $plan = $this->example();
+        $plan['program']['name'] = $name;
+
+        $token = $this->previewToken($user, $plan);
+        $separateName = $this->summary($user, $token)['separateName'];
+
+        $this->assertSame(255, mb_strlen($separateName));
+        $this->assertStringEndsWith('（2）', $separateName);
+
+        $this->storeWithDefaults($user, $token, 'new')->assertSessionHasNoErrors();
+        $this->assertTrue(Program::query()->where('name', $separateName)->exists());
+    }
+
+    public function test_unknown_fields_are_listed_but_do_not_block_registering(): void
+    {
+        $user = User::factory()->create();
+        $plan = $this->example();
+        $plan['program']['goal'] = '10/1 のレッスン';
+        $plan['days'][0]['steps'][0]['items'][0]['metronome'] = 60;
+
+        $token = $this->previewToken($user, $plan);
+        $this->actingAs($user)->get(route('programs.import.create', ['token' => $token]))
+            ->assertInertia(fn (Assert $page) => $page->where('planWarnings', [
+                'program.goal: この形式にない項目のため、保存されません',
+                'days[0].steps[0].items[0].metronome: この形式にない項目のため、保存されません',
+            ]));
+
+        $this->storeWithDefaults($user, $token, 'new')->assertSessionHasNoErrors();
+        $this->assertSame(1, Program::query()->count());
+    }
+
+    public function test_a_failure_after_the_old_version_was_superseded_rolls_everything_back(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $this->previewToken($user, $this->example()), 'mode' => 'new']);
+        $program = Program::query()->sole();
+        $program->update(['purpose' => '前の目的']);
+        $firstVersion = $program->versions()->sole();
+        $counts = $this->tableCounts();
+
+        $plan = $this->example();
+        $plan['program']['purpose'] = '新しい目的';
+        $plan['items'][] = ['key' => 'etude', 'name' => '練習曲', 'category' => 'music', 'tracking' => 'duration'];
+        $token = $this->previewToken($user, $plan);
+
+        // 旧版を superseded にし、新しい版・週・DAY・新しい種目を作ったあと、週別処方の作成中に失敗させる。
+        ProgramWeekItemPrescription::creating(function (): void {
+            throw new QueryException('mysql', 'insert into program_week_item_prescriptions', [], new \RuntimeException('Deadlock'));
+        });
+
+        $this->storeWithDefaults($user, $token, 'version')->assertSessionHasErrors('token');
+
+        $this->assertSame($counts, $this->tableCounts());
+        $this->assertSame(ProgramVersionStatus::Active, $firstVersion->fresh()->status);
+        $this->assertSame('前の目的', $program->fresh()->purpose);
+        $this->assertFalse(RoutineItem::query()->where('name', '練習曲')->exists());
+    }
+
+    /**
+     * 取り込みで書き込むテーブルの行数。
+     *
+     * @return array<string, int>
+     */
+    private function tableCounts(): array
+    {
+        return collect([
+            'programs', 'program_versions', 'program_phases', 'program_weeks', 'program_day_templates', 'program_day_steps',
+            'program_step_items', 'program_week_item_prescriptions', 'program_constraints', 'routine_items',
+        ])->mapWithKeys(fn (string $table): array => [$table => DB::table($table)->count()])->all();
+    }
+
+    public function test_an_imported_plan_becomes_the_days_routine_steps(): void
+    {
+        // 例のファイルは 2026-07-27（月）から 2 週。DAY A は毎週月曜。
+        $this->travelTo(Carbon::parse('2026-07-27 09:00', 'Asia/Tokyo'));
+        $user = User::factory()->create();
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'new')->assertSessionHasNoErrors();
+
+        // 実行・練習を開くと、その日のプランがプログラムから作られる。
+        $this->actingAs($user)->get(route('routines.index'))->assertOk();
+
+        $plan = RoutinePlan::query()->where('user_id', $user->id)->whereDate('scheduled_on', '2026-07-27')->sole();
+        $step = $plan->steps()->sole();
+
+        $this->assertSame('音階', $step->title);
+        $this->assertEquals([60, 'bpm'], [$step->target_load, $step->load_unit]);
+        $this->assertEquals([2, 5, 'min'], [$step->target_blocks, $step->target_amount, $step->amount_unit]);
+        $this->assertStringContainsString('G dur：♩=60', (string) $step->note);
     }
 }
