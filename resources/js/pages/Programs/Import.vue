@@ -40,6 +40,8 @@ const props = defineProps<{
     planErrors: string[];
     planWarnings: string[];
     summary: Summary | null;
+    /** この画面が見せている登録先の指紋。登録のときに送り返す（ImportPlanService::targetFingerprint） */
+    targetFingerprint: string | null;
     expired: boolean;
     example: string;
 }>();
@@ -108,15 +110,32 @@ function load(): void {
 const storeForm = useForm({
     token: props.token ?? '',
     mode: props.summary?.existingProgram ? 'version' : 'new',
+    target: props.targetFingerprint ?? '',
 });
 
 // 読み込み → プレビューは同じ画面のまま props だけが変わる（画面の状態は残る）ので、新しいプレビューに合わせ直す。
+// 値（文字列）ごとに見張り、変わったときだけ合わせる（エラーで戻っただけなら、選んだ登録方法を変えない）。
 watch(
     () => props.token,
     (token) => {
         storeForm.token = token ?? '';
         storeForm.mode = props.summary?.existingProgram ? 'version' : 'new';
         storeForm.clearErrors();
+    },
+);
+
+// 登録先が変わって表示し直したとき（同じ名前のプログラムが増えた・消えた）は、登録方法を既定に戻す。
+watch(
+    () => props.summary?.existingProgram?.id ?? null,
+    (existingProgramId) => {
+        storeForm.mode = existingProgramId ? 'version' : 'new';
+    },
+);
+
+watch(
+    () => props.targetFingerprint,
+    (fingerprint) => {
+        storeForm.target = fingerprint ?? '';
     },
 );
 

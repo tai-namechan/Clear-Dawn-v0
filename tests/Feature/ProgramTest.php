@@ -156,7 +156,12 @@ class ProgramTest extends TestCase
             'content' => (string) file_get_contents(resource_path('plan-import/example.json')),
         ]);
         parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
-        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $query['token'], 'mode' => 'new']);
+        $fingerprint = null;
+        $this->actingAs($user)->get(route('programs.import.create', ['token' => $query['token']]))
+            ->assertInertia(function (Assert $page) use (&$fingerprint): void {
+                $fingerprint = $page->toArray()['props']['targetFingerprint'];
+            });
+        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $query['token'], 'mode' => 'new', 'target' => $fingerprint]);
         $program = Program::query()->where('user_id', $user->id)->sole();
 
         $weeks = $this->roadmap($user, $program)['weeks'];

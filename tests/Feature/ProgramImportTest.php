@@ -6,12 +6,14 @@ use App\Enums\ProgramVersionStatus;
 use App\Enums\ProgressionMode;
 use App\Enums\RoutineItemCategory;
 use App\Enums\TrackingType;
+use App\Models\PlanImportReceipt;
 use App\Models\Program;
 use App\Models\ProgramStepItem;
 use App\Models\ProgramWeekItemPrescription;
 use App\Models\RoutineItem;
 use App\Models\RoutinePlan;
 use App\Models\User;
+use App\Services\PlanImport\ImportPlanService;
 use App\Services\PlanImport\PlanImportDrafts;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,11 +72,27 @@ class ProgramImportTest extends TestCase
     }
 
     /**
-     * 画面で何も変えずに登録する。
+     * プレビューの画面が見せている登録先の指紋（登録のときに送り返す値）。プレビューがなければダミー。
      */
-    private function storeWithDefaults(User $user, string $token, string $mode): TestResponse
+    private function fingerprint(User $user, string $token): string
     {
-        return $this->actingAs($user)->post(route('programs.import.store'), ['token' => $token, 'mode' => $mode]);
+        $fingerprint = null;
+        $this->actingAs($user)->get(route('programs.import.create', ['token' => $token]))
+            ->assertInertia(function (Assert $page) use (&$fingerprint): void {
+                $fingerprint = $page->toArray()['props']['targetFingerprint'];
+            });
+
+        return is_string($fingerprint) ? $fingerprint : str_repeat('0', 64);
+    }
+
+    /**
+     * 画面で何も変えずに登録する。$target を省くと、今のプレビューの画面を開いてから押したことにする。
+     */
+    private function storeWithDefaults(User $user, string $token, string $mode, ?string $target = null): TestResponse
+    {
+        $target ??= $this->fingerprint($user, $token);
+
+        return $this->actingAs($user)->post(route('programs.import.store'), ['token' => $token, 'mode' => $mode, 'target' => $target]);
     }
 
     public function test_guests_cannot_import(): void
@@ -123,7 +141,7 @@ class ProgramImportTest extends TestCase
                 ->where('planWarnings', []),
             );
 
-        $response = $this->actingAs($user)->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new']);
+        $response = $this->storeWithDefaults($user, $token, 'new');
 
         $program = Program::query()->where('user_id', $user->id)->sole();
         $response->assertRedirect(route('programs.roadmap', $program));
@@ -187,9 +205,7 @@ class ProgramImportTest extends TestCase
                 ]),
             );
 
-        $this->actingAs($user)
-            ->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new'])
-            ->assertSessionHasErrors('token');
+        $this->storeWithDefaults($user, $token, 'new')->assertSessionHasErrors('token');
         $this->assertSame(0, Program::query()->count());
     }
 
@@ -214,7 +230,7 @@ class ProgramImportTest extends TestCase
     public function test_a_same_named_program_gets_a_new_version_and_keeps_the_old_one(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $this->previewToken($user, $this->example()), 'mode' => 'new']);
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'new');
         $program = Program::query()->sole();
         $firstVersion = $program->versions()->sole();
 
@@ -236,7 +252,7 @@ class ProgramImportTest extends TestCase
     public function test_a_same_named_program_can_be_added_separately(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $this->previewToken($user, $this->example()), 'mode' => 'new']);
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'new');
         $token = $this->previewToken($user, $this->example());
         $this->assertSame('ヴァイオリン復帰（例・2週）（2）', $this->summary($user, $token)['separateName']);
         $this->storeWithDefaults($user, $token, 'new')->assertSessionHasNoErrors();
@@ -252,8 +268,7 @@ class ProgramImportTest extends TestCase
         $owner = User::factory()->create();
         $token = $this->previewToken($owner, $this->example());
 
-        $this->actingAs(User::factory()->create())
-            ->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new'])
+        $this->storeWithDefaults(User::factory()->create(), $token, 'new', $this->fingerprint($owner, $token))
             ->assertSessionHasErrors('token');
         $this->assertSame(0, Program::query()->count());
     }
@@ -278,9 +293,10 @@ class ProgramImportTest extends TestCase
             throw new QueryException('mysql', 'insert into routine_items', [], new \RuntimeException('Data too long'));
         });
 
+        $target = $this->fingerprint($user, $token);
         $this->actingAs($user)
             ->from(route('programs.import.create', ['token' => $token]))
-            ->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new'])
+            ->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new', 'target' => $target])
             ->assertSessionHasErrors(['token' => '登録できませんでした（何も登録していません）。中身を確かめて、もう一度読み込んでください。']);
 
         $this->assertSame(0, Program::query()->count());
@@ -386,7 +402,7 @@ class ProgramImportTest extends TestCase
     public function test_a_failure_after_the_old_version_was_superseded_rolls_everything_back(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $this->previewToken($user, $this->example()), 'mode' => 'new']);
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'new');
         $program = Program::query()->sole();
         $program->update(['purpose' => '前の目的']);
         $firstVersion = $program->versions()->sole();
@@ -440,5 +456,137 @@ class ProgramImportTest extends TestCase
         $this->assertEquals([60, 'bpm'], [$step->target_load, $step->load_unit]);
         $this->assertEquals([2, 5, 'min'], [$step->target_blocks, $step->target_amount, $step->amount_unit]);
         $this->assertStringContainsString('G dur：♩=60', (string) $step->note);
+    }
+
+    public function test_the_same_draft_registers_only_once_and_a_retry_opens_the_first_result(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->previewToken($user, $this->example());
+
+        $this->storeWithDefaults($user, $token, 'new')->assertSessionHasNoErrors();
+        $program = Program::query()->sole();
+
+        // 二重クリック・やり直し（下書きはもう消えている）。新しく作らず、最初の結果を開く。
+        $this->storeWithDefaults($user, $token, 'new')
+            ->assertRedirect(route('programs.roadmap', $program))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Program::query()->count());
+        $this->assertSame(1, $program->versions()->count());
+        $this->assertSame(1, PlanImportReceipt::query()->where('user_id', $user->id)->where('token', $token)->count());
+    }
+
+    public function test_the_same_draft_sent_again_with_another_mode_is_not_registered_twice(): void
+    {
+        $user = User::factory()->create();
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'new');
+        $token = $this->previewToken($user, $this->example());
+        $this->storeWithDefaults($user, $token, 'version')->assertSessionHasNoErrors();
+        $before = $this->tableCounts();
+
+        $this->storeWithDefaults($user, $token, 'new')
+            ->assertSessionHasErrors(['token' => 'この下書きは、すでに新しい版として取り込んであります。別の方法で取り込むときは、もう一度読み込んでください。']);
+
+        $this->assertSame($before, $this->tableCounts());
+    }
+
+    public function test_a_same_named_program_created_after_the_preview_stops_registering_until_shown_again(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->previewToken($user, $this->example());
+        $seen = $this->fingerprint($user, $token);
+
+        // プレビューのあとで、ほかの画面から同じ名前のプログラムができた。
+        $other = Program::factory()->create(['user_id' => $user->id, 'name' => 'ヴァイオリン復帰（例・2週）']);
+
+        $this->storeWithDefaults($user, $token, 'new', $seen)
+            ->assertSessionHasErrors(['token' => ImportPlanService::STALE_MESSAGE]);
+        $this->assertSame(1, Program::query()->count());
+
+        // 表示し直すと、今の登録先（同じ名前のプログラムがある）で確かめてから登録できる。
+        $this->assertSame($other->id, $this->summary($user, $token)['existingProgram']['id']);
+        $this->storeWithDefaults($user, $token, 'new')->assertSessionHasNoErrors();
+        $this->assertTrue(Program::query()->where('name', 'ヴァイオリン復帰（例・2週）（2）')->exists());
+    }
+
+    public function test_a_version_revised_after_the_preview_stops_registering(): void
+    {
+        $user = User::factory()->create();
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'new');
+        $program = Program::query()->sole();
+        $first = $this->previewToken($user, $this->example());
+        $seen = $this->fingerprint($user, $first);
+
+        // 先に別の下書きで新しい版を作る（first のプレビューで見た有効な版ではなくなる）。
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'version')->assertSessionHasNoErrors();
+
+        $this->storeWithDefaults($user, $first, 'version', $seen)->assertSessionHasErrors('token');
+        $this->assertSame([1, 2], $program->versions()->reorder('version_number')->pluck('version_number')->all());
+    }
+
+    public function test_a_compatible_item_created_after_the_preview_stops_registering(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->previewToken($user, $this->example());
+        $seen = $this->fingerprint($user, $token);
+        $this->existingItem($user);
+
+        $this->storeWithDefaults($user, $token, 'new', $seen)->assertSessionHasErrors('token');
+        $this->assertSame(0, Program::query()->count());
+    }
+
+    public function test_a_new_version_keeps_the_purpose_when_the_file_has_none(): void
+    {
+        $user = User::factory()->create();
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'new');
+        $program = Program::query()->sole();
+        $program->update(['purpose' => 'いまの目的', 'design_philosophy' => 'いまの考え方']);
+
+        $plan = $this->example();
+        unset($plan['program']['purpose'], $plan['program']['design_philosophy']);
+        $this->storeWithDefaults($user, $this->previewToken($user, $plan), 'version')->assertSessionHasNoErrors();
+
+        $this->assertSame(['いまの目的', 'いまの考え方'], [$program->fresh()->purpose, $program->fresh()->design_philosophy]);
+    }
+
+    public function test_receipts_are_unique_per_user_and_draft(): void
+    {
+        $user = User::factory()->create();
+        PlanImportReceipt::query()->create(['user_id' => $user->id, 'token' => str_repeat('a', 40), 'mode' => 'new']);
+
+        $this->expectException(QueryException::class);
+        PlanImportReceipt::query()->create(['user_id' => $user->id, 'token' => str_repeat('a', 40), 'mode' => 'version']);
+    }
+
+    public function test_opening_the_same_preview_in_another_tab_does_not_confirm_the_first_tab(): void
+    {
+        $user = User::factory()->create();
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'new');
+        $program = Program::query()->sole();
+        $token = $this->previewToken($user, $this->example());
+
+        // タブ A: 今の版を見ている。
+        $tabA = $this->fingerprint($user, $token);
+
+        // ほかの下書きで版が改訂され、そのあとタブ B で同じプレビューを開く。
+        $this->storeWithDefaults($user, $this->previewToken($user, $this->example()), 'version')->assertSessionHasNoErrors();
+        $tabB = $this->fingerprint($user, $token);
+
+        // タブ A のまま押すと止まる（タブ B を開いたことで、タブ A が見ていない版を上書きしない）。
+        $this->storeWithDefaults($user, $token, 'version', $tabA)->assertSessionHasErrors('token');
+        $this->assertSame(2, $program->versions()->count());
+
+        $this->storeWithDefaults($user, $token, 'version', $tabB)->assertSessionHasNoErrors();
+        $this->assertSame(3, $program->versions()->count());
+    }
+
+    public function test_registering_needs_the_fingerprint_the_page_showed(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->previewToken($user, $this->example());
+
+        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new'])
+            ->assertSessionHasErrors('target');
+        $this->assertSame(0, Program::query()->count());
     }
 }

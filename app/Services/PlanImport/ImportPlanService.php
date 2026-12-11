@@ -8,6 +8,7 @@ use App\Enums\ProgramStatus;
 use App\Enums\ProgramVersionStatus;
 use App\Enums\ProgressionMode;
 use App\Enums\RequiredLevel;
+use App\Models\PlanImportReceipt;
 use App\Models\Program;
 use App\Models\ProgramStepItem;
 use App\Models\ProgramVersion;
@@ -15,6 +16,7 @@ use App\Models\ProgramWeek;
 use App\Models\RoutineItem;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 検証済みの計画ファイル（docs/product/plan-import.md）を、1 つのトランザクションでプログラムとして登録する。
@@ -22,6 +24,9 @@ use Illuminate\Support\Facades\DB;
  * - 種目は、分類・記録の仕方まで同じ既存の実施項目があれば使い、なければ作る（PlanImportItemMatcher。名前だけでは結びつけない）。
  * - 同じ名前のプログラムがあるときは、新しい版にする（旧版と実行済みの記録は残す）か、別のプログラムとして足す。
  *   名前の一致は PlanImportNames で比べる（DB の照合順序に任せない）。
+ * - プレビューの画面が見せていた登録先（targetFingerprint。画面が登録のときに送り返す）と今の登録先が違えば登録しない（R04）。
+ * - 同じ下書き（token）からの登録は 1 回だけ。結果を plan_import_receipts に残し、やり直しでは最初の結果を返す（R05）。
+ * - 登録は利用者ごとに 1 つずつ行う（利用者の行をロックする）。
  * - 実行済みの記録は書き換えない。
  */
 final class ImportPlanService
@@ -32,15 +37,65 @@ final class ImportPlanService
     /** 同じ名前のプログラムに新しい版を作る */
     public const MODE_VERSION = 'version';
 
+    /** プレビューのあとで登録先が変わったとき */
+    public const STALE_MESSAGE = 'プレビューのあとで、登録先（同じ名前のプログラム・その版・使う種目）が変わりました。いまの中身で表示し直したので、確かめてからもう一度「登録する」を押してください。';
+
     public function __construct(private readonly PlanImportItemMatcher $itemMatcher) {}
+
+    /**
+     * プレビューで見せる登録先。登録のときに同じかどうかを比べる（キーの順まで決めておく）。
+     *
+     * @param  array<mixed>  $plan  PlanImportValidator を通った JSON
+     * @return array{existingProgramId: string|null, activeVersionId: string|null, separateName: string|null, items: array<string, string>}
+     */
+    public function targetSnapshot(User $user, array $plan): array
+    {
+        $existing = $this->existingProgram($user, $plan['program']['name']);
+        $items = array_map(fn (RoutineItem $item): string => $item->id, $this->itemMatcher->match($user, $plan['items']));
+        ksort($items);
+
+        return [
+            'existingProgramId' => $existing?->id,
+            'activeVersionId' => $existing?->activeVersion()->value('id'),
+            'separateName' => $existing === null ? null : $this->separateName($user, $plan['program']['name']),
+            'items' => $items,
+        ];
+    }
+
+    /**
+     * 登録先の指紋。プレビューの画面に渡し、登録のときに送り返してもらう（同じ下書きを 2 つのタブで開いていても、押した画面が見ていた登録先と比べる）。
+     *
+     * @param  array<mixed>  $plan
+     */
+    public function targetFingerprint(User $user, array $plan): string
+    {
+        return hash('sha256', (string) json_encode($this->targetSnapshot($user, $plan)));
+    }
 
     /**
      * @param  array<mixed>  $plan  PlanImportValidator を通った JSON
      * @param  self::MODE_*  $mode
+     * @param  string  $token  下書きの token（同じ token からの登録は 1 回だけ）
+     * @param  string  $expectedTarget  登録を押した画面が見ていた登録先の指紋（targetFingerprint）
+     *
+     * @throws ValidationException 登録先が変わった・同じ下書きを別の方法で登録済み・登録したプログラムが削除済み（何も登録しない）
      */
-    public function handle(User $user, array $plan, string $mode): Program
+    public function handle(User $user, array $plan, string $mode, string $token, string $expectedTarget): PlanImportResult
     {
-        return DB::transaction(function () use ($user, $plan, $mode): Program {
+        return DB::transaction(function () use ($user, $plan, $mode, $token, $expectedTarget): PlanImportResult {
+            // 利用者ごとに 1 つずつ処理する（版番号・「（2）」の名前・receipt がぶつからない）。
+            User::query()->whereKey($user->id)->lockForUpdate()->value('id');
+
+            $receipt = PlanImportReceipt::query()->where('user_id', $user->id)->where('token', $token)->first();
+
+            if ($receipt !== null) {
+                return $this->previousResult($receipt, $mode);
+            }
+
+            if (! hash_equals($this->targetFingerprint($user, $plan), $expectedTarget)) {
+                throw ValidationException::withMessages(['token' => self::STALE_MESSAGE]);
+            }
+
             $items = $this->ensureRoutineItems($user, $plan['items']);
             $existing = $this->existingProgram($user, $plan['program']['name']);
 
@@ -80,8 +135,56 @@ final class ImportPlanService
             $this->createWeekPrescriptions($weeks, $plan['week_prescriptions'] ?? [], $stepItemIds);
             $this->createConstraints($version, $plan['constraints'] ?? []);
 
-            return $program;
+            PlanImportReceipt::query()->create([
+                'user_id' => $user->id,
+                'token' => $token,
+                'mode' => $mode,
+                'program_id' => $program->id,
+                'program_version_id' => $version->id,
+            ]);
+
+            return new PlanImportResult($program, alreadyImported: false);
         });
+    }
+
+    /**
+     * 登録済みの下書きを、別の登録方法で送り直されたら止める（黙って最初の結果を返さない）。
+     *
+     * @param  self::MODE_*  $mode
+     *
+     * @throws ValidationException
+     */
+    public static function assertSameMode(PlanImportReceipt $receipt, string $mode): void
+    {
+        if ($receipt->mode === $mode) {
+            return;
+        }
+
+        $done = $receipt->mode === self::MODE_VERSION ? '新しい版として' : '別のプログラムとして';
+
+        throw ValidationException::withMessages([
+            'token' => "この下書きは、すでに{$done}取り込んであります。別の方法で取り込むときは、もう一度読み込んでください。",
+        ]);
+    }
+
+    /**
+     * 同じ下書きをもう一度送られたとき（二重クリック・やり直し）。新しく作らずに最初の結果を返す。
+     *
+     * @param  self::MODE_*  $mode
+     */
+    private function previousResult(PlanImportReceipt $receipt, string $mode): PlanImportResult
+    {
+        self::assertSameMode($receipt, $mode);
+
+        $program = $receipt->program;
+
+        if ($program === null) {
+            throw ValidationException::withMessages([
+                'token' => 'この下書きで取り込んだプログラムは、削除されています。もう一度取り込むときは、読み込み直してください。',
+            ]);
+        }
+
+        return new PlanImportResult($program, alreadyImported: true);
     }
 
     /**
@@ -91,9 +194,10 @@ final class ImportPlanService
     {
         $normalized = PlanImportNames::normalize($name);
 
+        // 全部の列を読む（新しい版にするとき、ファイルにない目的・考え方を今の値のまま残すため）。
         return $user->programs()
             ->latest()
-            ->get(['id', 'name', 'created_at'])
+            ->get()
             ->first(fn (Program $program): bool => PlanImportNames::normalize($program->name) === $normalized);
     }
 

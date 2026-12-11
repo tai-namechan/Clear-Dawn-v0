@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Programs\PreviewPlanImportRequest;
 use App\Http\Requests\Programs\StorePlanImportRequest;
+use App\Models\PlanImportReceipt;
 use App\Services\PlanImport\ImportPlanService;
 use App\Services\PlanImport\PlanImportDrafts;
 use App\Services\PlanImport\PlanImportPreview;
@@ -24,18 +25,26 @@ class ProgramImportController extends Controller
     /**
      * 取り込みの画面。token があれば、そのプレビュー（要約かエラー）を出す。
      */
-    public function create(Request $request, PlanImportDrafts $drafts, PlanImportPreview $preview): Response
+    public function create(Request $request, PlanImportDrafts $drafts, PlanImportPreview $preview, ImportPlanService $importer): Response
     {
+        $user = $request->user();
         $token = $request->query('token');
-        $draft = is_string($token) ? $drafts->get($request->user(), $token) : null;
+        $draft = is_string($token) ? $drafts->get($user, $token) : null;
+        $summary = null;
+        $targetFingerprint = null;
+
+        if ($draft !== null && $draft['plan'] !== null) {
+            $summary = $preview->summarize($user, $draft['plan']);
+            // この画面が見せる登録先の指紋。登録のときに送り返してもらい、変わっていないかを比べる（R04）。
+            $targetFingerprint = $importer->targetFingerprint($user, $draft['plan']);
+        }
 
         return Inertia::render('Programs/Import', [
             'token' => $draft !== null ? $token : null,
             'planErrors' => $draft['errors'] ?? [],
             'planWarnings' => $draft !== null && $draft['plan'] !== null ? $draft['warnings'] : [],
-            'summary' => $draft !== null && $draft['plan'] !== null
-                ? $preview->summarize($request->user(), $draft['plan'])
-                : null,
+            'summary' => $summary,
+            'targetFingerprint' => $targetFingerprint,
             'expired' => is_string($token) && $draft === null,
             'example' => (string) file_get_contents(resource_path('plan-import/example.json')),
         ]);
@@ -74,6 +83,21 @@ class ProgramImportController extends Controller
         $token = $request->validated('token');
         $draft = $drafts->get($user, $token);
 
+        if ($draft === null) {
+            // 登録は済んでいて下書きだけ消えたあとのやり直し（通信が切れたなど）なら、最初の結果を開く。
+            $receipt = PlanImportReceipt::query()->where('user_id', $user->id)->where('token', $token)->first();
+
+            if ($receipt !== null) {
+                ImportPlanService::assertSameMode($receipt, $request->validated('mode'));
+            }
+
+            if ($receipt?->program !== null) {
+                Inertia::flash('toast', ['type' => 'success', 'message' => "「{$receipt->program->name}」はすでに取り込んであります。"]);
+
+                return to_route('programs.roadmap', $receipt->program);
+            }
+        }
+
         if ($draft === null || $draft['plan'] === null) {
             throw ValidationException::withMessages([
                 'token' => 'プレビューの有効期限（'.PlanImportDrafts::TTL_MINUTES.' 分）が切れたか、エラーがあります。もう一度読み込んでください。',
@@ -81,7 +105,7 @@ class ProgramImportController extends Controller
         }
 
         try {
-            $program = $importer->handle($user, $draft['plan'], $request->validated('mode'));
+            $result = $importer->handle($user, $draft['plan'], $request->validated('mode'), $token, $request->validated('target'));
         } catch (QueryException $exception) {
             // 検証をすり抜けた DB の制約違反など。トランザクションで全部取り消しているので、何も残っていない。
             report($exception);
@@ -92,8 +116,12 @@ class ProgramImportController extends Controller
         }
 
         $drafts->forget($user, $token);
+        $program = $result->program;
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "「{$program->name}」を取り込みました。"]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $result->alreadyImported ? "「{$program->name}」はすでに取り込んであります。" : "「{$program->name}」を取り込みました。",
+        ]);
 
         return to_route('programs.roadmap', $program);
     }
