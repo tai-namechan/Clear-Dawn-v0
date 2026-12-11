@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ChevronDown, ChevronRight, Plus, Search } from '@lucide/vue';
+import { ChevronDown, ChevronRight, Plus } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
 import IssueController from '@/actions/App/Http/Controllers/IssueController';
+import IssueFilterBar from '@/components/issues/IssueFilterBar.vue';
 import IssueForm from '@/components/issues/IssueForm.vue';
 import IssueStatusBadge from '@/components/issues/IssueStatusBadge.vue';
+import IssueWorkspaceTabs from '@/components/issues/IssueWorkspaceTabs.vue';
 import {
     Dialog,
     DialogContent,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { issueFilterQuery } from '@/lib/issueFilterQuery.mjs';
 import type {
     IssueFilters,
     IssueFormOptions,
@@ -36,7 +39,6 @@ const props = defineProps<{
 }>();
 
 const creating = ref(false);
-const query = ref(props.filters.q ?? '');
 
 // PC では子を開いた状態、スマホでは閉じた状態から始める（親の行だけで全体を見渡せるように）。
 const expanded = ref<Set<string>>(new Set());
@@ -58,30 +60,12 @@ function toggle(id: string): void {
     expanded.value = next;
 }
 
-function applyFilters(changes: Partial<IssueFilters>): void {
-    const next = { ...props.filters, q: query.value || null, ...changes };
-
-    router.get(
-        IssueController.index.url(),
-        {
-            q: next.q || undefined,
-            status: next.status.length > 0 ? next.status : undefined,
-            life_area: next.life_area || undefined,
-            goal: next.goal || undefined,
-            due: next.due || undefined,
-            priority: next.priority || undefined,
-            archived: next.archived ? 1 : undefined,
-        },
-        { preserveState: true, preserveScroll: true, replace: true },
-    );
-}
-
-function toggleStatus(value: string): void {
-    const status = props.filters.status.includes(value)
-        ? props.filters.status.filter((item) => item !== value)
-        : [...props.filters.status, value];
-
-    applyFilters({ status });
+function applyFilters(filters: IssueFilters): void {
+    router.get(IssueController.index.url(), issueFilterQuery(filters), {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
 }
 
 function formatMinutes(minutes: number | null): string {
@@ -130,110 +114,13 @@ function meta(issue: IssueRow): string {
                 </button>
             </header>
 
-            <section class="cd-issue-panel space-y-3 p-3" aria-label="絞り込み">
-                <form
-                    class="flex gap-2"
-                    role="search"
-                    @submit.prevent="applyFilters({})"
-                >
-                    <label class="relative flex-1">
-                        <span class="sr-only">キー・タイトル・説明で探す</span>
-                        <Search
-                            :size="16"
-                            class="absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--cd-issue-sub)]"
-                            aria-hidden="true"
-                        />
-                        <input
-                            v-model="query"
-                            type="search"
-                            placeholder="キー・タイトル・説明で探す"
-                            class="cd-issue-field w-full py-2 pr-3 pl-8 text-sm"
-                            data-test="issue-search"
-                        />
-                    </label>
-                    <button
-                        type="submit"
-                        class="cd-issue-chip rounded-md px-3 text-sm"
-                    >
-                        探す
-                    </button>
-                </form>
+            <IssueWorkspaceTabs current="list" :filters="filters" />
 
-                <div
-                    class="flex flex-wrap gap-1.5"
-                    role="group"
-                    aria-label="状態"
-                >
-                    <button
-                        v-for="status in options.statuses"
-                        :key="status.value"
-                        type="button"
-                        class="cd-issue-chip rounded-full px-3 py-1 text-xs"
-                        :aria-pressed="filters.status.includes(status.value)"
-                        :data-test="`issue-filter-status-${status.value}`"
-                        @click="toggleStatus(status.value)"
-                    >
-                        {{ status.label }}
-                    </button>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2 text-sm">
-                    <select
-                        :value="filters.life_area ?? ''"
-                        aria-label="カテゴリー"
-                        class="cd-issue-field px-2 py-1.5"
-                        @change="
-                            applyFilters({
-                                life_area:
-                                    ($event.target as HTMLSelectElement)
-                                        .value || null,
-                            })
-                        "
-                    >
-                        <option value="">すべてのカテゴリー</option>
-                        <option value="none">未分類</option>
-                        <option
-                            v-for="area in options.lifeAreas"
-                            :key="area.id"
-                            :value="area.id"
-                        >
-                            {{ area.name }}
-                        </option>
-                    </select>
-                    <select
-                        :value="filters.due ?? ''"
-                        aria-label="期日"
-                        class="cd-issue-field px-2 py-1.5"
-                        @change="
-                            applyFilters({
-                                due: (($event.target as HTMLSelectElement)
-                                    .value || null) as IssueFilters['due'],
-                            })
-                        "
-                    >
-                        <option value="">期日: すべて</option>
-                        <option value="overdue">
-                            期日を過ぎた（完了を除く）
-                        </option>
-                        <option value="none">期日が未指定</option>
-                    </select>
-                    <label class="inline-flex items-center gap-1.5">
-                        <input
-                            type="checkbox"
-                            :checked="filters.archived"
-                            data-test="issue-filter-archived"
-                            @change="
-                                applyFilters({
-                                    archived: (
-                                        $event.target as HTMLInputElement
-                                    ).checked,
-                                })
-                            "
-                        />
-                        アーカイブしたものを見る
-                    </label>
-                </div>
-            </section>
+            <IssueFilterBar
+                :filters="filters"
+                :options="options"
+                @apply="applyFilters"
+            />
 
             <p class="text-sm text-[var(--cd-issue-sub)]" role="status">
                 {{ pagination.total }} 件（親の課題の数）

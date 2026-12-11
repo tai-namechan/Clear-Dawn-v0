@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Yoyu\Support\UserTimezoneResolver;
+use App\Http\Requests\Issues\IssueGanttRequest;
 use App\Http\Requests\Issues\IssueIndexRequest;
 use App\Http\Requests\Issues\IssueRevisionRequest;
 use App\Http\Requests\Issues\StoreIssueRequest;
 use App\Http\Requests\Issues\UpdateIssueRequest;
 use App\Models\Issue;
 use App\Queries\GetIssueDetailQuery;
+use App\Queries\GetIssueGanttQuery;
 use App\Queries\GetIssuesQuery;
 use App\Queries\IssuePresenter;
 use App\Services\Issues\ArchiveIssueService;
 use App\Services\Issues\CreateIssueService;
 use App\Services\Issues\UpdateIssueService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -47,6 +51,44 @@ class IssueController extends Controller
             ],
             'filters' => $filters,
             'options' => $detail->options($request->user()),
+        ]);
+    }
+
+    /**
+     * ガント（issues-proposal.md §7.5）。一覧と同じ検索条件で、期間に重なる課題を出す。読み取りのみ。
+     */
+    public function gantt(
+        IssueGanttRequest $request,
+        GetIssueGanttQuery $query,
+        GetIssueDetailQuery $detail,
+        UserTimezoneResolver $timezones,
+    ): Response {
+        $user = $request->user();
+        $today = CarbonImmutable::parse($timezones->todayDateString($user));
+        $filters = $request->filters();
+        $period = $request->period($today);
+        $result = $query->handle($user, $filters, $period, $today);
+
+        return Inertia::render('Issues/Gantt', [
+            'rows' => $result['parents']->map(fn (Issue $issue): array => [
+                ...IssuePresenter::row($issue),
+                'matched' => (bool) $issue->getAttribute('matched'),
+                'children' => $issue->children->map(fn (Issue $child): array => IssuePresenter::row($child))->all(),
+            ])->all(),
+            'parentTotal' => $result['parentTotal'],
+            'maxParents' => GetIssueGanttQuery::MAX_PARENTS,
+            'undated' => $result['undated']->map(fn (Issue $issue): array => IssuePresenter::row($issue))->all(),
+            'undatedTotal' => $result['undatedTotal'],
+            'period' => [
+                'view' => $period->view,
+                'start' => $period->start->toDateString(),
+                'end' => $period->end->toDateString(),
+                'previous' => $period->previous()->toDateString(),
+                'next' => $period->next()->toDateString(),
+                'today' => $today->toDateString(),
+            ],
+            'filters' => $filters,
+            'options' => $detail->options($user),
         ]);
     }
 

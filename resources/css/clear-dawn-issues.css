@@ -106,3 +106,79 @@
     color: #46515a;
     border: 1px dashed #8a959d;
 }
+
+/* ガント（issues-proposal.md §7.5）。バーと印は状態の色（上の .cd-issue-status--*）を使い、白地でも輪郭が見えるよう枠を足す */
+.cd-issue-workspace .cd-issue-gantt-bar {
+    position: absolute;
+    top: 0.375rem;
+    bottom: 0.375rem;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    padding: 0 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.cd-issue-workspace .cd-issue-gantt-bar:not(.cd-issue-status--unverified) {
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+}
+/* 期間の外へ続くバーは、その端を角にして続いていることを示す */
+.cd-issue-workspace .cd-issue-gantt-bar[data-cut-start='true'] {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left-style: dashed;
+}
+.cd-issue-workspace .cd-issue-gantt-bar[data-cut-end='true'] {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-right-style: dashed;
+}
+.cd-issue-workspace .cd-issue-gantt-marker {
+    position: absolute;
+    border: 0;
+    top: 0.25rem;
+    bottom: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.cd-issue-workspace .cd-issue-gantt-marker::before {
+    content: '';
+    width: 0.625rem;
+    height: 0.625rem;
+    flex-shrink: 0;
+    transform: rotate(45deg);
+    border: 1px solid currentColor;
+    background: currentColor;
+}
+.cd-issue-workspace .cd-issue-gantt-today {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: #c2410c;
+}
+.cd-issue-workspace .cd-issue-gantt-weekend {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: #f1f3f4;
+}
+/* 短いバーの日付は、バーの右に出す（バーの中では切れて読めないため） */
+.cd-issue-workspace .cd-issue-gantt-label {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    padding-left: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
