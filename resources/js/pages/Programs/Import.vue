@@ -7,35 +7,13 @@ import InputError from '@/components/InputError.vue';
 import PageSectionCard from '@/components/PageSectionCard.vue';
 import PageTitleOrnament from '@/components/PageTitleOrnament.vue';
 import { Button } from '@/components/ui/button';
-import { planImportInstructions } from '@/lib/planImportInstructions';
 import {
-    routineItemCategoryLabels,
-    trackingTypeLabels,
-} from '@/lib/routineConstants';
+    describePlanError,
+    fixRequestForAi,
+} from '@/lib/planImportGuidance.mjs';
+import { planImportInstructions } from '@/lib/planImportInstructions';
 import { index as programsIndex } from '@/routes/programs';
 import { create as importCreate } from '@/routes/programs/import';
-import type { RoutineItemCategory, TrackingType } from '@/types/routine';
-
-/** 新しく作るときの選択値（PlanImportItemMatcher::CHOICE_NEW） */
-const CHOICE_NEW = 'new';
-
-interface ItemCandidate {
-    id: string;
-    name: string;
-    category: RoutineItemCategory;
-    tracking: TrackingType;
-    compatible: boolean;
-    reason: string | null;
-}
-
-interface ItemMatch {
-    key: string;
-    name: string;
-    category: RoutineItemCategory;
-    tracking: TrackingType;
-    defaultChoice: string | null;
-    candidates: ItemCandidate[];
-}
 
 interface Summary {
     name: string;
@@ -50,12 +28,7 @@ interface Summary {
         stepCount: number;
         itemCount: number;
     }[];
-    items: {
-        total: number;
-        newNames: string[];
-        newCount: number;
-        matches: ItemMatch[];
-    };
+    items: { total: number; reused: number; created: number };
     weekPrescriptionCount: number;
     constraintCount: number;
     existingProgram: { id: string; name: string } | null;
@@ -78,6 +51,22 @@ async function copyInstructions(): Promise<void> {
     await navigator.clipboard.writeText(planImportInstructions(props.example));
     copied.value = true;
     window.setTimeout(() => (copied.value = false), 2500);
+}
+
+const describedErrors = computed(() => props.planErrors.map(describePlanError));
+/** 保存されない項目の場所（「プログラム の goal」など）を 1 行にまとめる。 */
+const ignoredFields = computed(() =>
+    props.planWarnings
+        .map(describePlanError)
+        .map((warning) => warning.place ?? warning.message)
+        .join('、'),
+);
+const fixRequestCopied = ref(false);
+
+async function copyFixRequest(): Promise<void> {
+    await navigator.clipboard.writeText(fixRequestForAi(props.planErrors));
+    fixRequestCopied.value = true;
+    window.setTimeout(() => (fixRequestCopied.value = false), 2500);
 }
 
 const loadForm = useForm<{ file: File | null; content: string }>({
@@ -116,24 +105,9 @@ function load(): void {
     });
 }
 
-/** 既存の種目に候補がある種目の、最初の選択（使える候補が 1 つならそれ、使える候補がなければ新しく作る、複数なら未選択）。 */
-function initialItemChoices(summary: Summary | null): Record<string, string> {
-    const choices: Record<string, string> = {};
-
-    for (const match of summary?.items.matches ?? []) {
-        if (match.defaultChoice !== null) {
-            choices[match.key] = match.defaultChoice;
-        }
-    }
-
-    return choices;
-}
-
 const storeForm = useForm({
     token: props.token ?? '',
     mode: props.summary?.existingProgram ? 'version' : 'new',
-    items: initialItemChoices(props.summary),
-    accept_ignored: false,
 });
 
 // 読み込み → プレビューは同じ画面のまま props だけが変わる（画面の状態は残る）ので、新しいプレビューに合わせ直す。
@@ -142,50 +116,22 @@ watch(
     (token) => {
         storeForm.token = token ?? '';
         storeForm.mode = props.summary?.existingProgram ? 'version' : 'new';
-        storeForm.items = initialItemChoices(props.summary);
-        storeForm.accept_ignored = false;
         storeForm.clearErrors();
     },
 );
 
-/** 選び終わっていない種目（使える候補が複数あって、まだどれも選んでいない）。 */
-const unchosenItems = computed(() =>
-    (props.summary?.items.matches ?? []).filter(
-        (match) => storeForm.items[match.key] === undefined,
+/** 登録を押したあとにサーバーが返したエラー（押した場所のそばにまとめて出す）。 */
+const storeErrors = computed(() =>
+    Object.values(storeForm.errors).filter(
+        (message): message is string => typeof message === 'string',
     ),
 );
 
-/** 既存の種目を使う数 / 新しく作る数（選択に合わせて変わる）。 */
-const itemCounts = computed(() => {
-    const matches = props.summary?.items.matches ?? [];
-    const reused = matches.filter((match) => {
-        const choice = storeForm.items[match.key];
-
-        return choice !== undefined && choice !== CHOICE_NEW;
-    }).length;
-
-    return {
-        reused,
-        created: (props.summary?.items.total ?? 0) - reused,
-    };
-});
-
-const canStore = computed(
-    () =>
-        !storeForm.processing &&
-        unchosenItems.value.length === 0 &&
-        (props.planWarnings.length === 0 || storeForm.accept_ignored),
-);
-
-function itemDescription(item: {
-    category: RoutineItemCategory;
-    tracking: TrackingType;
-}): string {
-    return `${routineItemCategoryLabels[item.category]}・${trackingTypeLabels[item.tracking]}`;
-}
-
 function store(): void {
-    storeForm.post(ProgramImportController.store.url());
+    // エラーで戻ったときに、押したボタン（とそばのエラー）が見えている位置のままにする。
+    storeForm.post(ProgramImportController.store.url(), {
+        preserveScroll: 'errors',
+    });
 }
 </script>
 
@@ -221,21 +167,53 @@ function store(): void {
                         />
                         <div>
                             <h2 class="text-base font-semibold">
-                                取り込めませんでした（{{ planErrors.length }}
+                                ファイルに直すところがあります（{{
+                                    planErrors.length
+                                }}
                                 件）
                             </h2>
-                            <p class="mt-1 text-sm">
-                                次のところを直して（または AI
-                                に直してもらって）、もう一度読み込んでください。何も登録していません。
+                            <p class="mt-1 text-sm text-cd-ink">
+                                何も登録していません。下のボタンで直してほしいことをコピーし、計画を作った
+                                ChatGPT / Claude の会話に貼り付けると、直した
+                                JSON を返してもらえます。それを下の「2.
+                                取り込む」でもう一度読み込んでください。
                             </p>
                         </div>
                     </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-3">
+                        <Button
+                            type="button"
+                            data-test="copy-fix-request"
+                            @click="copyFixRequest"
+                        >
+                            <ClipboardCopy aria-hidden="true" />
+                            AI に直してもらう文をコピー
+                        </Button>
+                        <span
+                            v-if="fixRequestCopied"
+                            role="status"
+                            class="text-sm text-cd-ink-muted"
+                        >
+                            コピーしました
+                        </span>
+                    </div>
                     <ul
-                        class="mt-3 space-y-1 text-xs leading-relaxed break-all text-cd-ink"
+                        class="mt-4 divide-y divide-cd-line text-sm"
                         data-test="plan-errors"
                     >
-                        <li v-for="error in planErrors" :key="error">
-                            {{ error }}
+                        <li
+                            v-for="(error, index) in describedErrors"
+                            :key="index"
+                            class="py-2"
+                        >
+                            <span
+                                v-if="error.place"
+                                class="block text-xs font-semibold break-all text-cd-ink-muted"
+                                >{{ error.place }}</span
+                            >
+                            <span class="break-all text-cd-ink">{{
+                                error.message
+                            }}</span>
                         </li>
                     </ul>
                 </PageSectionCard>
@@ -385,22 +363,7 @@ function store(): void {
                     </dd>
                     <dt class="text-cd-ink-muted">種目</dt>
                     <dd class="text-cd-ink" data-test="item-counts">
-                        {{ summary.items.total }} 個（新しく作る
-                        {{ itemCounts.created }}・いまの種目を使う
-                        {{ itemCounts.reused }}）
-                        <span
-                            v-if="summary.items.newNames.length > 0"
-                            class="mt-1 block text-xs text-cd-ink-muted"
-                        >
-                            同じ名前がなく新しく作る:
-                            {{ summary.items.newNames.join('、')
-                            }}{{
-                                summary.items.newCount >
-                                summary.items.newNames.length
-                                    ? ' ほか'
-                                    : ''
-                            }}
-                        </span>
+                        {{ summary.items.total }} 個
                     </dd>
                     <dt class="text-cd-ink-muted">週ごとの指示</dt>
                     <dd class="text-cd-ink">
@@ -431,123 +394,15 @@ function store(): void {
                 </ul>
 
                 <form class="mt-5 space-y-4" @submit.prevent="store">
-                    <section
-                        v-if="summary.items.matches.length > 0"
-                        class="space-y-3"
-                        data-test="item-matches"
-                    >
-                        <h3 class="text-sm font-semibold text-cd-ink">
-                            同じ名前の種目があります
-                        </h3>
-                        <p class="text-xs leading-relaxed text-cd-ink-muted">
-                            いまの種目を使うと、これまでの記録と同じ種目として並びます。分類や記録の仕方が違う種目は使えません。
-                        </p>
-                        <fieldset
-                            v-for="match in summary.items.matches"
-                            :key="match.key"
-                            class="rounded-xl border border-cd-line p-3"
-                            :data-test="`item-match-${match.key}`"
-                        >
-                            <legend
-                                class="px-1 text-sm font-semibold text-cd-ink"
-                            >
-                                {{ match.name }}
-                                <span
-                                    class="ml-1 text-xs font-normal text-cd-ink-muted"
-                                    >（ファイル:
-                                    {{ itemDescription(match) }}）</span
-                                >
-                            </legend>
-                            <template
-                                v-for="candidate in match.candidates"
-                                :key="candidate.id"
-                            >
-                                <label
-                                    v-if="candidate.compatible"
-                                    class="flex items-start gap-2 py-1 text-sm"
-                                >
-                                    <input
-                                        v-model="storeForm.items[match.key]"
-                                        type="radio"
-                                        :value="candidate.id"
-                                        class="mt-1"
-                                    />
-                                    <span
-                                        >いまの「{{ candidate.name }}」を使う
-                                        <span class="text-xs text-cd-ink-muted"
-                                            >（{{
-                                                itemDescription(candidate)
-                                            }}）</span
-                                        ></span
-                                    >
-                                </label>
-                                <p
-                                    v-else
-                                    class="py-1 text-xs text-cd-ink-muted"
-                                >
-                                    いまの「{{ candidate.name }}」（{{
-                                        itemDescription(candidate)
-                                    }}）は{{ candidate.reason }}使えません
-                                </p>
-                            </template>
-                            <label class="flex items-start gap-2 py-1 text-sm">
-                                <input
-                                    v-model="storeForm.items[match.key]"
-                                    type="radio"
-                                    :value="CHOICE_NEW"
-                                    class="mt-1"
-                                />
-                                <span>新しい種目として作る</span>
-                            </label>
-                        </fieldset>
-                        <p
-                            v-if="unchosenItems.length > 0"
-                            role="status"
-                            class="text-sm text-[var(--cd-sem-over)]"
-                        >
-                            {{
-                                unchosenItems
-                                    .map((item) => item.name)
-                                    .join('、')
-                            }}
-                            は、使う種目を選んでください。
-                        </p>
-                        <InputError :message="storeForm.errors.items" />
-                    </section>
-
-                    <section
+                    <p
                         v-if="planWarnings.length > 0"
-                        class="rounded-xl border border-cd-line p-3"
+                        class="text-xs leading-relaxed text-cd-ink-muted"
                         data-test="plan-warnings"
                     >
-                        <h3 class="text-sm font-semibold text-cd-ink">
-                            保存されない項目があります（{{
-                                planWarnings.length
-                            }}
-                            件）
-                        </h3>
-                        <ul
-                            class="mt-2 space-y-1 text-xs leading-relaxed break-all text-cd-ink-muted"
-                        >
-                            <li v-for="warning in planWarnings" :key="warning">
-                                {{ warning }}
-                            </li>
-                        </ul>
-                        <label class="mt-3 flex items-start gap-2 text-sm">
-                            <input
-                                v-model="storeForm.accept_ignored"
-                                type="checkbox"
-                                class="mt-1"
-                                data-test="accept-ignored"
-                            />
-                            <span
-                                >これらの項目が保存されないことを確かめました</span
-                            >
-                        </label>
-                        <InputError
-                            :message="storeForm.errors.accept_ignored"
-                        />
-                    </section>
+                        この形式にない項目は保存されません（{{
+                            ignoredFields
+                        }}）。
+                    </p>
 
                     <fieldset
                         v-if="summary.existingProgram"
@@ -585,11 +440,23 @@ function store(): void {
                             >
                         </label>
                     </fieldset>
-                    <InputError :message="storeForm.errors.token" />
+                    <div
+                        v-if="storeErrors.length > 0"
+                        role="alert"
+                        class="rounded-xl border border-[var(--cd-sem-over)] p-3 text-sm text-[var(--cd-sem-over)]"
+                        data-test="store-errors"
+                    >
+                        <p class="font-semibold">登録できませんでした</p>
+                        <ul class="mt-1 space-y-1 text-cd-ink">
+                            <li v-for="message in storeErrors" :key="message">
+                                {{ message }}
+                            </li>
+                        </ul>
+                    </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <Button
                             type="submit"
-                            :disabled="!canStore"
+                            :disabled="storeForm.processing"
                             data-test="store-plan"
                         >
                             登録する

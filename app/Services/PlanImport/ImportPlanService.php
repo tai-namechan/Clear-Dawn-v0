@@ -15,12 +15,11 @@ use App\Models\ProgramWeek;
 use App\Models\RoutineItem;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /**
  * 検証済みの計画ファイル（docs/product/plan-import.md）を、1 つのトランザクションでプログラムとして登録する。
  *
- * - 種目は、プレビューで利用者が選んだとおりに既存の種目を使うか作る（PlanImportItemMatcher。名前だけでは結びつけない）。
+ * - 種目は、分類・記録の仕方まで同じ既存の実施項目があれば使い、なければ作る（PlanImportItemMatcher。名前だけでは結びつけない）。
  * - 同じ名前のプログラムがあるときは、新しい版にする（旧版と実行済みの記録は残す）か、別のプログラムとして足す。
  *   名前の一致は PlanImportNames で比べる（DB の照合順序に任せない）。
  * - 実行済みの記録は書き換えない。
@@ -38,14 +37,11 @@ final class ImportPlanService
     /**
      * @param  array<mixed>  $plan  PlanImportValidator を通った JSON
      * @param  self::MODE_*  $mode
-     * @param  array<array-key, string>  $itemChoices  種目の key => 使う既存の種目の ID か PlanImportItemMatcher::CHOICE_NEW
-     *
-     * @throws ValidationException 種目の選択が足りない・プレビューのあとで候補が変わったとき（何も登録しない）
      */
-    public function handle(User $user, array $plan, string $mode, array $itemChoices): Program
+    public function handle(User $user, array $plan, string $mode): Program
     {
-        return DB::transaction(function () use ($user, $plan, $mode, $itemChoices): Program {
-            $items = $this->ensureRoutineItems($user, $plan['items'], $itemChoices);
+        return DB::transaction(function () use ($user, $plan, $mode): Program {
+            $items = $this->ensureRoutineItems($user, $plan['items']);
             $existing = $this->existingProgram($user, $plan['program']['name']);
 
             if ($mode === self::MODE_VERSION && $existing !== null) {
@@ -122,20 +118,14 @@ final class ImportPlanService
 
     /**
      * @param  list<array<string, mixed>>  $fileItems
-     * @param  array<array-key, string>  $itemChoices
      * @return array<string, RoutineItem> key => 種目
      */
-    private function ensureRoutineItems(User $user, array $fileItems, array $itemChoices): array
+    private function ensureRoutineItems(User $user, array $fileItems): array
     {
-        $resolved = $this->itemMatcher->resolve($user, $fileItems, $itemChoices);
-        $items = [];
+        $items = $this->itemMatcher->match($user, $fileItems);
 
         foreach ($fileItems as $fileItem) {
-            $existing = $resolved[$fileItem['key']] ?? null;
-
-            if ($existing !== null) {
-                $items[$fileItem['key']] = $existing;
-
+            if (isset($items[$fileItem['key']])) {
                 continue;
             }
 

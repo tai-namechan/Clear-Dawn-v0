@@ -80,14 +80,8 @@ class ProgramImportController extends Controller
             ]);
         }
 
-        if ($draft['warnings'] !== [] && ! $request->acceptsIgnoredFields()) {
-            throw ValidationException::withMessages([
-                'accept_ignored' => 'この形式にない項目は保存されません。確かめたらチェックを付けてから登録してください。',
-            ]);
-        }
-
         try {
-            $program = $importer->handle($user, $draft['plan'], $request->validated('mode'), $request->itemChoices());
+            $program = $importer->handle($user, $draft['plan'], $request->validated('mode'));
         } catch (QueryException $exception) {
             // 検証をすり抜けた DB の制約違反など。トランザクションで全部取り消しているので、何も残っていない。
             report($exception);

@@ -18,12 +18,6 @@ describe('plan import screen', () => {
         const page = read('resources/js/pages/Programs/Import.vue');
         assert.match(page, /watch\(\s*\(\) => props\.token,/);
         assert.match(page, /storeForm\.token = token \?\? ''/);
-        // 種目の選択と「保存されない項目」の確認も、新しいプレビューの既定に戻す。
-        assert.match(
-            page,
-            /storeForm\.items = initialItemChoices\(props\.summary\)/,
-        );
-        assert.match(page, /storeForm\.accept_ignored = false/);
     });
 
     it('sends only the input used last (file or pasted text)', () => {
