@@ -1,16 +1,27 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ArrowLeft, CalendarDays, Pencil, Plus } from '@lucide/vue';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import RoutineBasicsForm from '@/components/forms/RoutineBasicsForm.vue';
 import PageSectionCard from '@/components/PageSectionCard.vue';
 import PageTitleOrnament from '@/components/PageTitleOrnament.vue';
 import ReorderableList from '@/components/ReorderableList.vue';
+import AddItemsPanel from '@/components/routine/AddItemsPanel.vue';
+import type { StepDefaults } from '@/components/routine/AddItemsPanel.vue';
 import RoutineEditorSidebar from '@/components/routine/RoutineEditorSidebar.vue';
 import RoutineRepeatCard from '@/components/routine/RoutineRepeatCard.vue';
 import StepEditorDialog from '@/components/routine/StepEditorDialog.vue';
 import type { StepEditorPayload } from '@/components/routine/StepEditorDialog.vue';
+import StepQuickEditor from '@/components/routine/StepQuickEditor.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { apiFetch, ApiError } from '@/lib/apiFetch';
 import { ensureArray } from '@/lib/array';
 import { todayKey } from '@/lib/date';
@@ -18,18 +29,19 @@ import { fetchRoutineItemsFromPage } from '@/lib/fetchRoutineItems';
 import {
     estimateStepDurationSeconds,
     formatDurationSeconds,
-    formatStepTarget,
     resolveStepPurpose,
     routineItemCategoryLabels,
     stepPurposeLabels,
     trackingTypeLabels,
 } from '@/lib/routineConstants';
 import { purposeChipClasses } from '@/lib/stepPurposeColors';
+import { stepSummary } from '@/lib/stepQuickEdit.mjs';
 import type { LifeArea } from '@/types/matrix';
 import type {
     Routine,
     RoutineEditor,
     RoutineItem,
+    RoutineItemCategory,
     RoutineStep,
     Video,
 } from '@/types/routine';
@@ -39,12 +51,15 @@ interface Props {
     lifeAreas: LifeArea[];
     otherRoutines: Routine[];
     routineItems?: RoutineItem[];
+    /** 種目を足すときの値（GetRoutineStepDefaultsQuery） */
+    itemDefaults?: Record<string, StepDefaults>;
     videos?: Video[];
     isCreating?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     routineItems: () => [],
+    itemDefaults: () => ({}),
     videos: () => [],
     isCreating: false,
 });
@@ -89,29 +104,18 @@ const flowPhase = computed<'name' | 'steps' | 'ready'>(() => {
     return 'ready';
 });
 
-const showBasics = ref(isCreateMode.value || flowPhase.value !== 'ready');
-
-watch(flowPhase, (phase) => {
-    if (phase !== 'ready') {
-        showBasics.value = true;
-    }
-});
+// 作るときは名前の欄を開いておき、編集では閉じておく（3 段階の案内はやめた。routines.md「活動テンプレートの編集」）。
+const showBasics = ref(isCreateMode.value);
 
 const pageHeading = computed(() =>
     isCreateMode.value ? '活動テンプレートを作成' : '活動テンプレートを編集',
 );
 
-const pageSubtitle = computed(() => {
-    if (flowPhase.value === 'name') {
-        return '① まず名前を入力して保存します。保存後にステップを追加できます。';
-    }
-
-    if (flowPhase.value === 'steps') {
-        return '② 「ステップを追加」でやることを登録し、ダイアログ内で保存します。';
-    }
-
-    return '③ ステップが揃ったら「今日に追加」で実行できます。基本情報の変更もこの画面で保存できます。';
-});
+const pageSubtitle = computed(() =>
+    isCreateMode.value
+        ? '名前を入れて作ると、ステップと繰り返しを設定できます。'
+        : 'ステップは「調整」で数を変えられます。繰り返しを設定すると、今日の実行に自動で並びます。',
+);
 
 const documentTitle = computed(() =>
     isCreateMode.value
@@ -171,23 +175,6 @@ async function loadRoutineItems(): Promise<void> {
     } catch {
         // Keep current list if auxiliary fetch fails (e.g. temporary 409).
     }
-}
-
-async function openAddStep(): Promise<void> {
-    if (isCreateMode.value || !props.routine.id) {
-        return;
-    }
-
-    editingStep.value = null;
-
-    // Prefer props already on the page; refresh in background when possible.
-    if (routineItems.value.length === 0) {
-        await loadRoutineItems();
-    } else {
-        void loadRoutineItems();
-    }
-
-    showAddStepModal.value = true;
 }
 
 async function openEditStep(step: RoutineStep): Promise<void> {
@@ -383,10 +370,69 @@ function stepPurposeKey(step: RoutineStep) {
     );
 }
 
-const creationSteps = ['名前を保存', 'ステップを追加', '今日に追加'];
-const creationStepIndex = computed(() =>
-    flowPhase.value === 'name' ? 0 : flowPhase.value === 'steps' ? 1 : 2,
-);
+/** 新しい種目の分類（テンプレートで多い分類。なければ「その他」）。 */
+const dominantCategoryKey = computed<RoutineItemCategory>(() => {
+    const counts = new Map<RoutineItemCategory, number>();
+
+    for (const step of steps.value) {
+        const category = step.routine_item?.category;
+
+        if (category) {
+            counts.set(category, (counts.get(category) ?? 0) + 1);
+        }
+    }
+
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'other';
+});
+
+const isDesktop = useMediaQuery('(min-width: 768px)');
+const showAddItems = ref(false);
+/** 「調整」で開いているステップ（PC は行の中、スマホは下からのパネル）。 */
+const quickStep = ref<RoutineStep | null>(null);
+
+function openAddItems(): void {
+    if (props.routine.id) {
+        showAddItems.value = true;
+    }
+}
+
+function toggleQuick(step: RoutineStep): void {
+    quickStep.value = quickStep.value?.id === step.id ? null : step;
+}
+
+function reloadEditor(): void {
+    router.reload({ only: ['routine', 'routineItems', 'itemDefaults'] });
+}
+
+function onQuickSaved(): void {
+    quickStep.value = null;
+    reloadEditor();
+}
+
+function onQuickDetails(): void {
+    const step = quickStep.value;
+    quickStep.value = null;
+
+    if (step) {
+        void openEditStep(step);
+    }
+}
+
+async function onQuickDelete(): Promise<void> {
+    const step = quickStep.value;
+
+    if (
+        !step ||
+        !confirm(
+            `「${step.display_name || step.routine_item?.name || 'ステップ'}」を削除しますか？`,
+        )
+    ) {
+        return;
+    }
+
+    quickStep.value = null;
+    await deleteStep(step);
+}
 </script>
 
 <template>
@@ -467,28 +513,6 @@ const creationStepIndex = computed(() =>
                     </div>
                 </div>
             </PageSectionCard>
-
-            <ol
-                v-if="flowPhase !== 'ready'"
-                class="cd-panel cd-stepper"
-                aria-label="作成の手順"
-            >
-                <li
-                    v-for="(label, index) in creationSteps"
-                    :key="label"
-                    :class="{
-                        'is-done': index < creationStepIndex,
-                        'is-current': index === creationStepIndex,
-                    }"
-                    :aria-current="
-                        index === creationStepIndex ? 'step' : undefined
-                    "
-                >
-                    <span class="cd-stepper-dot">{{ index + 1 }}</span>
-                    <span class="cd-stepper-label">{{ label }}</span>
-                </li>
-            </ol>
-
             <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
                 <div class="flex min-w-0 flex-col gap-5">
                     <section
@@ -596,10 +620,11 @@ const creationStepIndex = computed(() =>
                             <Button
                                 type="button"
                                 class="rounded-full"
-                                @click="openAddStep"
+                                data-test="open-add-items"
+                                @click="openAddItems"
                             >
                                 <Plus :size="14" :stroke-width="1.8" />
-                                ステップを追加
+                                種目を追加
                             </Button>
                         </div>
 
@@ -656,7 +681,7 @@ const creationStepIndex = computed(() =>
                                         <p
                                             class="mt-1 font-sans text-xs text-cd-ink-muted"
                                         >
-                                            {{ formatStepTarget(step) }}
+                                            {{ stepSummary(step) }}
                                             <span
                                                 v-if="step.routine_item"
                                                 class="before:mx-1.5 before:content-['·']"
@@ -709,6 +734,22 @@ const creationStepIndex = computed(() =>
                                         </p>
                                     </div>
                                 </div>
+                                <div
+                                    v-if="
+                                        isDesktop && quickStep?.id === step.id
+                                    "
+                                    class="mt-3 rounded-xl border border-cd-line bg-[var(--cd-theme-tile)] px-4 py-2"
+                                >
+                                    <StepQuickEditor
+                                        v-if="routine.id"
+                                        :routine-id="routine.id"
+                                        :step="step"
+                                        @saved="onQuickSaved"
+                                        @details="onQuickDetails"
+                                        @delete="onQuickDelete"
+                                        @close="quickStep = null"
+                                    />
+                                </div>
                             </template>
                             <template #actions="{ item: step }">
                                 <Button
@@ -716,11 +757,17 @@ const creationStepIndex = computed(() =>
                                     size="sm"
                                     variant="outline"
                                     class="h-8 rounded-full px-3 text-xs"
-                                    aria-label="ステップを編集"
-                                    @click="openEditStep(step)"
+                                    :aria-expanded="quickStep?.id === step.id"
+                                    :aria-label="`${step.display_name || step.routine_item?.name} を調整`"
+                                    :data-test="`adjust-step-${step.id}`"
+                                    @click="toggleQuick(step)"
                                 >
                                     <Pencil :size="13" :stroke-width="1.8" />
-                                    編集
+                                    {{
+                                        isDesktop && quickStep?.id === step.id
+                                            ? '閉じる'
+                                            : '調整'
+                                    }}
                                 </Button>
                             </template>
                         </ReorderableList>
@@ -740,10 +787,10 @@ const creationStepIndex = computed(() =>
                                     type="button"
                                     size="sm"
                                     class="mt-4"
-                                    @click="openAddStep"
+                                    @click="openAddItems"
                                 >
                                     <Plus :size="14" :stroke-width="1.8" />
-                                    最初のステップを追加
+                                    種目を追加
                                 </Button>
                             </template>
                         </div>
@@ -766,6 +813,45 @@ const creationStepIndex = computed(() =>
             </div>
         </div>
     </div>
+
+    <AddItemsPanel
+        v-if="!isCreateMode && routine.id"
+        v-model:open="showAddItems"
+        :routine-id="routine.id"
+        :items="routineItems"
+        :defaults="itemDefaults"
+        :new-item-category="dominantCategoryKey"
+        @added="reloadEditor"
+    />
+
+    <!-- スマホ: 「調整」は下からのパネルで開く（PC は行の中で開く） -->
+    <Sheet
+        :open="!isDesktop && quickStep !== null"
+        @update:open="(open) => !open && (quickStep = null)"
+    >
+        <SheetContent
+            side="bottom"
+            class="rounded-t-[20px] px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        >
+            <SheetHeader class="p-0">
+                <SheetTitle class="font-sans text-lg font-bold">{{
+                    quickStep?.display_name || quickStep?.routine_item?.name
+                }}</SheetTitle>
+                <SheetDescription class="font-sans text-xs text-cd-ink-muted"
+                    >よく変える数だけをここで変えられます</SheetDescription
+                >
+            </SheetHeader>
+            <StepQuickEditor
+                v-if="quickStep && routine.id"
+                :routine-id="routine.id"
+                :step="quickStep"
+                @saved="onQuickSaved"
+                @details="onQuickDetails"
+                @delete="onQuickDelete"
+                @close="quickStep = null"
+            />
+        </SheetContent>
+    </Sheet>
 
     <StepEditorDialog
         v-if="!isCreateMode"
