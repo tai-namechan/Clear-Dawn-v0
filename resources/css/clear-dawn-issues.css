@@ -185,3 +185,34 @@
 .cd-issue-workspace .cd-issue-gantt-bar-text {
     position: sticky;
 }
+/*
+ * ガントの表のスクロールバー。macOS などでスクロール中しか出ない設定でも、常に出す（太めにして掴みやすく）。
+ * Chrome / Safari は ::-webkit-scrollbar、それ以外（Firefox）は scrollbar-color で色だけ合わせる。
+ */
+.cd-issue-workspace .cd-issue-gantt-scroll::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+.cd-issue-workspace .cd-issue-gantt-scroll::-webkit-scrollbar-track {
+    background: var(--cd-issue-canvas);
+}
+.cd-issue-workspace .cd-issue-gantt-scroll::-webkit-scrollbar-thumb {
+    border: 3px solid var(--cd-issue-canvas);
+    border-radius: 999px;
+    background: #9aa5ab;
+}
+.cd-issue-workspace .cd-issue-gantt-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--cd-issue-primary);
+}
+.cd-issue-workspace .cd-issue-gantt-scroll::-webkit-scrollbar-corner {
+    background: var(--cd-issue-canvas);
+}
+@supports not selector(::-webkit-scrollbar) {
+    .cd-issue-workspace .cd-issue-gantt-scroll {
+        scrollbar-color: #9aa5ab var(--cd-issue-canvas);
+    }
+}
+.cd-issue-workspace .cd-issue-gantt-scroll:focus-visible {
+    outline: 2px solid var(--cd-issue-primary);
+    outline-offset: -2px;
+}

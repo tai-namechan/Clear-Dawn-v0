@@ -368,7 +368,9 @@ const periodLabel = computed(
             >
                 <div
                     ref="timeline"
-                    class="overflow-x-auto"
+                    class="cd-issue-gantt-scroll max-h-[calc(100dvh-15rem)] min-h-64 overflow-auto"
+                    tabindex="0"
+                    aria-label="ガントの表（横と縦にスクロールできます）"
                     data-test="gantt-scroll"
                 >
                     <div
@@ -377,10 +379,10 @@ const periodLabel = computed(
                         }"
                     >
                         <div
-                            class="flex border-b border-[var(--cd-issue-border)] text-xs text-[var(--cd-issue-sub)]"
+                            class="sticky top-0 z-30 flex border-b border-[var(--cd-issue-border)] bg-[var(--cd-issue-surface)] text-xs text-[var(--cd-issue-sub)]"
                         >
                             <div
-                                class="sticky left-0 z-20 shrink-0 border-r border-[var(--cd-issue-border)] bg-[var(--cd-issue-surface)] px-4 py-2"
+                                class="sticky left-0 z-40 shrink-0 border-r border-[var(--cd-issue-border)] bg-[var(--cd-issue-surface)] px-4 py-2"
                                 :style="{ width: `${issueColumnWidth}px` }"
                             >
                                 課題
