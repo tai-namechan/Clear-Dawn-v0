@@ -45,6 +45,8 @@ interface Emits {
     (e: 'update:open', value: boolean): void;
     (e: 'food-registered', food: FoodItem): void;
     (e: 'food-hit', food: FoodItem): void;
+    /** 待つのをやめて、手入力で登録したい。 */
+    (e: 'manual'): void;
     (
         e: 'meal-added',
         payload: { food: FoodItem | null; entry: MealEntry },
@@ -362,15 +364,14 @@ watch(step, (next) => {
     }
 });
 
-/** 順番待ちのまま始まらないとき、待つのをやめて直接入力などへ進む。 */
-function giveUpWaiting(): void {
+/** 順番待ちのまま始まらないとき、待つのをやめて手入力で登録する（食事画面の手入力を開く）。 */
+function enterManuallyInsteadOfWaiting(): void {
     lookupPoll.stop();
     // 始まらなかった照会は手放す。遅れて届いた結果で画面が戻らないようにし、
     // 成分表を撮り直すときは新しい読み取りとして送る（順番待ちの行には画像を付けられないため）。
     lookupId.value = null;
-    errorMessage.value =
-        '処理が始まらないため、待つのをやめました。もう一度試すか、直接入力で登録してください。';
-    step.value = 'choose';
+    errorMessage.value = null;
+    emit('manual');
 }
 
 const lookupPoll = useFoodLookupPoll({
@@ -510,7 +511,11 @@ async function confirmAndSave(addToMeal: boolean): Promise<void> {
             :class="step === 'confirm' ? 'gap-0 p-0' : ''"
         >
             <!-- Header for non-confirm steps -->
-            <DialogHeader v-if="step !== 'confirm'">
+            <!-- 調べている途中は、手順の表示が見出しを持つので画面上は隠す（読み上げには残す）。 -->
+            <DialogHeader
+                v-if="step !== 'confirm'"
+                :class="step === 'polling' ? 'sr-only' : ''"
+            >
                 <DialogTitle class="font-sans">
                     {{
                         step === 'choose'
@@ -720,22 +725,15 @@ async function confirmAndSave(addToMeal: boolean): Promise<void> {
             </div>
 
             <!-- Polling step -->
-            <div
-                v-if="step === 'polling'"
-                class="flex flex-col gap-3 px-5 py-6"
-            >
-                <p class="font-sans text-sm font-medium text-cd-ink">
-                    {{
-                        estimateSource === 'menu'
-                            ? 'メニューの栄養成分を調べています'
-                            : '写真から栄養成分を推定しています'
-                    }}
-                </p>
+            <div v-if="step === 'polling'" class="py-1">
                 <FoodLookupProgress
                     :key="lookupId ?? 'none'"
                     :kind="estimateSource === 'menu' ? 'menu' : 'photo'"
                     :progress="lookupProgress"
-                    @give-up="giveUpWaiting"
+                    :image-url="
+                        estimateSource === 'photo' ? submittedPhotoUrl : null
+                    "
+                    @manual="enterManuallyInsteadOfWaiting"
                 />
             </div>
 

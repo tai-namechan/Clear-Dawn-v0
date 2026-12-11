@@ -197,6 +197,18 @@ function cleanup(): void {
     lookupPoll.stop();
     stopCamera();
     clearOcrFile();
+    clearSubmittedLabel();
+}
+
+/** 読み取りに送った成分表の写真（待っているあいだの小さな画像）。 */
+const submittedLabelUrl = ref<string | null>(null);
+
+function clearSubmittedLabel(): void {
+    if (submittedLabelUrl.value) {
+        URL.revokeObjectURL(submittedLabelUrl.value);
+    }
+
+    submittedLabelUrl.value = null;
 }
 
 function clearOcrFile(): void {
@@ -301,15 +313,14 @@ watch(step, (next) => {
     }
 });
 
-/** 順番待ちのまま始まらないとき、待つのをやめて手入力などへ進む。 */
-function giveUpWaiting(): void {
+/** 順番待ちのまま始まらないとき、待つのをやめて手入力で登録する。 */
+function enterManuallyInsteadOfWaiting(): void {
     lookupPoll.stop();
     // 始まらなかった照会は手放す。遅れて届いた結果で画面が戻らないようにし、
     // 成分表を撮り直すときは新しい読み取りとして送る（順番待ちの行には画像を付けられないため）。
     lookupId.value = null;
-    errorMessage.value =
-        '処理が始まらないため、待つのをやめました。成分表撮影または手入力で続けてください。';
-    step.value = 'not_found';
+    errorMessage.value = null;
+    startManualEntry();
 }
 
 const lookupPoll = useFoodLookupPoll({
@@ -473,6 +484,8 @@ async function submitLabelImage(): Promise<void> {
         );
 
         lookupId.value = data.lookup_id;
+        clearSubmittedLabel();
+        submittedLabelUrl.value = URL.createObjectURL(ocrFile.value);
         clearOcrFile();
         pollingKind.value = 'ocr';
         step.value = 'polling';
@@ -747,7 +760,8 @@ const dialogTitle = computed(() => {
         <DialogContent
             class="max-h-[90dvh] overflow-y-auto bg-cd-surface sm:max-w-lg"
         >
-            <DialogHeader>
+            <!-- 調べている途中は、手順の表示が見出しを持つので画面上は隠す（読み上げには残す）。 -->
+            <DialogHeader :class="step === 'polling' ? 'sr-only' : ''">
                 <DialogTitle class="font-sans">
                     {{ dialogTitle }}
                 </DialogTitle>
@@ -987,7 +1001,8 @@ const dialogTitle = computed(() => {
                 :key="`${lookupId}-${pollingKind}`"
                 :kind="pollingKind === 'ocr' ? 'label' : 'barcode'"
                 :progress="lookupProgress"
-                @give-up="giveUpWaiting"
+                :image-url="pollingKind === 'ocr' ? submittedLabelUrl : null"
+                @manual="enterManuallyInsteadOfWaiting"
             />
 
             <div
