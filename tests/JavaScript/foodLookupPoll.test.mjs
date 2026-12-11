@@ -29,6 +29,9 @@ describe('classifyFoodLookupPoll', () => {
     it('keeps waiting when found arrives without a result', () => {
         assert.deepEqual(classifyFoodLookupPoll({ status: 'found' }), {
             kind: 'pending',
+            stage: null,
+            attempt: 0,
+            queuedSeconds: null,
         });
     });
 
@@ -58,8 +61,36 @@ describe('classifyFoodLookupPoll', () => {
         ]) {
             assert.deepEqual(classifyFoodLookupPoll({ status }), {
                 kind: 'pending',
+                stage: null,
+                attempt: 0,
+                queuedSeconds: null,
             });
         }
+    });
+
+    it('passes the current stage along while pending', () => {
+        assert.deepEqual(
+            classifyFoodLookupPoll({
+                status: 'ai_pending',
+                stage: 'asking_ai',
+                attempt: 2,
+                queued_seconds: null,
+            }),
+            {
+                kind: 'pending',
+                stage: 'asking_ai',
+                attempt: 2,
+                queuedSeconds: null,
+            },
+        );
+        assert.deepEqual(
+            classifyFoodLookupPoll({
+                status: 'pending',
+                stage: null,
+                queued_seconds: 31,
+            }),
+            { kind: 'pending', stage: null, attempt: 0, queuedSeconds: 31 },
+        );
     });
 });
 

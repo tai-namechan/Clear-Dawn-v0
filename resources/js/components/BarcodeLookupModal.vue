@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Camera, Loader2, ScanLine } from '@lucide/vue';
+import { Camera, ScanLine } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import FoodLookupProgress from '@/components/meals/FoodLookupProgress.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -14,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useBarcodeScan } from '@/composables/useBarcodeScan';
 import { useFoodLookupPoll } from '@/composables/useFoodLookupPoll';
+import type { FoodLookupProgress as LookupProgressState } from '@/composables/useFoodLookupPoll';
 import { downscaleLabelImage } from '@/composables/useLabelImageCapture';
 import { apiFetch, ApiError } from '@/lib/apiFetch';
 import type { FoodLookupResult } from '@/lib/foodLookupPoll.mjs';
@@ -290,6 +292,23 @@ async function submitBarcode(code: string): Promise<void> {
 /**
  * 調べている途中の結果を待つ（step が polling のあいだ。上限5分）。
  */
+/** 調べている途中の段階（手順の表示に使う）。待ち始めるたびに順番待ちから表示し直す。 */
+const lookupProgress = ref<LookupProgressState | null>(null);
+
+watch(step, (next) => {
+    if (next === 'polling') {
+        lookupProgress.value = null;
+    }
+});
+
+/** 順番待ちのまま始まらないとき、待つのをやめて手入力などへ進む。 */
+function giveUpWaiting(): void {
+    lookupPoll.stop();
+    errorMessage.value =
+        '処理が始まらないため、待つのをやめました。成分表撮影または手入力で続けてください。';
+    step.value = 'not_found';
+}
+
 const lookupPoll = useFoodLookupPoll({
     lookupId,
     active: () => step.value === 'polling',
@@ -321,6 +340,9 @@ const lookupPoll = useFoodLookupPoll({
                 '照合に失敗しました。成分表撮影または手入力で続けられます。';
             step.value = 'not_found';
         }
+    },
+    onProgress: (progress) => {
+        lookupProgress.value = progress;
     },
     onTimeout: () => {
         errorMessage.value =
@@ -957,19 +979,13 @@ const dialogTitle = computed(() => {
                 </div>
             </div>
 
-            <div
+            <FoodLookupProgress
                 v-if="step === 'polling'"
-                class="flex flex-col items-center gap-4 py-8"
-            >
-                <Loader2 :size="32" class="animate-spin text-primary" />
-                <p class="font-sans text-sm text-cd-ink-muted">
-                    {{
-                        pollingKind === 'ocr'
-                            ? '読み取っています…（数十秒かかることがあります）'
-                            : '照合しています…'
-                    }}
-                </p>
-            </div>
+                :key="`${lookupId}-${pollingKind}`"
+                :kind="pollingKind === 'ocr' ? 'label' : 'barcode'"
+                :progress="lookupProgress"
+                @give-up="giveUpWaiting"
+            />
 
             <div
                 v-if="

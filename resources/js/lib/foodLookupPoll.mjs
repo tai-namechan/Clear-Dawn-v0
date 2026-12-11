@@ -30,13 +30,14 @@ export const FOOD_LOOKUP_MAX_WAIT_MS = 5 * 60 * 1000;
  * @typedef {{ kind: 'found', result: FoodLookupResult, source: string | null }
  *   | { kind: 'not_found' }
  *   | { kind: 'failed', errorCode: string | null }
- *   | { kind: 'pending' }} FoodLookupPollOutcome
+ *   | { kind: 'pending', stage: string | null, attempt: number, queuedSeconds: number | null }} FoodLookupPollOutcome
  */
 
 /**
  * 問い合わせの応答を分類する。found なのに結果が無い応答は、まだ途中として扱う。
+ * 途中のときは、いまの段階（stage・何回目か・順番待ちの秒数）も返す。
  *
- * @param {{ status?: string, result?: FoodLookupResult | null, source?: string | null, error_code?: string | null }} data
+ * @param {{ status?: string, result?: FoodLookupResult | null, source?: string | null, error_code?: string | null, stage?: string | null, attempt?: number, queued_seconds?: number | null }} data
  * @returns {FoodLookupPollOutcome}
  */
 export function classifyFoodLookupPoll(data) {
@@ -56,5 +57,10 @@ export function classifyFoodLookupPoll(data) {
         return { kind: 'failed', errorCode: data.error_code ?? null };
     }
 
-    return { kind: 'pending' };
+    return {
+        kind: 'pending',
+        stage: data.stage ?? null,
+        attempt: data.attempt ?? 0,
+        queuedSeconds: data.queued_seconds ?? null,
+    };
 }

@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Domain\Shared\AI\AiGateway;
 use App\Domain\Shared\AI\PromptTemplate;
 use App\Domain\Shared\AI\QuotaExceededException;
+use App\Enums\FoodLookupStage;
 use App\Enums\FoodLookupStatus;
 use App\Models\FoodLookupRequest;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -63,12 +64,17 @@ PROMPT;
             return;
         }
 
+        $lookup->markStage(FoodLookupStage::ReadingImage, $this->attempts());
+
         $imagePath = $lookup->temp_image_path;
         if ($imagePath === null || ! Storage::disk($this->disk())->exists($imagePath)) {
             $this->finishFailed($lookup, 'ocr_provider_error');
 
             return;
         }
+
+        $imageData = base64_encode((string) Storage::disk($this->disk())->get($imagePath));
+        $lookup->markStage(FoodLookupStage::AskingAi, $this->attempts());
 
         try {
             $completed = $ai->complete(
@@ -85,7 +91,7 @@ PROMPT;
                             'source' => [
                                 'type' => 'base64',
                                 'media_type' => $this->mediaType($imagePath),
-                                'data' => base64_encode((string) Storage::disk($this->disk())->get($imagePath)),
+                                'data' => $imageData,
                             ],
                         ],
                         ['type' => 'text', 'text' => 'この栄養成分表示を読み取ってください。'],
@@ -103,6 +109,7 @@ PROMPT;
             return;
         }
 
+        $lookup->markStage(FoodLookupStage::Checking, $this->attempts());
         $decoded = $this->decodeJson($completed['text']);
 
         if (($decoded['error'] ?? null) === 'unreadable') {

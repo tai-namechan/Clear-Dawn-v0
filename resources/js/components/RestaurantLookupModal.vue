@@ -8,6 +8,7 @@ import {
     Utensils,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import FoodLookupProgress from '@/components/meals/FoodLookupProgress.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -20,6 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useFoodLookupPoll } from '@/composables/useFoodLookupPoll';
+import type { FoodLookupProgress as LookupProgressState } from '@/composables/useFoodLookupPoll';
 import { downscaleLabelImage } from '@/composables/useLabelImageCapture';
 import { apiFetch, ApiError } from '@/lib/apiFetch';
 import type { FoodLookupResult } from '@/lib/foodLookupPoll.mjs';
@@ -351,6 +353,23 @@ async function submitMenu(): Promise<void> {
 /**
  * 推定の結果を待つ（step が polling のあいだ。上限5分）。
  */
+/** 調べている途中の段階（手順の表示に使う）。待ち始めるたびに順番待ちから表示し直す。 */
+const lookupProgress = ref<LookupProgressState | null>(null);
+
+watch(step, (next) => {
+    if (next === 'polling') {
+        lookupProgress.value = null;
+    }
+});
+
+/** 順番待ちのまま始まらないとき、待つのをやめて直接入力などへ進む。 */
+function giveUpWaiting(): void {
+    lookupPoll.stop();
+    errorMessage.value =
+        '処理が始まらないため、待つのをやめました。もう一度試すか、直接入力で登録してください。';
+    step.value = 'choose';
+}
+
 const lookupPoll = useFoodLookupPoll({
     lookupId,
     active: () => step.value === 'polling',
@@ -378,6 +397,9 @@ const lookupPoll = useFoodLookupPoll({
         }
 
         step.value = 'choose';
+    },
+    onProgress: (progress) => {
+        lookupProgress.value = progress;
     },
     onTimeout: () => {
         errorMessage.value =
@@ -697,25 +719,21 @@ async function confirmAndSave(addToMeal: boolean): Promise<void> {
             <!-- Polling step -->
             <div
                 v-if="step === 'polling'"
-                class="flex flex-col items-center gap-5 py-10"
+                class="flex flex-col gap-3 px-5 py-6"
             >
-                <div class="relative">
-                    <div
-                        class="h-16 w-16 animate-spin rounded-full border-4 border-primary/20 border-t-primary"
-                    />
-                    <Utensils
-                        :size="20"
-                        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-primary"
-                    />
-                </div>
-                <div class="text-center">
-                    <p class="font-sans text-sm font-medium text-cd-ink">
-                        AI が栄養成分を推定しています
-                    </p>
-                    <p class="mt-1 font-sans text-xs text-cd-ink-muted">
-                        外食の調理法や食材量を考慮して推定します
-                    </p>
-                </div>
+                <p class="font-sans text-sm font-medium text-cd-ink">
+                    {{
+                        estimateSource === 'menu'
+                            ? 'メニューの栄養成分を調べています'
+                            : '写真から栄養成分を推定しています'
+                    }}
+                </p>
+                <FoodLookupProgress
+                    :key="lookupId ?? 'none'"
+                    :kind="estimateSource === 'menu' ? 'menu' : 'photo'"
+                    :progress="lookupProgress"
+                    @give-up="giveUpWaiting"
+                />
             </div>
 
             <!-- Confirm step — full-bleed visual layout -->
