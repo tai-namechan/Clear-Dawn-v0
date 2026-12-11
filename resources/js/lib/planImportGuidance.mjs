@@ -1,5 +1,6 @@
 /**
- * 計画の取り込み画面で「なぜ登録できないのか」を伝えるための文（docs/product/plan-import.md「画面の流れ」）。
+ * 取り込み画面（計画・課題）で「なぜ登録できないのか」を伝えるための文
+ * （docs/product/plan-import.md・docs/product/issue-import.md「画面の流れ」）。
  */
 
 /** エラーの場所（JSON のパス）の区切りを、画面の言葉にする。 */
@@ -15,6 +16,7 @@ const SEGMENT_LABELS = {
     options: '選択肢',
     week_prescriptions: '週ごとの指示',
     constraints: 'ルール',
+    issues: '課題',
 };
 
 /**
@@ -67,15 +69,16 @@ export function describePlanError(error) {
 }
 
 /**
- * 計画を作った AI に、直した JSON を出してもらうための文。エラーは場所を JSON のパスのまま渡す（AI が直す場所を見つけやすい）。
+ * 計画（課題）を作った AI に、直したファイルを出してもらうための文。エラーは場所をパスのまま渡す（AI が直す場所を見つけやすい）。
  *
  * @param {string[]} errors
+ * @param {string} [subject] 何のファイルか（既定は「計画の JSON」）
  * @returns {string}
  */
-export function fixRequestForAi(errors) {
+export function fixRequestForAi(errors, subject = '計画の JSON') {
     return [
-        'さきほどの計画の JSON を Clear Dawn に取り込もうとしたら、次の問題がありました。',
-        'すべて直した JSON だけを出してください（前後に説明文やコードブロックの記号を付けない）。',
+        `さきほどの${subject}を Clear Dawn に取り込もうとしたら、次の問題がありました。`,
+        'すべて直したもの（同じ形式）だけを出してください（前後に説明文やコードブロックの記号を付けない）。',
         '',
         ...errors.map((error) => `- ${error}`),
     ].join('\n');

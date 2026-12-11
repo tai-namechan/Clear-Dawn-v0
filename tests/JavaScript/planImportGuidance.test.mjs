@@ -66,10 +66,33 @@ describe('asking the AI to fix the file', () => {
             'week_prescriptions[1].load_unit: 単位をそろえてください',
         ]);
 
-        assert.match(text, /直した JSON だけを出してください/);
+        assert.match(text, /さきほどの計画の JSONを/);
+        assert.match(text, /すべて直したもの（同じ形式）だけを出してください/);
         assert.match(
             text,
             /^- week_prescriptions\[1\]\.load_unit: 単位をそろえてください$/m,
+        );
+    });
+});
+
+describe('issue import guidance', () => {
+    it('names issues and CSV rows in plain words', () => {
+        assert.equal(
+            describePlanError('issues[1].status: 8 状態のどれかにしてください')
+                .place,
+            '課題 2 の status',
+        );
+        assert.equal(
+            describePlanError('3行目.due_on: 期日は開始日以降にしてください')
+                .place,
+            '3行目.due_on',
+        );
+    });
+
+    it('asks the AI about the issue file', () => {
+        assert.match(
+            fixRequestForAi(['issues[0].title: 必須'], '課題のファイル'),
+            /^さきほどの課題のファイルを Clear Dawn に/,
         );
     });
 });

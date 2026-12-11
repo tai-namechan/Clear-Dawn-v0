@@ -13,6 +13,7 @@ use App\Http\Controllers\GoalMetricController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\IssueCommentController;
 use App\Http\Controllers\IssueController;
+use App\Http\Controllers\IssueImportController;
 use App\Http\Controllers\LifeAreaController;
 use App\Http\Controllers\MatrixCellItemController;
 use App\Http\Controllers\MealEntryController;
@@ -113,6 +114,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // 課題管理（ADR-0014 Stage 3）
     Route::get('issues', [IssueController::class, 'index'])->name('issues.index');
+    Route::get('issues/import', [IssueImportController::class, 'create'])->name('issues.import.create');
+    Route::post('issues/import/preview', [IssueImportController::class, 'preview'])
+        ->middleware('throttle:20,1')
+        ->name('issues.import.preview');
+    Route::post('issues/import', [IssueImportController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('issues.import.store');
     Route::get('issues/board', [IssueController::class, 'board'])->name('issues.board');
     Route::get('issues/gantt', [IssueController::class, 'gantt'])->name('issues.gantt');
     Route::get('issues/overview', [IssueController::class, 'overview'])->name('issues.overview');

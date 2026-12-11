@@ -1,0 +1,19 @@
+{
+    "format": "clear-dawn-issues",
+    "version": 1,
+    "issues": [
+        {
+            "key": "research",
+            "title": "技術資料を整理する",
+            "status": "継続"
+        },
+        {
+            "parent": "research",
+            "title": "通信経路を図にする",
+            "status": "未着手",
+            "starts_on": "2026-12-14",
+            "due_on": "2026-12-18",
+            "estimate_minutes": 90
+        }
+    ]
+}
