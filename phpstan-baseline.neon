@@ -1,6 +1,6 @@
 # Larastan (level 7) の既存エラーを凍結するベースライン（監査 C-5）。
 #
-# 生成時点（2026-12-08）で 380 件。大半は nullsafe.neverNull /
+# 生成時点（2026-12-12）で 357 件。大半は nullsafe.neverNull /
 # missingType.iterableValue / Money ドメインの enum と string の型不一致で、
 # 挙動のバグではなく型情報の不足である。
 #
@@ -118,12 +118,6 @@ parameters:
 		-
 			message: '#^Result of \|\| is always false\.$#'
 			identifier: booleanOr.alwaysFalse
-			count: 3
-			path: app/Domain/Yoyu/Money/Services/MoneyAnalysisQuery.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
 			count: 3
 			path: app/Domain/Yoyu/Money/Services/MoneyAnalysisQuery.php
 
@@ -290,12 +284,6 @@ parameters:
 			path: app/Domain/Yoyu/Money/Services/MoneyCsvImportService.php
 
 		-
-			message: '#^Generator expects value type array\{row_number\: int, raw\: array\<string, string\>, cells\: array\<string, string\>\}, array\{row_number\: int\<1, max\>, raw\: array\<int\|non\-empty\-string, string\>, cells\: array\<int\|non\-empty\-string, string\>\} given\.$#'
-			identifier: generator.valueType
-			count: 1
-			path: app/Domain/Yoyu/Money/Services/MoneyCsvImportService.php
-
-		-
 			message: '#^Method App\\Domain\\Yoyu\\Money\\Services\\MoneyCsvImportService\:\:readCsvRows\(\) is unused\.$#'
 			identifier: method.unused
 			count: 1
@@ -378,54 +366,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: app/Domain/Yoyu/Money/Services/MoneyDecisionService.php
-
-		-
-			message: '#^Method App\\Domain\\Yoyu\\Money\\Services\\MoneyExportService\:\:exportAccounts\(\) should return list\<array\<string, mixed\>\> but returns array\<int, array\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domain/Yoyu/Money/Services/MoneyExportService.php
-
-		-
-			message: '#^Method App\\Domain\\Yoyu\\Money\\Services\\MoneyExportService\:\:exportCards\(\) should return list\<array\<string, mixed\>\> but returns array\<int, array\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domain/Yoyu/Money/Services/MoneyExportService.php
-
-		-
-			message: '#^Method App\\Domain\\Yoyu\\Money\\Services\\MoneyExportService\:\:exportCashflows\(\) should return list\<array\<string, mixed\>\> but returns array\<int, array\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domain/Yoyu/Money/Services/MoneyExportService.php
-
-		-
-			message: '#^Method App\\Domain\\Yoyu\\Money\\Services\\MoneyExportService\:\:exportCategories\(\) should return list\<array\<string, mixed\>\> but returns array\<int, array\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domain/Yoyu/Money/Services/MoneyExportService.php
-
-		-
-			message: '#^Method App\\Domain\\Yoyu\\Money\\Services\\MoneyExportService\:\:exportDecisions\(\) should return list\<array\<string, mixed\>\> but returns array\<int, array\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domain/Yoyu/Money/Services/MoneyExportService.php
-
-		-
-			message: '#^Method App\\Domain\\Yoyu\\Money\\Services\\MoneyExportService\:\:exportLoans\(\) should return list\<array\<string, mixed\>\> but returns array\<int, array\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domain/Yoyu/Money/Services/MoneyExportService.php
-
-		-
-			message: '#^Method App\\Domain\\Yoyu\\Money\\Services\\MoneyExportService\:\:exportSettings\(\) should return list\<array\<string, mixed\>\> but returns array\<int, array\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domain/Yoyu/Money/Services/MoneyExportService.php
-
-		-
-			message: '#^Method App\\Domain\\Yoyu\\Money\\Services\\MoneyExportService\:\:exportTransactions\(\) should return list\<array\<string, mixed\>\> but returns array\<int, array\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domain/Yoyu/Money/Services/MoneyExportService.php
 
 		-
 			message: '#^Cannot access property \$value on string\.$#'
@@ -796,7 +736,7 @@ parameters:
 		-
 			message: '#^Result of && is always false\.$#'
 			identifier: booleanAnd.alwaysFalse
-			count: 4
+			count: 3
 			path: app/Domain/Yoyu/Money/Services/MoneySimulationService.php
 
 		-
@@ -857,12 +797,6 @@ parameters:
 			message: '#^Cannot access property \$value on string\.$#'
 			identifier: property.nonObject
 			count: 4
-			path: app/Domain/Yoyu/Money/Services/MoneyTransactionService.php
-
-		-
-			message: '#^Cannot call method toIso8601String\(\) on null\.$#'
-			identifier: method.nonObject
-			count: 1
 			path: app/Domain/Yoyu/Money/Services/MoneyTransactionService.php
 
 		-
@@ -1424,18 +1358,6 @@ parameters:
 			path: app/Queries/GetTodayOpsQuery.php
 
 		-
-			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:all\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: app/Queries/GetTodayOpsQuery.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: app/Queries/GetTodayOpsQuery.php
-
-		-
 			message: '#^Parameter \#2 \$ids of method App\\Queries\\GetUsualFoodItemsQuery\:\:loadFoodsInOrder\(\) expects list\<string\>, array\<mixed\> given\.$#'
 			identifier: argument.type
 			count: 2
@@ -1498,12 +1420,6 @@ parameters:
 		-
 			message: '#^Property App\\Models\\FoodLookupRequest\:\:\$meta \(string\|null\) does not accept array\<string, string\>\.$#'
 			identifier: assign.propertyType
-			count: 1
-			path: app/Services/ConfirmFoodLookupAndCreateMealService.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
 			count: 1
 			path: app/Services/ConfirmFoodLookupAndCreateMealService.php
 
@@ -1584,12 +1500,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Support/RoutineStepDisplay.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Schema\\ForeignKeyDefinition\:\:comment\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: database/migrations/2026_07_17_100003_create_rule_and_recommendation_tables.php
 
 		-
 			message: '#^Access to an undefined property object\:\:\$id\.$#'

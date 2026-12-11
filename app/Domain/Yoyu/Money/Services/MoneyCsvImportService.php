@@ -620,7 +620,7 @@ final class MoneyCsvImportService
 
     /**
      * @param  array<string, mixed>  $mapping
-     * @return list<array{row_number: int, raw: array<string, string>, cells: array<string, string>}>
+     * @return list<array{row_number: int, raw: array<string, string>, cells: array<int|string, string>}>
      */
     private function readCsvRows(MoneyImport $import, array $mapping, ?int $limit): array
     {
@@ -637,7 +637,9 @@ final class MoneyCsvImportService
 
     /**
      * @param  array<string, mixed>  $mapping
-     * @return \Generator<int, array{row_number: int, raw: array<string, string>, cells: array<string, string>}>
+     * @return \Generator<int, array{row_number: int, raw: array<string, string>, cells: array<int|string, string>}>
+     *
+     * cells は見出しの名前と列番号の両方で引ける。PHP は数字だけの文字列キーを整数に直すので、列番号のキーは int になる。
      */
     private function streamCsvRows(MoneyImport $import, array $mapping): \Generator
     {
@@ -752,7 +754,7 @@ final class MoneyCsvImportService
     }
 
     /**
-     * @param  array<string, string>  $cells
+     * @param  array<int|string, string>  $cells  見出しの名前と列番号の両方で引ける（列番号のキーは int になる）
      * @param  array<string, mixed>  $mapping
      * @return array{ok: bool, payload: array<string, mixed>, issues: list<string>}
      */
