@@ -3,18 +3,20 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import IssueController from '@/actions/App/Http/Controllers/IssueController';
 import { issueFilterQuery } from '@/lib/issueFilterQuery.mjs';
+import { create as importCreate } from '@/routes/issues/import';
 import type { IssueFilters } from '@/types/issue';
 
 /**
- * 課題管理の画面の切り替え（一覧・ボード・ガント・状況）。検索条件はそのまま引き継ぐ。
+ * 課題管理の画面の切り替え（一覧・ボード・ガント・状況・取り込み）。検索条件はそのまま引き継ぐ。
  */
 const props = defineProps<{
-    current: 'list' | 'board' | 'gantt' | 'overview';
-    filters: IssueFilters;
+    current: 'list' | 'board' | 'gantt' | 'overview' | 'import';
+    /** 取り込みの画面では絞り込みがないので省ける */
+    filters?: IssueFilters;
 }>();
 
 const tabs = computed(() => {
-    const query = issueFilterQuery(props.filters);
+    const query = props.filters ? issueFilterQuery(props.filters) : {};
 
     return [
         {
@@ -37,6 +39,8 @@ const tabs = computed(() => {
             label: '状況',
             href: IssueController.overview.url({ query }),
         },
+        // 取り込みは絞り込みと関係ないので、条件は引き継がない。
+        { key: 'import', label: '取り込み', href: importCreate.url() },
     ] as const;
 });
 </script>

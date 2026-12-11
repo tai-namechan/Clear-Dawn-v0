@@ -3,4 +3,4 @@ export function describePlanError(error: string): {
     message: string;
 };
 
-export function fixRequestForAi(errors: string[]): string;
+export function fixRequestForAi(errors: string[], subject?: string): string;
