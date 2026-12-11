@@ -1,17 +1,27 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
-import { computed } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    watch,
+} from 'vue';
 import IssueController from '@/actions/App/Http/Controllers/IssueController';
 import IssueFilterBar from '@/components/issues/IssueFilterBar.vue';
 import IssueStatusBadge from '@/components/issues/IssueStatusBadge.vue';
 import IssueWorkspaceTabs from '@/components/issues/IssueWorkspaceTabs.vue';
 import { issueFilterQuery } from '@/lib/issueFilterQuery.mjs';
 import {
+    clampWidth,
+    GANTT_WIDTHS,
     ganttColumns,
     ganttPosition,
     issueDateText,
     issueSortKey,
+    periodDays,
     shortDate,
     todayPosition,
 } from '@/lib/issueGantt.mjs';
@@ -27,9 +37,13 @@ import type {
  * PC は日付の表、スマホは日付の順のカード。
  */
 const props = defineProps<{
-    rows: Omit<IssueListItem, 'childCount'>[];
+    rows: (Omit<IssueListItem, 'childCount'> & {
+        /** この期間に重なる子の数（表に出すのは先頭の一部） */
+        childrenInPeriod: number;
+    })[];
     parentTotal: number;
     maxParents: number;
+    maxChildren: number;
     undated: IssueRow[];
     undatedTotal: number;
     period: {
@@ -51,8 +65,112 @@ const range = computed(() => ({
 const columns = computed(() => ganttColumns(props.period.view, range.value));
 const today = computed(() => todayPosition(props.period.today, range.value));
 
-/** これより細いバーは、日付をバーの右に出す（%）。 */
-const NARROW_BAR_PCT = 12;
+/** これより細いバーは、日付をバーの右に出す（px）。 */
+const NARROW_BAR_PX = 96;
+
+/*
+ * 列の幅（PC）。課題の列は境目のドラッグ（またはキーボードの ← →）、日の幅はスライダーで変え、ブラウザに保存する。
+ */
+const ISSUE_COLUMN_KEY = 'cd.issues.gantt.issueColumn';
+const dayWidthKey = (view: 'week' | 'month'): string =>
+    `cd.issues.gantt.dayWidth.${view}`;
+
+const issueColumnWidth = ref(GANTT_WIDTHS.issueColumn.initial);
+const dayWidths = ref({
+    week: GANTT_WIDTHS.day.week.initial,
+    month: GANTT_WIDTHS.day.month.initial,
+});
+const dayWidth = computed(() => dayWidths.value[props.period.view]);
+const trackWidth = computed(() => periodDays(range.value) * dayWidth.value);
+
+function setDayWidth(value: unknown): void {
+    const view = props.period.view;
+    dayWidths.value = {
+        ...dayWidths.value,
+        [view]: clampWidth(value, GANTT_WIDTHS.day[view]),
+    };
+    window.localStorage.setItem(
+        dayWidthKey(view),
+        String(dayWidths.value[view]),
+    );
+}
+
+function setIssueColumnWidth(value: unknown): void {
+    issueColumnWidth.value = clampWidth(value, GANTT_WIDTHS.issueColumn);
+    window.localStorage.setItem(
+        ISSUE_COLUMN_KEY,
+        String(issueColumnWidth.value),
+    );
+}
+
+let stopResize: (() => void) | null = null;
+
+/** 課題の列の境目をドラッグして幅を変える。 */
+function startResize(event: PointerEvent): void {
+    const startX = event.clientX;
+    const startWidth = issueColumnWidth.value;
+    const onMove = (move: PointerEvent): void =>
+        setIssueColumnWidth(startWidth + move.clientX - startX);
+    const onUp = (): void => stopResize?.();
+
+    stopResize = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        stopResize = null;
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+}
+
+function onResizeKey(event: KeyboardEvent): void {
+    const step =
+        event.key === 'ArrowLeft' ? -16 : event.key === 'ArrowRight' ? 16 : 0;
+
+    if (step !== 0) {
+        event.preventDefault();
+        setIssueColumnWidth(issueColumnWidth.value + step);
+    }
+}
+
+/** 日付の部分（横にスクロールする）。今日が期間にあれば、今日が左寄りに見える位置へ動かす。 */
+const timeline = ref<HTMLElement | null>(null);
+
+async function scrollToToday(): Promise<void> {
+    await nextTick();
+
+    if (timeline.value === null || today.value === null) {
+        return;
+    }
+
+    const todayX = (today.value / 100) * trackWidth.value;
+    timeline.value.scrollLeft = Math.max(0, todayX - dayWidth.value * 3);
+}
+
+onMounted(() => {
+    issueColumnWidth.value = clampWidth(
+        window.localStorage.getItem(ISSUE_COLUMN_KEY),
+        GANTT_WIDTHS.issueColumn,
+    );
+    dayWidths.value = {
+        week: clampWidth(
+            window.localStorage.getItem(dayWidthKey('week')),
+            GANTT_WIDTHS.day.week,
+        ),
+        month: clampWidth(
+            window.localStorage.getItem(dayWidthKey('month')),
+            GANTT_WIDTHS.day.month,
+        ),
+    };
+    scrollToToday();
+});
+
+watch(() => [props.period.view, props.period.start], scrollToToday);
+
+onBeforeUnmount(() => stopResize?.());
+
+function isNarrow(widthPct: number): boolean {
+    return (widthPct / 100) * trackWidth.value < NARROW_BAR_PX;
+}
 
 /** PC の表の行（親のあとに、その子を字下げして並べる）。 */
 const tableRows = computed(() =>
@@ -72,6 +190,19 @@ const tableRows = computed(() =>
             dates: issueDateText(child),
         })),
     ]),
+);
+
+/** 表に出しきれなかった子がある親（親の id → 出していない数）。 */
+const hiddenChildren = computed(
+    () =>
+        new Map(
+            props.rows
+                .filter((row) => row.childrenInPeriod > row.children.length)
+                .map((row) => [
+                    row.id,
+                    row.childrenInPeriod - row.children.length,
+                ]),
+        ),
 );
 
 /** スマホのカード（期間に入る課題だけを、日付の早い順に）。 */
@@ -197,6 +328,24 @@ const periodLabel = computed(
                 <span class="font-semibold" data-test="gantt-period">{{
                     periodLabel
                 }}</span>
+                <label
+                    class="ml-auto hidden items-center gap-2 text-xs text-[var(--cd-issue-sub)] md:inline-flex"
+                >
+                    日の幅
+                    <input
+                        type="range"
+                        :min="GANTT_WIDTHS.day[period.view].min"
+                        :max="GANTT_WIDTHS.day[period.view].max"
+                        :value="dayWidth"
+                        class="w-32 accent-[var(--cd-issue-primary)]"
+                        data-test="gantt-day-width"
+                        @input="
+                            setDayWidth(
+                                ($event.target as HTMLInputElement).value,
+                            )
+                        "
+                    />
+                </label>
             </div>
 
             <p class="text-sm text-[var(--cd-issue-sub)]" role="status">
@@ -205,157 +354,235 @@ const periodLabel = computed(
                     ・多いため先頭の {{ rows.length }}
                     件だけ出しています。条件で絞り込んでください。
                 </template>
+                <template v-if="hiddenChildren.size > 0">
+                    ・子が多い課題は先頭の {{ maxChildren }}
+                    件だけ出しています（残りは課題の詳細で見られます）。
+                </template>
             </p>
 
-            <!-- PC: 日付の表 -->
+            <!-- PC: 課題の列を固定し、日付の部分をカードの中で横にスクロールする -->
             <section
                 class="cd-issue-panel hidden overflow-hidden md:block"
                 aria-label="ガント"
                 data-test="gantt-table"
             >
                 <div
-                    class="grid grid-cols-[18rem_minmax(0,1fr)] border-b border-[var(--cd-issue-border)] text-xs text-[var(--cd-issue-sub)]"
-                >
-                    <div class="px-4 py-2">課題</div>
-                    <div class="relative h-10" aria-hidden="true">
-                        <div
-                            v-for="column in columns"
-                            :key="column.key"
-                            class="absolute top-0 bottom-0 flex flex-col items-center justify-center border-l border-[var(--cd-issue-border)] leading-tight"
-                            :class="{
-                                'bg-[#f1f3f4]': column.weekend,
-                                'items-start pl-2': period.view === 'month',
-                            }"
-                            :style="{
-                                left: `${column.leftPct}%`,
-                                width: `${column.widthPct}%`,
-                            }"
-                        >
-                            <span
-                                class="font-semibold text-[var(--cd-issue-ink)]"
-                                >{{ column.label }}</span
-                            >
-                            <span v-if="column.sub">{{ column.sub }}</span>
-                        </div>
-                        <div
-                            v-if="today !== null"
-                            class="cd-issue-gantt-today"
-                            :style="{ left: `${today}%` }"
-                        />
-                    </div>
-                </div>
-
-                <p
-                    v-if="tableRows.length === 0"
-                    class="px-4 py-10 text-center text-sm text-[var(--cd-issue-sub)]"
-                >
-                    この期間に、開始日か期日がある課題はありません。
-                </p>
-
-                <div
-                    v-for="row in tableRows"
-                    :key="row.issue.id"
-                    class="grid grid-cols-[18rem_minmax(0,1fr)] border-b border-[var(--cd-issue-border)] last:border-b-0"
-                    :class="{ 'opacity-60': row.dimmed }"
-                    :data-test="`gantt-row-${row.issue.key}`"
+                    ref="timeline"
+                    class="overflow-x-auto"
+                    data-test="gantt-scroll"
                 >
                     <div
-                        class="flex min-w-0 items-center gap-2 px-4 py-1.5"
-                        :class="{ 'pl-10': row.depth === 1 }"
+                        :style="{
+                            width: `${issueColumnWidth + trackWidth}px`,
+                        }"
                     >
-                        <span
-                            class="shrink-0 text-xs text-[var(--cd-issue-sub)]"
-                            >{{ row.issue.key }}</span
-                        >
-                        <Link
-                            :href="IssueController.show.url(row.issue.id)"
-                            class="cd-issue-link min-w-0 truncate text-sm hover:underline"
-                            :class="{ 'font-semibold': row.depth === 0 }"
-                            :title="row.issue.title"
-                        >
-                            {{ row.issue.title }}
-                        </Link>
-                        <IssueStatusBadge
-                            class="ml-auto shrink-0"
-                            :status="row.issue.status"
-                            :label="row.issue.statusLabel"
-                        />
-                    </div>
-                    <div class="relative min-h-9">
-                        <template v-if="period.view === 'week'">
-                            <div
-                                v-for="column in columns.filter(
-                                    (item) => item.weekend,
-                                )"
-                                :key="column.key"
-                                class="cd-issue-gantt-weekend"
-                                :style="{
-                                    left: `${column.leftPct}%`,
-                                    width: `${column.widthPct}%`,
-                                }"
-                            />
-                        </template>
                         <div
-                            v-if="today !== null"
-                            class="cd-issue-gantt-today"
-                            :style="{ left: `${today}%` }"
-                        />
-                        <template v-if="row.position">
-                            <div
-                                v-if="row.position.kind === 'range'"
-                                class="cd-issue-gantt-bar"
-                                :class="`cd-issue-status--${row.issue.status}`"
-                                :style="{
-                                    left: `${row.position?.leftPct}%`,
-                                    width: `${row.position?.widthPct}%`,
-                                }"
-                                :data-cut-start="row.position?.cutStart"
-                                :data-cut-end="row.position?.cutEnd"
-                                :title="`${row.issue.title}（${row.dates}）`"
-                                data-test="gantt-bar"
-                            >
-                                <template
-                                    v-if="
-                                        row.position.widthPct >= NARROW_BAR_PCT
-                                    "
-                                    >{{ row.dates }}</template
-                                >
-                            </div>
-                            <span
-                                v-if="
-                                    row.position.kind === 'range' &&
-                                    row.position.widthPct < NARROW_BAR_PCT
-                                "
-                                class="cd-issue-gantt-label"
-                                :class="`cd-issue-status--${row.issue.status}`"
-                                :style="{
-                                    left: `${row.position.leftPct + row.position.widthPct}%`,
-                                    background: 'transparent',
-                                    border: 0,
-                                }"
-                                data-test="gantt-bar-label"
-                                >{{ row.dates }}</span
-                            >
-                            <div
-                                v-if="row.position.kind !== 'range'"
-                                class="cd-issue-gantt-marker"
-                                :class="`cd-issue-status--${row.issue.status}`"
-                                :style="{
-                                    left: `calc(${row.position?.leftPct}% + ${row.position?.widthPct}% / 2 - 0.3125rem)`,
-                                    background: 'transparent',
-                                }"
-                                :title="`${row.issue.title}（${row.dates}）`"
-                                data-test="gantt-marker"
-                            >
-                                {{ row.dates }}
-                            </div>
-                        </template>
-                        <span
-                            v-else
-                            class="absolute inset-y-0 left-3 flex items-center text-xs text-[var(--cd-issue-sub)]"
+                            class="flex border-b border-[var(--cd-issue-border)] text-xs text-[var(--cd-issue-sub)]"
                         >
-                            {{ outsideText(row.issue) }}
-                        </span>
+                            <div
+                                class="sticky left-0 z-20 shrink-0 border-r border-[var(--cd-issue-border)] bg-[var(--cd-issue-surface)] px-4 py-2"
+                                :style="{ width: `${issueColumnWidth}px` }"
+                            >
+                                課題
+                                <div
+                                    role="separator"
+                                    tabindex="0"
+                                    aria-orientation="vertical"
+                                    aria-label="課題の列の幅（← → で変える）"
+                                    :aria-valuenow="issueColumnWidth"
+                                    :aria-valuemin="
+                                        GANTT_WIDTHS.issueColumn.min
+                                    "
+                                    :aria-valuemax="
+                                        GANTT_WIDTHS.issueColumn.max
+                                    "
+                                    class="absolute top-0 -right-1 z-30 h-full w-2 cursor-col-resize touch-none hover:bg-[var(--cd-issue-primary)]/30 focus-visible:bg-[var(--cd-issue-primary)]/40"
+                                    data-test="gantt-column-resize"
+                                    @pointerdown.prevent="startResize"
+                                    @keydown="onResizeKey"
+                                />
+                            </div>
+                            <div
+                                class="relative h-10 shrink-0"
+                                :style="{ width: `${trackWidth}px` }"
+                                aria-hidden="true"
+                            >
+                                <div
+                                    v-for="column in columns"
+                                    :key="column.key"
+                                    class="absolute top-0 bottom-0 flex flex-col items-center justify-center overflow-hidden border-l border-[var(--cd-issue-border)] leading-tight"
+                                    :class="{
+                                        'bg-[#f1f3f4]': column.weekend,
+                                        'items-start pl-2':
+                                            period.view === 'month',
+                                    }"
+                                    :style="{
+                                        left: `${column.leftPct}%`,
+                                        width: `${column.widthPct}%`,
+                                    }"
+                                >
+                                    <span
+                                        class="font-semibold text-[var(--cd-issue-ink)]"
+                                        >{{ column.label }}</span
+                                    >
+                                    <span v-if="column.sub">{{
+                                        column.sub
+                                    }}</span>
+                                </div>
+                                <div
+                                    v-if="today !== null"
+                                    class="cd-issue-gantt-today"
+                                    :style="{ left: `${today}%` }"
+                                />
+                            </div>
+                        </div>
+
+                        <p
+                            v-if="tableRows.length === 0"
+                            class="sticky left-0 px-4 py-10 text-sm text-[var(--cd-issue-sub)]"
+                        >
+                            この期間に、開始日か期日がある課題はありません。
+                        </p>
+
+                        <div
+                            v-for="row in tableRows"
+                            :key="row.issue.id"
+                            class="flex border-b border-[var(--cd-issue-border)] last:border-b-0"
+                            :data-test="`gantt-row-${row.issue.key}`"
+                        >
+                            <div
+                                class="sticky left-0 z-10 flex min-w-0 shrink-0 items-center gap-2 border-r border-[var(--cd-issue-border)] bg-[var(--cd-issue-surface)] px-4 py-1.5"
+                                :class="{ 'pl-10': row.depth === 1 }"
+                                :style="{ width: `${issueColumnWidth}px` }"
+                            >
+                                <div
+                                    class="flex min-w-0 flex-1 items-center gap-2"
+                                    :class="{ 'opacity-60': row.dimmed }"
+                                >
+                                    <span
+                                        class="shrink-0 text-xs text-[var(--cd-issue-sub)]"
+                                        >{{ row.issue.key }}</span
+                                    >
+                                    <Link
+                                        :href="
+                                            IssueController.show.url(
+                                                row.issue.id,
+                                            )
+                                        "
+                                        class="cd-issue-link min-w-0 truncate text-sm hover:underline"
+                                        :class="{
+                                            'font-semibold': row.depth === 0,
+                                        }"
+                                        :title="row.issue.title"
+                                    >
+                                        {{ row.issue.title }}
+                                    </Link>
+                                    <Link
+                                        v-if="hiddenChildren.has(row.issue.id)"
+                                        :href="
+                                            IssueController.show.url(
+                                                row.issue.id,
+                                            )
+                                        "
+                                        class="cd-issue-link shrink-0 text-xs hover:underline"
+                                        :data-test="`gantt-hidden-children-${row.issue.key}`"
+                                    >
+                                        子 ほか{{
+                                            hiddenChildren.get(row.issue.id)
+                                        }}件
+                                    </Link>
+                                    <IssueStatusBadge
+                                        class="ml-auto shrink-0"
+                                        :status="row.issue.status"
+                                        :label="row.issue.statusLabel"
+                                    />
+                                </div>
+                            </div>
+                            <div
+                                class="relative min-h-9 shrink-0"
+                                :class="{ 'opacity-60': row.dimmed }"
+                                :style="{ width: `${trackWidth}px` }"
+                            >
+                                <template v-if="period.view === 'week'">
+                                    <div
+                                        v-for="column in columns.filter(
+                                            (item) => item.weekend,
+                                        )"
+                                        :key="column.key"
+                                        class="cd-issue-gantt-weekend"
+                                        :style="{
+                                            left: `${column.leftPct}%`,
+                                            width: `${column.widthPct}%`,
+                                        }"
+                                    />
+                                </template>
+                                <div
+                                    v-if="today !== null"
+                                    class="cd-issue-gantt-today"
+                                    :style="{ left: `${today}%` }"
+                                />
+                                <template v-if="row.position">
+                                    <div
+                                        v-if="row.position.kind === 'range'"
+                                        class="cd-issue-gantt-bar"
+                                        :class="`cd-issue-status--${row.issue.status}`"
+                                        :style="{
+                                            left: `${row.position.leftPct}%`,
+                                            width: `${row.position.widthPct}%`,
+                                        }"
+                                        :data-cut-start="row.position.cutStart"
+                                        :data-cut-end="row.position.cutEnd"
+                                        :title="`${row.issue.title}（${row.dates}）`"
+                                        data-test="gantt-bar"
+                                    >
+                                        <span
+                                            v-if="
+                                                !isNarrow(row.position.widthPct)
+                                            "
+                                            class="cd-issue-gantt-bar-text"
+                                            :style="{
+                                                left: `${issueColumnWidth + 6}px`,
+                                            }"
+                                            >{{ row.dates }}</span
+                                        >
+                                    </div>
+                                    <span
+                                        v-if="
+                                            row.position.kind === 'range' &&
+                                            isNarrow(row.position.widthPct)
+                                        "
+                                        class="cd-issue-gantt-label"
+                                        :class="`cd-issue-status--${row.issue.status}`"
+                                        :style="{
+                                            left: `${row.position.leftPct + row.position.widthPct}%`,
+                                            background: 'transparent',
+                                            border: 0,
+                                        }"
+                                        data-test="gantt-bar-label"
+                                        >{{ row.dates }}</span
+                                    >
+                                    <div
+                                        v-if="row.position.kind !== 'range'"
+                                        class="cd-issue-gantt-marker"
+                                        :class="`cd-issue-status--${row.issue.status}`"
+                                        :style="{
+                                            left: `calc(${row.position.leftPct}% + ${row.position.widthPct}% / 2 - 0.3125rem)`,
+                                            background: 'transparent',
+                                        }"
+                                        :title="`${row.issue.title}（${row.dates}）`"
+                                        data-test="gantt-marker"
+                                    >
+                                        {{ row.dates }}
+                                    </div>
+                                </template>
+                                <span
+                                    v-else
+                                    class="absolute inset-y-0 left-3 flex items-center text-xs text-[var(--cd-issue-sub)]"
+                                >
+                                    {{ outsideText(row.issue) }}
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>

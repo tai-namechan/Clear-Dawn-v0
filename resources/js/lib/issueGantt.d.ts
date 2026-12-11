@@ -41,3 +41,18 @@ export function ganttColumns(
 export function issueDateText(issue: GanttDates): string;
 
 export function issueSortKey(issue: GanttDates & { key: string }): string;
+
+export interface GanttWidthRange {
+    min: number;
+    max: number;
+    initial: number;
+}
+
+export const GANTT_WIDTHS: {
+    issueColumn: GanttWidthRange;
+    day: { week: GanttWidthRange; month: GanttWidthRange };
+};
+
+export function periodDays(period: GanttPeriodRange): number;
+
+export function clampWidth(value: unknown, range: GanttWidthRange): number;

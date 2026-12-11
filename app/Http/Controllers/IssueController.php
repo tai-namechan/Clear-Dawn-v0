@@ -74,9 +74,11 @@ class IssueController extends Controller
                 ...IssuePresenter::row($issue),
                 'matched' => (bool) $issue->getAttribute('matched'),
                 'children' => $issue->children->map(fn (Issue $child): array => IssuePresenter::row($child))->all(),
+                'childrenInPeriod' => (int) $issue->getAttribute('children_in_period_count'),
             ])->all(),
             'parentTotal' => $result['parentTotal'],
             'maxParents' => GetIssueGanttQuery::MAX_PARENTS,
+            'maxChildren' => GetIssueGanttQuery::MAX_CHILDREN_PER_PARENT,
             'undated' => $result['undated']->map(fn (Issue $issue): array => IssuePresenter::row($issue))->all(),
             'undatedTotal' => $result['undatedTotal'],
             'period' => [

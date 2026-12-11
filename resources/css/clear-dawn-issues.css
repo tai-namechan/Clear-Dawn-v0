@@ -114,7 +114,6 @@
     bottom: 0.375rem;
     display: flex;
     align-items: center;
-    overflow: hidden;
     border-radius: 0.25rem;
     padding: 0 0.375rem;
     font-size: 0.6875rem;
@@ -181,4 +180,8 @@
     font-size: 0.6875rem;
     font-weight: 600;
     white-space: nowrap;
+}
+/* バーの日付は、バーの始まりが左へスクロールして隠れても、課題の列のすぐ右に残す（left は画面側で課題の列の幅を足す） */
+.cd-issue-workspace .cd-issue-gantt-bar-text {
+    position: sticky;
 }

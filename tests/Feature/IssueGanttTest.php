@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Enums\IssueStatus;
 use App\Models\Issue;
+use App\Models\LifeArea;
 use App\Models\User;
 use App\Queries\GetIssueGanttQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -157,5 +159,41 @@ class IssueGanttTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('issues.gantt', ['view' => 'year', 'start' => '2026-13-01']))
             ->assertSessionHasErrors(['view', 'start']);
+    }
+
+    public function test_children_are_capped_per_parent_with_the_count_in_the_period(): void
+    {
+        $user = User::factory()->create();
+        $parent = $this->issue($user, 'CD-000001');
+
+        foreach (range(2, GetIssueGanttQuery::MAX_CHILDREN_PER_PARENT + 3) as $number) {
+            $this->issue($user, sprintf('CD-%06d', $number), ['parent_issue_id' => $parent->id, 'due_on' => '2026-12-20']);
+        }
+        $this->issue($user, 'CD-000099', ['parent_issue_id' => $parent->id, 'due_on' => '2027-03-01']); // 期間の外
+
+        $row = $this->gantt($user)['rows'][0];
+
+        $this->assertCount(GetIssueGanttQuery::MAX_CHILDREN_PER_PARENT, $row['children']);
+        $this->assertSame(GetIssueGanttQuery::MAX_CHILDREN_PER_PARENT + 2, $row['childrenInPeriod']);
+        $this->assertSame('CD-000002', $row['children'][0]['key']);
+    }
+
+    public function test_the_undated_list_loads_categories_and_goals_without_a_query_per_row(): void
+    {
+        $user = User::factory()->create();
+        $area = LifeArea::factory()->create(['user_id' => $user->id]);
+
+        foreach (range(1, 10) as $number) {
+            $this->issue($user, sprintf('CD-%06d', $number), ['life_area_id' => $area->id]);
+        }
+
+        DB::enableQueryLog();
+        $props = $this->gantt($user);
+        $lifeAreaQueries = collect(DB::getQueryLog())
+            ->filter(fn (array $entry): bool => str_contains($entry['query'], 'from "life_areas"'))
+            ->count();
+
+        $this->assertSame($area->name, $props['undated'][0]['lifeArea']['name']);
+        $this->assertLessThanOrEqual(2, $lifeAreaQueries);
     }
 }

@@ -186,3 +186,44 @@ export function issueDateText(issue) {
 export function issueSortKey(issue) {
     return `${issue.startsOn ?? issue.dueOn ?? '9999-12-31'}|${issue.key}`;
 }
+
+/** 列の幅（px）の範囲と既定。課題の列はドラッグ、日の幅はスライダーで変える。 */
+export const GANTT_WIDTHS = {
+    issueColumn: { min: 192, max: 560, initial: 288 },
+    day: {
+        week: { min: 24, max: 96, initial: 40 },
+        month: { min: 3, max: 24, initial: 6 },
+    },
+};
+
+/**
+ * 期間の日数。
+ *
+ * @param {{ start: string, end: string }} period
+ * @returns {number}
+ */
+export function periodDays(period) {
+    return dayNumber(period.end) - dayNumber(period.start) + 1;
+}
+
+/**
+ * 幅を範囲に収める（保存されていない・壊れている値は既定に戻す）。
+ *
+ * @param {unknown} value
+ * @param {{ min: number, max: number, initial: number }} range
+ * @returns {number}
+ */
+export function clampWidth(value, range) {
+    const number = Number(value);
+
+    if (
+        value === null ||
+        value === undefined ||
+        value === '' ||
+        !Number.isFinite(number)
+    ) {
+        return range.initial;
+    }
+
+    return Math.min(range.max, Math.max(range.min, Math.round(number)));
+}

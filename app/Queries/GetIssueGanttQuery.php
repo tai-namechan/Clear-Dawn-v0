@@ -17,11 +17,15 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * - 親は「自分が条件に合って期間に重なる」か「そういう子を持つ」ときに出す（前者だけ matched = true）。
  * - 子の範囲から親の期間を計算しない。
  * - 開始日も期日もない課題は、別に「日付未指定」として返す。
+ * - 読む量に上限を置く（親 100 件、親ごとの子 20 件、日付未指定 50 件）。超えた分は件数だけ返す。
  */
 final class GetIssueGanttQuery
 {
     /** 期間に重なる親の上限（全件は読まない） */
     public const MAX_PARENTS = 100;
+
+    /** 親 1 件の下に並べる子の上限（超えた分は件数だけ返し、親の詳細で見てもらう） */
+    public const MAX_CHILDREN_PER_PARENT = 20;
 
     /** 日付未指定として並べる上限 */
     public const MAX_UNDATED = 50;
@@ -51,9 +55,13 @@ final class GetIssueGanttQuery
                 'lifeArea:id,name,color',
                 'goal:id,name',
                 'children' => function (Relation $query) use ($inPeriod): void {
-                    $query->where($inPeriod)->with(['lifeArea:id,name,color', 'goal:id,name']);
+                    $query->where($inPeriod)
+                        ->with(['lifeArea:id,name,color', 'goal:id,name'])
+                        ->orderBy('issue_key')
+                        ->limit(self::MAX_CHILDREN_PER_PARENT);
                 },
             ])
+            ->withCount(['children as children_in_period_count' => $inPeriod])
             ->orderBy('issue_key')
             ->limit(self::MAX_PARENTS)
             ->get();
@@ -76,7 +84,11 @@ final class GetIssueGanttQuery
             'parents' => $parents,
             'parentTotal' => $parentTotal,
             'undatedTotal' => (clone $undatedQuery)->count(),
-            'undated' => $undatedQuery->orderBy('issue_key')->limit(self::MAX_UNDATED)->get(),
+            'undated' => $undatedQuery
+                ->with(['lifeArea:id,name,color', 'goal:id,name'])
+                ->orderBy('issue_key')
+                ->limit(self::MAX_UNDATED)
+                ->get(),
         ];
     }
 

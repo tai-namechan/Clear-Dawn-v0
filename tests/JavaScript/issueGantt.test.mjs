@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { issueFilterQuery } from '../../resources/js/lib/issueFilterQuery.mjs';
 import {
+    clampWidth,
+    GANTT_WIDTHS,
     ganttColumns,
     ganttPosition,
     issueDateText,
     issueSortKey,
+    periodDays,
     todayPosition,
 } from '../../resources/js/lib/issueGantt.mjs';
 
@@ -166,5 +169,25 @@ describe('shared filter query', () => {
             }),
             { q: '通信', status: ['in_progress'], goal: 'none', archived: 1 },
         );
+    });
+});
+
+describe('gantt widths', () => {
+    it('counts the days in the period', () => {
+        assert.equal(periodDays(fourWeeks), 28);
+        assert.equal(
+            periodDays({ start: '2026-12-01', end: '2027-05-31' }),
+            182,
+        );
+    });
+
+    it('keeps widths within range and falls back on broken saved values', () => {
+        const range = GANTT_WIDTHS.issueColumn;
+
+        assert.equal(clampWidth(100, range), range.min);
+        assert.equal(clampWidth(9999, range), range.max);
+        assert.equal(clampWidth('300.4', range), 300);
+        assert.equal(clampWidth('abc', range), range.initial);
+        assert.equal(clampWidth(null, GANTT_WIDTHS.day.week), 40);
     });
 });
