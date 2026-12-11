@@ -16,11 +16,14 @@ describe('plan import screen', () => {
     it('re-syncs the register form when a new preview arrives', () => {
         // 読み込み → プレビューは同じ画面で props だけが変わる。古い token で登録しないように合わせ直す。
         const page = read('resources/js/pages/Programs/Import.vue');
+        assert.match(page, /watch\(\s*\(\) => props\.token,/);
+        assert.match(page, /storeForm\.token = token \?\? ''/);
+        // 種目の選択と「保存されない項目」の確認も、新しいプレビューの既定に戻す。
         assert.match(
             page,
-            /watch\(\s*\(\) => \[props\.token, props\.summary\?\.existingProgram\?\.id\]/,
+            /storeForm\.items = initialItemChoices\(props\.summary\)/,
         );
-        assert.match(page, /storeForm\.token = token \?\? ''/);
+        assert.match(page, /storeForm\.accept_ignored = false/);
     });
 
     it('sends only the input used last (file or pasted text)', () => {

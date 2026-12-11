@@ -15,13 +15,14 @@ use App\Models\ProgramWeek;
 use App\Models\RoutineItem;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Normalizer;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 検証済みの計画ファイル（docs/product/plan-import.md）を、1 つのトランザクションでプログラムとして登録する。
  *
- * - 種目は、利用者の既存の種目と名前が一致すれば使い、なければ作る（前後の空白と全角半角の違いは無視）。
+ * - 種目は、プレビューで利用者が選んだとおりに既存の種目を使うか作る（PlanImportItemMatcher。名前だけでは結びつけない）。
  * - 同じ名前のプログラムがあるときは、新しい版にする（旧版と実行済みの記録は残す）か、別のプログラムとして足す。
+ *   名前の一致は PlanImportNames で比べる（DB の照合順序に任せない）。
  * - 実行済みの記録は書き換えない。
  */
 final class ImportPlanService
@@ -32,14 +33,19 @@ final class ImportPlanService
     /** 同じ名前のプログラムに新しい版を作る */
     public const MODE_VERSION = 'version';
 
+    public function __construct(private readonly PlanImportItemMatcher $itemMatcher) {}
+
     /**
      * @param  array<mixed>  $plan  PlanImportValidator を通った JSON
      * @param  self::MODE_*  $mode
+     * @param  array<string, string>  $itemChoices  種目の key => 使う既存の種目の ID か PlanImportItemMatcher::CHOICE_NEW
+     *
+     * @throws ValidationException 種目の選択が足りない・プレビューのあとで候補が変わったとき（何も登録しない）
      */
-    public function handle(User $user, array $plan, string $mode): Program
+    public function handle(User $user, array $plan, string $mode, array $itemChoices): Program
     {
-        return DB::transaction(function () use ($user, $plan, $mode): Program {
-            $items = $this->ensureRoutineItems($user, $plan['items']);
+        return DB::transaction(function () use ($user, $plan, $mode, $itemChoices): Program {
+            $items = $this->ensureRoutineItems($user, $plan['items'], $itemChoices);
             $existing = $this->existingProgram($user, $plan['program']['name']);
 
             if ($mode === self::MODE_VERSION && $existing !== null) {
@@ -55,7 +61,7 @@ final class ImportPlanService
                     ->update(['status' => ProgramVersionStatus::Superseded]);
             } else {
                 $program = $user->programs()->create([
-                    'name' => $existing === null ? $plan['program']['name'] : $this->uniqueName($user, $plan['program']['name']),
+                    'name' => $existing === null ? $plan['program']['name'] : $this->separateName($user, $plan['program']['name']),
                     'purpose' => $plan['program']['purpose'] ?? null,
                     'design_philosophy' => $plan['program']['design_philosophy'] ?? null,
                     'status' => ProgramStatus::Active,
@@ -83,61 +89,53 @@ final class ImportPlanService
     }
 
     /**
-     * 利用者の中で、同じ名前のプログラム。
+     * 利用者の中で、同じ名前のプログラム（いちばん新しいもの）。
      */
     public function existingProgram(User $user, string $name): ?Program
     {
-        return $user->programs()->where('name', $name)->latest()->first();
+        $normalized = PlanImportNames::normalize($name);
+
+        return $user->programs()
+            ->latest()
+            ->get(['id', 'name', 'created_at'])
+            ->first(fn (Program $program): bool => PlanImportNames::normalize($program->name) === $normalized);
     }
 
     /**
-     * ファイルの種目のうち、利用者の既存の種目と名前が一致するもの（key => 既存の種目）。
-     *
-     * @param  list<array<string, mixed>>  $fileItems
-     * @return array<string, RoutineItem>
+     * 「別のプログラムとして追加」したときの名前（同じ名前があるとき「（2）」「（3）」… を付ける）。
      */
-    public function matchExistingItems(User $user, array $fileItems): array
+    public function separateName(User $user, string $name): string
     {
-        $existing = RoutineItem::query()
-            ->where('user_id', $user->id)
-            ->get()
-            ->keyBy(fn (RoutineItem $item): string => self::normalizeName($item->name));
+        $taken = $user->programs()
+            ->pluck('name')
+            ->map(fn (string $existing): string => PlanImportNames::normalize($existing))
+            ->flip();
 
-        $matched = [];
+        for ($number = 2; ; $number++) {
+            $candidate = PlanImportNames::withSuffix($name, $number);
 
-        foreach ($fileItems as $fileItem) {
-            $item = $existing->get(self::normalizeName($fileItem['name']));
-
-            if ($item !== null) {
-                $matched[$fileItem['key']] = $item;
+            if (! $taken->has(PlanImportNames::normalize($candidate))) {
+                return $candidate;
             }
         }
-
-        return $matched;
-    }
-
-    /**
-     * 名前を照合用にそろえる（前後の空白・全角半角の違いを無視）。
-     */
-    public static function normalizeName(string $name): string
-    {
-        $normalized = class_exists(Normalizer::class)
-            ? (string) Normalizer::normalize($name, Normalizer::FORM_KC)
-            : mb_convert_kana($name, 'asKV');
-
-        return trim($normalized);
     }
 
     /**
      * @param  list<array<string, mixed>>  $fileItems
+     * @param  array<string, string>  $itemChoices
      * @return array<string, RoutineItem> key => 種目
      */
-    private function ensureRoutineItems(User $user, array $fileItems): array
+    private function ensureRoutineItems(User $user, array $fileItems, array $itemChoices): array
     {
-        $items = $this->matchExistingItems($user, $fileItems);
+        $resolved = $this->itemMatcher->resolve($user, $fileItems, $itemChoices);
+        $items = [];
 
         foreach ($fileItems as $fileItem) {
-            if (isset($items[$fileItem['key']])) {
+            $existing = $resolved[$fileItem['key']] ?? null;
+
+            if ($existing !== null) {
+                $items[$fileItem['key']] = $existing;
+
                 continue;
             }
 
@@ -151,20 +149,6 @@ final class ImportPlanService
         }
 
         return $items;
-    }
-
-    /**
-     * 同じ名前があるとき、「（2）」「（3）」… を付けて重ならない名前にする。
-     */
-    private function uniqueName(User $user, string $name): string
-    {
-        for ($number = 2; ; $number++) {
-            $candidate = "{$name}（{$number}）";
-
-            if (! $user->programs()->where('name', $candidate)->exists()) {
-                return $candidate;
-            }
-        }
     }
 
     /**
@@ -271,9 +255,9 @@ final class ImportPlanService
                         'sets' => $item['sets'] ?? null,
                         'reps' => $item['reps'] ?? null,
                         'amount_value' => $item['amount']['value'] ?? null,
-                        'amount_unit' => $item['amount']['unit'] ?? null,
+                        'amount_unit' => isset($item['amount']['unit']) ? trim($item['amount']['unit']) : null,
                         'fixed_load' => $item['load']['value'] ?? null,
-                        'load_unit' => $item['load']['unit'] ?? null,
+                        'load_unit' => isset($item['load']['unit']) ? trim($item['load']['unit']) : null,
                         'percent_of_reference' => $item['percent_of_reference'] ?? null,
                         'reference_lift' => $item['reference_lift'] ?? null,
                         'rpe_target' => $item['rpe'] ?? null,
@@ -310,8 +294,9 @@ final class ImportPlanService
         $unitsSet = [];
 
         foreach ($prescriptions as $prescription) {
-            // 単位は種目の処方に 1 つだけ持つ（週別処方の行には単位の列がない）。最初に書かれた単位を使う。
-            $unit = $prescription['load_unit'] ?? null;
+            // 単位は種目の処方に 1 つだけ持つ（週別処方の行には単位の列がない）。同じ ref の単位が 1 つにそろっていることは
+            // PlanImportValidator で確かめてあるので、基本の処方に単位がなければ週の単位を入れる。
+            $unit = isset($prescription['load_unit']) ? trim($prescription['load_unit']) : null;
 
             if ($unit !== null && ! isset($unitsSet[$prescription['ref']])) {
                 ProgramStepItem::query()

@@ -15,7 +15,7 @@ final class PlanImportDrafts
     public const TTL_MINUTES = 30;
 
     /**
-     * @param  array{plan: array<mixed>|null, errors: list<string>}  $draft  plan は検証を通った JSON（通らなければ null）
+     * @param  array{plan: array<mixed>|null, errors: list<string>, warnings: list<string>}  $draft  plan は検証を通った JSON（通らなければ null）。warnings は保存されない項目
      */
     public function put(User $user, array $draft): string
     {
@@ -26,7 +26,7 @@ final class PlanImportDrafts
     }
 
     /**
-     * @return array{plan: array<mixed>|null, errors: list<string>}|null 期限切れ・知らない token なら null
+     * @return array{plan: array<mixed>|null, errors: list<string>, warnings: list<string>}|null 期限切れ・知らない token なら null
      */
     public function get(User $user, string $token): ?array
     {
@@ -39,6 +39,7 @@ final class PlanImportDrafts
         return [
             'plan' => is_array($draft['plan']) ? $draft['plan'] : null,
             'errors' => array_values(array_filter($draft['errors'], 'is_string')),
+            'warnings' => is_array($draft['warnings'] ?? null) ? array_values(array_filter($draft['warnings'], 'is_string')) : [],
         ];
     }
 

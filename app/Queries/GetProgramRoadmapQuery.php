@@ -3,22 +3,25 @@
 namespace App\Queries;
 
 use App\Domain\Yoyu\Support\UserTimezoneResolver;
-use App\Models\PersonalProfileEntry;
 use App\Models\Program;
+use App\Models\ProgramDayTemplate;
+use App\Models\ProgramStepItem;
+use App\Models\ProgramWeek;
 use App\Models\ProgramWeekItemPrescription;
 use App\Models\User;
-use App\Support\LoadRounding;
+use App\Services\Programs\ProgramPrescriptionResolver;
 use Illuminate\Support\Carbon;
 
 class GetProgramRoadmapQuery
 {
     public function __construct(
         private readonly UserTimezoneResolver $timezoneResolver,
+        private readonly ProgramPrescriptionResolver $prescriptionResolver,
     ) {}
 
     /**
-     * フェーズ帯 + 週タブ + DAY カード + メインリフト週次重量表を返す。
-     * 表示重量 = 個人1RM（personal_profile_entries）× percent を 1.25kg 丸め（ADR-0012）。
+     * フェーズ帯 + 週タブ + 週ごとの処方（DAY ごとに全種目）+ DAY 構成を返す（docs/product/screens/programs.md「ロードマップの処方の表示」）。
+     * 処方は当日のプラン生成と同じ規則（ProgramPrescriptionResolver）で週ごとに解決する。比率の重量は今日時点の 1RM で換算する。
      *
      * @return array<string, mixed>
      */
@@ -27,17 +30,18 @@ class GetProgramRoadmapQuery
         $version = $program->activeVersion()
             ->with([
                 'phases.weeks',
-                'weeks.itemPrescriptions.stepItem.routineItem',
-                'weeks.itemPrescriptions.stepItem.dayStep.dayTemplate',
-                'dayTemplates.steps',
+                'weeks',
+                'dayTemplates' => fn ($query) => $query->orderBy('sort_order'),
+                'dayTemplates.steps' => fn ($query) => $query->orderBy('sort_order'),
+                'dayTemplates.steps.choiceOption',
+                'dayTemplates.steps.items' => fn ($query) => $query->orderBy('sort_order'),
+                'dayTemplates.steps.items.routineItem',
+                'dayTemplates.steps.items.weekPrescriptions',
             ])
             ->firstOrFail();
 
-        $oneRepMaxes = [];
-
-        $currentWeek = $version->weekFor(
-            Carbon::parse($this->timezoneResolver->todayDateString($user)),
-        );
+        $today = Carbon::parse($this->timezoneResolver->todayDateString($user));
+        $currentWeek = $version->weekFor($today);
 
         return [
             'version' => [
@@ -54,43 +58,20 @@ class GetProgramRoadmapQuery
                 'week_numbers' => $phase->weeks->pluck('week_number')->values()->all(),
                 'progression_conditions' => $phase->progression_conditions,
             ])->values()->all(),
-            'weeks' => $version->weeks->map(fn ($week) => [
+            'weeks' => $version->weeks->map(fn (ProgramWeek $week) => [
                 'id' => $week->id,
                 'week_number' => $week->week_number,
                 'starts_on' => $week->starts_on->toDateString(),
                 'intent' => $week->intent,
-                'prescriptions' => $week->itemPrescriptions->map(function (ProgramWeekItemPrescription $prescription) use ($user, &$oneRepMaxes) {
-                    $stepItem = $prescription->stepItem;
-                    $referenceLift = $stepItem->reference_lift;
-                    $displayLoad = null;
-
-                    if ($referenceLift !== null && $prescription->percent_of_reference !== null) {
-                        if (! array_key_exists($referenceLift, $oneRepMaxes)) {
-                            $oneRepMaxes[$referenceLift] = PersonalProfileEntry::currentFor($user, $referenceLift)?->value_numeric;
-                        }
-
-                        if ($oneRepMaxes[$referenceLift] !== null) {
-                            $displayLoad = LoadRounding::r125(
-                                (float) $oneRepMaxes[$referenceLift] * (float) $prescription->percent_of_reference,
-                            );
-                        }
-                    }
-
-                    return [
-                        'id' => $prescription->id,
-                        'item_name' => $stepItem->routineItem->name,
-                        'day_code' => $stepItem->dayStep->dayTemplate->code,
-                        'percent_of_reference' => $prescription->percent_of_reference,
-                        'display_load' => $displayLoad,
-                        'load_unit' => $stepItem->load_unit,
-                        'sets' => $prescription->sets,
-                        'reps' => $prescription->reps,
-                        'rpe_target' => $prescription->rpe_target,
-                        'is_test' => $prescription->is_test,
-                        'intent' => $prescription->intent,
-                        'note' => $prescription->note,
-                    ];
-                })->values()->all(),
+                'days' => $version->dayTemplates
+                    ->map(fn (ProgramDayTemplate $day) => [
+                        'code' => $day->code,
+                        'name' => $day->name,
+                        'rows' => $this->rows($user, $day, $week, $today),
+                    ])
+                    ->filter(fn (array $day): bool => $day['rows'] !== [])
+                    ->values()
+                    ->all(),
             ])->values()->all(),
             'day_templates' => $version->dayTemplates->map(fn ($day) => [
                 'id' => $day->id,
@@ -105,5 +86,47 @@ class GetProgramRoadmapQuery
                 'step_names' => $day->steps->pluck('name')->values()->all(),
             ])->values()->all(),
         ];
+    }
+
+    /**
+     * その週の DAY の種目ごとの処方。
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function rows(User $user, ProgramDayTemplate $day, ProgramWeek $week, Carbon $today): array
+    {
+        $rows = [];
+
+        foreach ($day->steps as $step) {
+            /** @var ProgramStepItem $item */
+            foreach ($step->items as $item) {
+                /** @var ProgramWeekItemPrescription|null $prescription */
+                $prescription = $item->weekPrescriptions->first(
+                    fn (ProgramWeekItemPrescription $row): bool => $row->program_week_id === $week->id,
+                );
+                $resolved = $this->prescriptionResolver->resolve($user, $item, $prescription, $today);
+
+                $rows[] = [
+                    'id' => $item->id,
+                    'item_name' => $item->routineItem->name,
+                    'option_label' => $step->choiceOption?->label,
+                    'is_test' => $resolved['is_test'],
+                    'target_load' => $resolved['target_load'],
+                    'load_unit' => $resolved['load_unit'],
+                    'percent_of_reference' => $resolved['percent_of_reference'],
+                    'reference_missing' => $resolved['reference_missing'],
+                    'target_blocks' => $resolved['target_blocks'],
+                    'target_amount' => $resolved['target_amount'],
+                    'amount_unit' => $resolved['amount_unit'],
+                    'rpe_target' => $resolved['rpe_target'],
+                    'tempo' => $item->tempo,
+                    'intent' => $resolved['prescription_intent'],
+                    'note' => $resolved['prescription_note'],
+                    'item_note' => $item->note,
+                ];
+            }
+        }
+
+        return $rows;
     }
 }

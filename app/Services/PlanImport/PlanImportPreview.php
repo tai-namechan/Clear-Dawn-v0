@@ -20,7 +20,10 @@ final class PlanImportPreview
         'test' => '測定',
     ];
 
-    public function __construct(private readonly ImportPlanService $importer) {}
+    public function __construct(
+        private readonly ImportPlanService $importer,
+        private readonly PlanImportItemMatcher $itemMatcher,
+    ) {}
 
     /**
      * @param  array<mixed>  $plan  PlanImportValidator を通った JSON
@@ -31,19 +34,56 @@ final class PlanImportPreview
      *     weekCount: int,
      *     phases: list<array{name: string, intent: string, weeks: string}>,
      *     days: list<array{code: string, name: string, when: string, stepCount: int, itemCount: int}>,
-     *     items: array{total: int, reused: int, created: int, createdNames: list<string>},
+     *     items: array{
+     *         total: int,
+     *         newNames: list<string>,
+     *         newCount: int,
+     *         matches: list<array{
+     *             key: string,
+     *             name: string,
+     *             category: string,
+     *             tracking: string,
+     *             defaultChoice: string|null,
+     *             candidates: list<array{id: string, name: string, category: string, tracking: string, compatible: bool, reason: string|null}>,
+     *         }>,
+     *     },
      *     weekPrescriptionCount: int,
      *     constraintCount: int,
      *     existingProgram: array{id: string, name: string}|null,
+     *     separateName: string|null,
      * }
      */
     public function summarize(User $user, array $plan): array
     {
-        $reused = $this->importer->matchExistingItems($user, $plan['items']);
-        $createdNames = array_values(array_map(
+        $candidates = $this->itemMatcher->candidates($user, $plan['items']);
+        $newNames = array_values(array_map(
             fn (array $item): string => self::text($item['name']),
-            array_filter($plan['items'], fn (array $item): bool => ! isset($reused[$item['key']])),
+            array_filter($plan['items'], fn (array $item): bool => ! isset($candidates[$item['key']])),
         ));
+        $matches = [];
+
+        foreach ($plan['items'] as $item) {
+            if (! isset($candidates[$item['key']])) {
+                continue;
+            }
+
+            $matches[] = [
+                'key' => self::text($item['key']),
+                'name' => self::text($item['name']),
+                'category' => self::text($item['category']),
+                'tracking' => self::text($item['tracking']),
+                'defaultChoice' => $this->itemMatcher->defaultChoice($candidates[$item['key']]),
+                'candidates' => array_map(fn (array $candidate): array => [
+                    'id' => $candidate['item']->id,
+                    'name' => $candidate['item']->name,
+                    'category' => $candidate['item']->category->value,
+                    'tracking' => $candidate['item']->tracking_type->value,
+                    'compatible' => $candidate['compatible'],
+                    'reason' => $candidate['reason'],
+                ], $candidates[$item['key']]),
+            ];
+        }
+
         $existing = $this->importer->existingProgram($user, $plan['program']['name']);
 
         return [
@@ -69,13 +109,14 @@ final class PlanImportPreview
             ], $plan['days'])),
             'items' => [
                 'total' => count($plan['items']),
-                'reused' => count($reused),
-                'created' => count($createdNames),
-                'createdNames' => array_slice($createdNames, 0, 20),
+                'newNames' => array_slice($newNames, 0, 20),
+                'newCount' => count($newNames),
+                'matches' => $matches,
             ],
             'weekPrescriptionCount' => count($plan['week_prescriptions'] ?? []),
             'constraintCount' => count($plan['constraints'] ?? []),
             'existingProgram' => $existing === null ? null : ['id' => $existing->id, 'name' => $existing->name],
+            'separateName' => $existing === null ? null : $this->importer->separateName($user, $plan['program']['name']),
         ];
     }
 

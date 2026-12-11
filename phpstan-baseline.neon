@@ -1562,36 +1562,6 @@ parameters:
 			path: app/Services/EvaluateRulesForDayService.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>fixed_load" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/GenerateProgramDayPlansService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>percent_of_reference" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/GenerateProgramDayPlansService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>reps" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/GenerateProgramDayPlansService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>rpe_target" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/GenerateProgramDayPlansService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>sets" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/GenerateProgramDayPlansService.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(string, int\|string\)\: mixed\)\|null, Closure\(string, string\)\: non\-falsy\-string given\.$#'
 			identifier: argument.type
 			count: 1

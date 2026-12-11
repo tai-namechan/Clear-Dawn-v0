@@ -178,19 +178,23 @@ export interface ProgramDetail {
     } | null;
 }
 
-export interface RoadmapPrescription {
+export interface RoadmapRow {
     id: string;
     item_name: string;
-    day_code: string;
-    percent_of_reference: string | null;
-    display_load: number | null;
-    load_unit: string | null;
-    sets: number | null;
-    reps: number | null;
-    rpe_target: string | null;
+    option_label: string | null;
     is_test: boolean;
+    target_load: number | null;
+    load_unit: string | null;
+    percent_of_reference: string | null;
+    reference_missing: boolean;
+    target_blocks: number | null;
+    target_amount: number | null;
+    amount_unit: string | null;
+    rpe_target: string | null;
+    tempo: string | null;
     intent: string | null;
     note: string | null;
+    item_note: string | null;
 }
 
 export interface RoadmapData {
@@ -213,7 +217,7 @@ export interface RoadmapData {
         week_number: number;
         starts_on: string;
         intent: string | null;
-        prescriptions: RoadmapPrescription[];
+        days: { code: string; name: string; rows: RoadmapRow[] }[];
     }[];
     day_templates: {
         id: string;
