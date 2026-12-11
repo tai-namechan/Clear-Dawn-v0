@@ -113,6 +113,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // 課題管理（ADR-0014 Stage 3）
     Route::get('issues', [IssueController::class, 'index'])->name('issues.index');
+    Route::get('issues/gantt', [IssueController::class, 'gantt'])->name('issues.gantt');
     Route::post('issues', [IssueController::class, 'store'])->name('issues.store');
     Route::get('issues/{issue}', [IssueController::class, 'show'])->name('issues.show');
     Route::patch('issues/{issue}', [IssueController::class, 'update'])->name('issues.update');

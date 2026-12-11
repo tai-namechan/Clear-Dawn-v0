@@ -3,7 +3,6 @@
 namespace App\Queries;
 
 use App\Domain\Yoyu\Support\UserTimezoneResolver;
-use App\Enums\IssueStatus;
 use App\Models\Issue;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -30,7 +29,7 @@ final class GetIssuesQuery
     public function handle(User $user, array $filters): LengthAwarePaginator
     {
         $today = CarbonImmutable::parse($this->timezones->todayDateString($user));
-        $match = fn (Builder $query) => $this->applyFilters($query, $filters, $today);
+        $match = fn (Builder $query) => IssueFilterScope::apply($query, $filters, $today);
 
         $paginator = Issue::query()
             ->ownedBy($user)
@@ -62,50 +61,5 @@ final class GetIssuesQuery
         );
 
         return $paginator;
-    }
-
-    /**
-     * @param  Builder<Issue>  $query
-     * @param  array{q: string|null, status: list<string>, life_area: string|null, goal: string|null, due: string|null, priority: string|null, archived: bool}  $filters
-     */
-    private function applyFilters(Builder $query, array $filters, CarbonImmutable $today): void
-    {
-        $filters['archived'] ? $query->whereNotNull('archived_at') : $query->whereNull('archived_at');
-
-        if ($filters['q'] !== null) {
-            $like = '%'.addcslashes($filters['q'], '%_\\').'%';
-            $query->where(fn (Builder $inner) => $inner
-                ->where('issue_key', 'like', $like)
-                ->orWhere('title', 'like', $like)
-                ->orWhere('description', 'like', $like));
-        }
-
-        if ($filters['status'] !== []) {
-            $query->whereIn('status', $filters['status']);
-        }
-
-        if ($filters['life_area'] !== null) {
-            $filters['life_area'] === 'none'
-                ? $query->whereNull('life_area_id')
-                : $query->where('life_area_id', $filters['life_area']);
-        }
-
-        if ($filters['goal'] !== null) {
-            $filters['goal'] === 'none'
-                ? $query->whereNull('goal_id')
-                : $query->where('goal_id', $filters['goal']);
-        }
-
-        if ($filters['due'] === 'none') {
-            $query->whereNull('due_on');
-        } elseif ($filters['due'] === 'overdue') {
-            // 期日当日は超過ではない。完了は除く（保留・構想なども含めて「過ぎている」を出し、画面で状態を見せる）。
-            $query->whereDate('due_on', '<', $today->toDateString())
-                ->where('status', '!=', IssueStatus::Completed->value);
-        }
-
-        if ($filters['priority'] === 'none') {
-            $query->whereNull('priority');
-        }
     }
 }
