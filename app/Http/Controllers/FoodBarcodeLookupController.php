@@ -89,6 +89,14 @@ class FoodBarcodeLookupController extends Controller
 
         $data = [
             'status' => $lookup->status->value,
+            // 途中の段階（null はジョブがまだ始まっていない = 順番待ち）と、何回目の試行か。
+            'stage' => $lookup->stage?->value,
+            'attempt' => $lookup->attempt,
+            // 順番待ちの秒数（受け付けた、または撮り直して送り直したときから）。ジョブが始まったら null。
+            // 長いときに「処理が始まっていない」と画面で知らせるために使う。
+            'queued_seconds' => $lookup->stage === null && $lookup->updated_at !== null
+                ? (int) max(0, $lookup->updated_at->diffInSeconds(now()))
+                : null,
         ];
 
         if ($lookup->status === FoodLookupStatus::Found) {

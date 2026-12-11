@@ -8,6 +8,7 @@ import {
     Utensils,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import FoodLookupProgress from '@/components/meals/FoodLookupProgress.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -20,6 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useFoodLookupPoll } from '@/composables/useFoodLookupPoll';
+import type { FoodLookupProgress as LookupProgressState } from '@/composables/useFoodLookupPoll';
 import { downscaleLabelImage } from '@/composables/useLabelImageCapture';
 import { apiFetch, ApiError } from '@/lib/apiFetch';
 import type { FoodLookupResult } from '@/lib/foodLookupPoll.mjs';
@@ -43,6 +45,8 @@ interface Emits {
     (e: 'update:open', value: boolean): void;
     (e: 'food-registered', food: FoodItem): void;
     (e: 'food-hit', food: FoodItem): void;
+    /** 待つのをやめて、手入力で登録したい。 */
+    (e: 'manual'): void;
     (
         e: 'meal-added',
         payload: { food: FoodItem | null; entry: MealEntry },
@@ -351,6 +355,25 @@ async function submitMenu(): Promise<void> {
 /**
  * 推定の結果を待つ（step が polling のあいだ。上限5分）。
  */
+/** 調べている途中の段階（手順の表示に使う）。待ち始めるたびに順番待ちから表示し直す。 */
+const lookupProgress = ref<LookupProgressState | null>(null);
+
+watch(step, (next) => {
+    if (next === 'polling') {
+        lookupProgress.value = null;
+    }
+});
+
+/** 順番待ちのまま始まらないとき、待つのをやめて手入力で登録する（食事画面の手入力を開く）。 */
+function enterManuallyInsteadOfWaiting(): void {
+    lookupPoll.stop();
+    // 始まらなかった照会は手放す。遅れて届いた結果で画面が戻らないようにし、
+    // 成分表を撮り直すときは新しい読み取りとして送る（順番待ちの行には画像を付けられないため）。
+    lookupId.value = null;
+    errorMessage.value = null;
+    emit('manual');
+}
+
 const lookupPoll = useFoodLookupPoll({
     lookupId,
     active: () => step.value === 'polling',
@@ -378,6 +401,9 @@ const lookupPoll = useFoodLookupPoll({
         }
 
         step.value = 'choose';
+    },
+    onProgress: (progress) => {
+        lookupProgress.value = progress;
     },
     onTimeout: () => {
         errorMessage.value =
@@ -485,7 +511,11 @@ async function confirmAndSave(addToMeal: boolean): Promise<void> {
             :class="step === 'confirm' ? 'gap-0 p-0' : ''"
         >
             <!-- Header for non-confirm steps -->
-            <DialogHeader v-if="step !== 'confirm'">
+            <!-- 調べている途中は、手順の表示が見出しを持つので画面上は隠す（読み上げには残す）。 -->
+            <DialogHeader
+                v-if="step !== 'confirm'"
+                :class="step === 'polling' ? 'sr-only' : ''"
+            >
                 <DialogTitle class="font-sans">
                     {{
                         step === 'choose'
@@ -695,27 +725,16 @@ async function confirmAndSave(addToMeal: boolean): Promise<void> {
             </div>
 
             <!-- Polling step -->
-            <div
-                v-if="step === 'polling'"
-                class="flex flex-col items-center gap-5 py-10"
-            >
-                <div class="relative">
-                    <div
-                        class="h-16 w-16 animate-spin rounded-full border-4 border-primary/20 border-t-primary"
-                    />
-                    <Utensils
-                        :size="20"
-                        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-primary"
-                    />
-                </div>
-                <div class="text-center">
-                    <p class="font-sans text-sm font-medium text-cd-ink">
-                        AI が栄養成分を推定しています
-                    </p>
-                    <p class="mt-1 font-sans text-xs text-cd-ink-muted">
-                        外食の調理法や食材量を考慮して推定します
-                    </p>
-                </div>
+            <div v-if="step === 'polling'" class="py-1">
+                <FoodLookupProgress
+                    :key="lookupId ?? 'none'"
+                    :kind="estimateSource === 'menu' ? 'menu' : 'photo'"
+                    :progress="lookupProgress"
+                    :image-url="
+                        estimateSource === 'photo' ? submittedPhotoUrl : null
+                    "
+                    @manual="enterManuallyInsteadOfWaiting"
+                />
             </div>
 
             <!-- Confirm step — full-bleed visual layout -->

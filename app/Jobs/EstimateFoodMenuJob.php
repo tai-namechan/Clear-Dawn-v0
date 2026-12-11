@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Domain\Shared\AI\AiGateway;
 use App\Domain\Shared\AI\PromptTemplate;
 use App\Domain\Shared\AI\QuotaExceededException;
+use App\Enums\FoodLookupStage;
 use App\Enums\FoodLookupStatus;
 use App\Models\FoodLookupRequest;
 use App\Services\ChainNutritionScraper;
@@ -106,6 +107,7 @@ PROMPT;
             return;
         }
 
+        $lookup->markStage(FoodLookupStage::SearchingDatabase, $this->attempts());
         $scraped = $scraper->search($storeName, $menuName);
         if ($scraped !== null) {
             $this->finishFound($lookup, [
@@ -121,6 +123,8 @@ PROMPT;
 
             return;
         }
+
+        $lookup->markStage(FoodLookupStage::AskingAi, $this->attempts());
 
         try {
             $completed = $ai->complete(
@@ -150,6 +154,7 @@ PROMPT;
             return;
         }
 
+        $lookup->markStage(FoodLookupStage::Checking, $this->attempts());
         $decoded = $this->decodeJson($completed['text']);
 
         if (($decoded['error'] ?? null) === 'unknown_menu') {

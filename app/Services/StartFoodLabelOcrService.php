@@ -54,6 +54,9 @@ class StartFoodLabelOcrService
                     ->whereIn('status', [FoodLookupStatus::NotFound->value, FoodLookupStatus::Failed->value])
                     ->update([
                         'status' => FoodLookupStatus::OcrPending->value,
+                        'stage' => null,
+                        'attempt' => 0,
+                        'stage_changed_at' => null,
                         'temp_image_path' => $path,
                         'source' => null,
                         'result' => null,

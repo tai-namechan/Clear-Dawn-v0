@@ -9,6 +9,13 @@ import {
 } from '@/lib/foodLookupPoll.mjs';
 import type { FoodLookupResult } from '@/lib/foodLookupPoll.mjs';
 
+/** 調べている途中の段階（stage が null のあいだは順番待ち）。 */
+export type FoodLookupProgress = {
+    stage: string | null;
+    attempt: number;
+    queuedSeconds: number | null;
+};
+
 export type UseFoodLookupPollOptions = {
     /** 待っている lookup の ID（null のあいだは問い合わせない）。 */
     lookupId: Ref<string | null>;
@@ -16,6 +23,8 @@ export type UseFoodLookupPollOptions = {
     active: MaybeRefOrGetter<boolean>;
     onFound: (result: FoodLookupResult, source: string | null) => void;
     onNotFound?: () => void;
+    /** まだ途中のとき、問い合わせのたびに今の段階を渡す（手順の表示に使う）。 */
+    onProgress?: (progress: FoodLookupProgress) => void;
     onFailed: (errorCode: string | null) => void;
     /** 上限（5分）まで待っても終わらなかった。 */
     onTimeout: () => void;
@@ -59,8 +68,9 @@ export function useFoodLookupPoll(options: UseFoodLookupPollOptions): {
                 return;
             }
 
-            // 待っているあいだに別の lookup に切り替わっていたら、古い応答は捨てる。
-            if (options.lookupId.value !== id) {
+            // 待っているあいだに別の lookup に切り替わった、または待つのをやめた（画面が別の手順へ
+            // 進んだ）ときは、遅れて届いた応答を捨てる。
+            if (options.lookupId.value !== id || !toValue(options.active)) {
                 return;
             }
 
@@ -70,6 +80,12 @@ export function useFoodLookupPoll(options: UseFoodLookupPollOptions): {
                 options.onNotFound?.();
             } else if (outcome.kind === 'failed') {
                 options.onFailed(outcome.errorCode);
+            } else {
+                options.onProgress?.({
+                    stage: outcome.stage,
+                    attempt: outcome.attempt,
+                    queuedSeconds: outcome.queuedSeconds,
+                });
             }
         },
     });

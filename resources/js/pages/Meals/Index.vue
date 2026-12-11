@@ -163,6 +163,13 @@ function openManualEntry(): void {
     entryTab.value = 'direct';
 }
 
+/** 外食・料理写真の推定が始まらず、待つのをやめたとき。推定の画面を閉じて手入力を開く。 */
+function enterManuallyFromLookup(): void {
+    showRestaurantModal.value = false;
+    openAddEntry(lookupMealType.value);
+    entryTab.value = 'direct';
+}
+
 /** スマホの食事画面で、合計の下に出す3つの登録方法（iOS 版の標準デザイン）。 */
 const quickMethods = [
     {
@@ -1018,6 +1025,7 @@ function applyChartFilter(): void {
         :date="date"
         :default-meal-type="lookupMealType"
         :initial-step="restaurantInitialStep"
+        @manual="enterManuallyFromLookup"
         @food-registered="onRestaurantRegistered"
         @food-hit="onBarcodeHit"
         @meal-added="onMealAdded"

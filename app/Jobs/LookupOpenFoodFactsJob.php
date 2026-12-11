@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\FoodLookupStage;
 use App\Enums\FoodLookupStatus;
 use App\Models\FoodLookupRequest;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -49,6 +50,8 @@ class LookupOpenFoodFactsJob implements ShouldBeUnique, ShouldQueue
         }
 
         $baseUrl = rtrim((string) config('services.openfoodfacts.base_url', 'https://world.openfoodfacts.org'), '/');
+
+        $lookup->markStage(FoodLookupStage::SearchingDatabase, $this->attempts());
 
         $response = Http::withHeaders([
             // OFF の利用規約はアプリ特定可能な User-Agent を求める

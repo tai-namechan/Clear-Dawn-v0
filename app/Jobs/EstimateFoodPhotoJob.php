@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Domain\Shared\AI\AiGateway;
 use App\Domain\Shared\AI\PromptTemplate;
 use App\Domain\Shared\AI\QuotaExceededException;
+use App\Enums\FoodLookupStage;
 use App\Enums\FoodLookupStatus;
 use App\Models\FoodLookupRequest;
 use App\Services\ChainNutritionScraper;
@@ -99,12 +100,17 @@ PROMPT;
             return;
         }
 
+        $lookup->markStage(FoodLookupStage::ReadingImage, $this->attempts());
+
         $imagePath = $lookup->temp_image_path;
         if ($imagePath === null || ! Storage::disk($this->disk())->exists($imagePath)) {
             $this->finishFailed($lookup, 'photo_provider_error');
 
             return;
         }
+
+        $imageData = base64_encode((string) Storage::disk($this->disk())->get($imagePath));
+        $lookup->markStage(FoodLookupStage::AskingAi, $this->attempts());
 
         try {
             $completed = $ai->complete(
@@ -121,7 +127,7 @@ PROMPT;
                             'source' => [
                                 'type' => 'base64',
                                 'media_type' => $this->mediaType($imagePath),
-                                'data' => base64_encode((string) Storage::disk($this->disk())->get($imagePath)),
+                                'data' => $imageData,
                             ],
                         ],
                         ['type' => 'text', 'text' => 'この料理の栄養成分を推定してください。'],
@@ -138,6 +144,7 @@ PROMPT;
             return;
         }
 
+        $lookup->markStage(FoodLookupStage::Checking, $this->attempts());
         $decoded = $this->decodeJson($completed['text']);
 
         if (($decoded['error'] ?? null) === 'unrecognizable') {
@@ -160,6 +167,7 @@ PROMPT;
         if ($storeName !== null && $menuName !== null) {
             $this->saveMenuMeta($lookup, $storeName, $menuName);
 
+            $lookup->markStage(FoodLookupStage::SearchingDatabase, $this->attempts());
             $scraped = $scraper->search($storeName, $menuName);
             if ($scraped !== null) {
                 $this->finishFound($lookup, [

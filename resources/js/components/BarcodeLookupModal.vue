@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Camera, Loader2, ScanLine } from '@lucide/vue';
+import { Camera, ScanLine } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import FoodLookupProgress from '@/components/meals/FoodLookupProgress.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -14,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useBarcodeScan } from '@/composables/useBarcodeScan';
 import { useFoodLookupPoll } from '@/composables/useFoodLookupPoll';
+import type { FoodLookupProgress as LookupProgressState } from '@/composables/useFoodLookupPoll';
 import { downscaleLabelImage } from '@/composables/useLabelImageCapture';
 import { apiFetch, ApiError } from '@/lib/apiFetch';
 import type { FoodLookupResult } from '@/lib/foodLookupPoll.mjs';
@@ -195,6 +197,18 @@ function cleanup(): void {
     lookupPoll.stop();
     stopCamera();
     clearOcrFile();
+    clearSubmittedLabel();
+}
+
+/** 読み取りに送った成分表の写真（待っているあいだの小さな画像）。 */
+const submittedLabelUrl = ref<string | null>(null);
+
+function clearSubmittedLabel(): void {
+    if (submittedLabelUrl.value) {
+        URL.revokeObjectURL(submittedLabelUrl.value);
+    }
+
+    submittedLabelUrl.value = null;
 }
 
 function clearOcrFile(): void {
@@ -290,6 +304,25 @@ async function submitBarcode(code: string): Promise<void> {
 /**
  * 調べている途中の結果を待つ（step が polling のあいだ。上限5分）。
  */
+/** 調べている途中の段階（手順の表示に使う）。待ち始めるたびに順番待ちから表示し直す。 */
+const lookupProgress = ref<LookupProgressState | null>(null);
+
+watch(step, (next) => {
+    if (next === 'polling') {
+        lookupProgress.value = null;
+    }
+});
+
+/** 順番待ちのまま始まらないとき、待つのをやめて手入力で登録する。 */
+function enterManuallyInsteadOfWaiting(): void {
+    lookupPoll.stop();
+    // 始まらなかった照会は手放す。遅れて届いた結果で画面が戻らないようにし、
+    // 成分表を撮り直すときは新しい読み取りとして送る（順番待ちの行には画像を付けられないため）。
+    lookupId.value = null;
+    errorMessage.value = null;
+    startManualEntry();
+}
+
 const lookupPoll = useFoodLookupPoll({
     lookupId,
     active: () => step.value === 'polling',
@@ -321,6 +354,9 @@ const lookupPoll = useFoodLookupPoll({
                 '照合に失敗しました。成分表撮影または手入力で続けられます。';
             step.value = 'not_found';
         }
+    },
+    onProgress: (progress) => {
+        lookupProgress.value = progress;
     },
     onTimeout: () => {
         errorMessage.value =
@@ -448,6 +484,8 @@ async function submitLabelImage(): Promise<void> {
         );
 
         lookupId.value = data.lookup_id;
+        clearSubmittedLabel();
+        submittedLabelUrl.value = URL.createObjectURL(ocrFile.value);
         clearOcrFile();
         pollingKind.value = 'ocr';
         step.value = 'polling';
@@ -722,7 +760,8 @@ const dialogTitle = computed(() => {
         <DialogContent
             class="max-h-[90dvh] overflow-y-auto bg-cd-surface sm:max-w-lg"
         >
-            <DialogHeader>
+            <!-- 調べている途中は、手順の表示が見出しを持つので画面上は隠す（読み上げには残す）。 -->
+            <DialogHeader :class="step === 'polling' ? 'sr-only' : ''">
                 <DialogTitle class="font-sans">
                     {{ dialogTitle }}
                 </DialogTitle>
@@ -957,19 +996,14 @@ const dialogTitle = computed(() => {
                 </div>
             </div>
 
-            <div
+            <FoodLookupProgress
                 v-if="step === 'polling'"
-                class="flex flex-col items-center gap-4 py-8"
-            >
-                <Loader2 :size="32" class="animate-spin text-primary" />
-                <p class="font-sans text-sm text-cd-ink-muted">
-                    {{
-                        pollingKind === 'ocr'
-                            ? '読み取っています…（数十秒かかることがあります）'
-                            : '照合しています…'
-                    }}
-                </p>
-            </div>
+                :key="`${lookupId}-${pollingKind}`"
+                :kind="pollingKind === 'ocr' ? 'label' : 'barcode'"
+                :progress="lookupProgress"
+                :image-url="pollingKind === 'ocr' ? submittedLabelUrl : null"
+                @manual="enterManuallyInsteadOfWaiting"
+            />
 
             <div
                 v-if="
