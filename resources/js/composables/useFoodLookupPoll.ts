@@ -68,8 +68,9 @@ export function useFoodLookupPoll(options: UseFoodLookupPollOptions): {
                 return;
             }
 
-            // 待っているあいだに別の lookup に切り替わっていたら、古い応答は捨てる。
-            if (options.lookupId.value !== id) {
+            // 待っているあいだに別の lookup に切り替わった、または待つのをやめた（画面が別の手順へ
+            // 進んだ）ときは、遅れて届いた応答を捨てる。
+            if (options.lookupId.value !== id || !toValue(options.active)) {
                 return;
             }
 

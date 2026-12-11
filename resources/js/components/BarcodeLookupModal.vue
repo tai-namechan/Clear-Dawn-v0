@@ -304,6 +304,9 @@ watch(step, (next) => {
 /** 順番待ちのまま始まらないとき、待つのをやめて手入力などへ進む。 */
 function giveUpWaiting(): void {
     lookupPoll.stop();
+    // 始まらなかった照会は手放す。遅れて届いた結果で画面が戻らないようにし、
+    // 成分表を撮り直すときは新しい読み取りとして送る（順番待ちの行には画像を付けられないため）。
+    lookupId.value = null;
     errorMessage.value =
         '処理が始まらないため、待つのをやめました。成分表撮影または手入力で続けてください。';
     step.value = 'not_found';
