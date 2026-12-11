@@ -31,14 +31,16 @@ class StorePlanImportRequest extends FormRequest
     /**
      * 種目の key => 既存の種目の ID か "new"（PlanImportItemMatcher::CHOICE_NEW）。
      *
-     * @return array<string, string>
+     * 数字だけの key（"123"）は PHP の配列で整数の key になるので、整数の key も受け付ける。
+     *
+     * @return array<array-key, string>
      */
     public function itemChoices(): array
     {
         $choices = [];
 
         foreach ((array) $this->validated('items', []) as $key => $choice) {
-            if (is_string($key) && is_string($choice) && $choice !== '') {
+            if (is_string($choice) && $choice !== '') {
                 $choices[$key] = $choice;
             }
         }

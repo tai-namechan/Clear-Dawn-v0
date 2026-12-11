@@ -75,7 +75,7 @@ final class PlanImportItemMatcher
      * 利用者の選択を、今の候補と照らして確定する。
      *
      * @param  list<array<string, mixed>>  $fileItems
-     * @param  array<string, string>  $choices  key => 既存の種目の ID か self::CHOICE_NEW
+     * @param  array<array-key, string>  $choices  key => 既存の種目の ID か self::CHOICE_NEW（数字だけの key は整数の key になる）
      * @return array<string, RoutineItem|null> key => 使う既存の種目（新しく作るなら null）
      *
      * @throws ValidationException 選択がない・選んだ種目が今は使えない（プレビューのあとで変わった）とき

@@ -38,7 +38,7 @@ final class ImportPlanService
     /**
      * @param  array<mixed>  $plan  PlanImportValidator を通った JSON
      * @param  self::MODE_*  $mode
-     * @param  array<string, string>  $itemChoices  種目の key => 使う既存の種目の ID か PlanImportItemMatcher::CHOICE_NEW
+     * @param  array<array-key, string>  $itemChoices  種目の key => 使う既存の種目の ID か PlanImportItemMatcher::CHOICE_NEW
      *
      * @throws ValidationException 種目の選択が足りない・プレビューのあとで候補が変わったとき（何も登録しない）
      */
@@ -122,7 +122,7 @@ final class ImportPlanService
 
     /**
      * @param  list<array<string, mixed>>  $fileItems
-     * @param  array<string, string>  $itemChoices
+     * @param  array<array-key, string>  $itemChoices
      * @return array<string, RoutineItem> key => 種目
      */
     private function ensureRoutineItems(User $user, array $fileItems, array $itemChoices): array

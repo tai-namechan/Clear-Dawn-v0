@@ -505,4 +505,19 @@ class ProgramImportTest extends TestCase
             'program_step_items', 'program_week_item_prescriptions', 'program_constraints', 'routine_items',
         ])->mapWithKeys(fn (string $table): array => [$table => DB::table($table)->count()])->all();
     }
+
+    public function test_choices_for_numeric_only_item_keys_are_kept(): void
+    {
+        $user = User::factory()->create();
+        $existing = $this->existingItem($user);
+        $plan = $this->example();
+        $plan['items'][0]['key'] = '123';
+        $plan['days'][0]['steps'][0]['items'][0]['item'] = '123';
+        $token = $this->previewToken($user, $plan);
+
+        $this->actingAs($user)->post(route('programs.import.store'), ['token' => $token, 'mode' => 'new', 'items' => ['123' => $existing->id]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($existing->id, ProgramStepItem::query()->sole()->routine_item_id);
+    }
 }
