@@ -13,6 +13,7 @@ use App\Domain\Yoyu\Services\BriefingPromptBuilder;
 use App\Domain\Yoyu\Services\BriefingResponseParser;
 use App\Domain\Yoyu\Services\BriefingStructuredDataFactory;
 use App\Models\User;
+use App\Support\QueueLimits;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -29,7 +30,7 @@ class GenerateYoyuBriefingJob implements ShouldBeUnique, ShouldQueue
     /**
      * One AI call at up to 60s HTTP timeout, plus DB work / sync_pending waits.
      */
-    public int $timeout = 90;
+    public int $timeout = QueueLimits::JOB_TIMEOUT_SECONDS;
 
     /**
      * Short delays while waiting for first calendar sync (≈60s total).

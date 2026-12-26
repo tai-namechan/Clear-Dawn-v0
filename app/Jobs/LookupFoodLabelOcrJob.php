@@ -8,6 +8,7 @@ use App\Domain\Shared\AI\QuotaExceededException;
 use App\Enums\FoodLookupStage;
 use App\Enums\FoodLookupStatus;
 use App\Models\FoodLookupRequest;
+use App\Support\QueueLimits;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -30,7 +31,7 @@ class LookupFoodLabelOcrJob implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 2;
 
-    public int $timeout = 120;
+    public int $timeout = QueueLimits::JOB_TIMEOUT_SECONDS;
 
     /**
      * @var list<int>

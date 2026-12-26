@@ -5,6 +5,7 @@ namespace App\Domain\Kioku\Jobs;
 use App\Domain\Kioku\Exceptions\KiokuLetterException;
 use App\Domain\Kioku\Models\KiokuConciergeSchedule;
 use App\Domain\Kioku\Services\KiokuConciergePilotService;
+use App\Support\QueueLimits;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -21,7 +22,7 @@ class GenerateDailyKiokuLetterJob implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 180;
+    public int $timeout = QueueLimits::JOB_TIMEOUT_SECONDS;
 
     public int $uniqueFor = 600;
 

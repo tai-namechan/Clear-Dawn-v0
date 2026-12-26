@@ -1316,6 +1316,21 @@ Laravel Cloudのscheduler機能または1分cronで`schedule:run`を動かす。
 - archive queueはPhase 2まで起動しない
 - schedule listにusage reaperとcalendar dispatchが出る
 
+### 11.3.1 本番のキュー（2026-12-27 更新: Laravel Cloud Managed queue）
+
+本番は Background Process の `queue:work` ではなく、Laravel Cloud の Managed queue で動かす（Starter プラン）。
+
+| 項目 | 決まり |
+|---|---|
+| キュー | 環境に 1 つだけ（Starter の上限）。名前は `integrations`。最初に作ったキューが既定になり、`onQueue()` を指定しないジョブもここに入る |
+| 接続 | Laravel Cloud が `QUEUE_CONNECTION=cloud` を設定する。環境変数で `QUEUE_CONNECTION` を自分で入れると、そちらが優先されて Managed queue に流れないので入れない |
+| 必要なもの | Laravel 13.19 以上と `aws/aws-sdk-php`（#256） |
+| メモリ | Flex 256 MiB（512 MiB は廃止され、選んだままだとジョブが止まる） |
+| ワーカーの設定 | `--timeout 90` / `--tries 3` / `--backoff 10` |
+| ジョブの時間 | Flex は 1 ジョブ最長 90 秒。打ち切られると `failed()` が呼ばれず記録が途中のまま残るので、各ジョブの `$timeout` は `App\Support\QueueLimits::JOB_TIMEOUT_SECONDS`（85 秒）以下にする。中で待つ通信も短くする（AI は 60 秒＋接続 10 秒、文字起こしは 70 秒）。`tests/Unit/QueueJobTimeoutContractTest.php` で確かめる |
+| ファイル | ワーカーは Web とファイル置き場を共有しない。ジョブが読む画像は `MEALS_LABEL_OCR_DISK` でオブジェクトストレージに置く |
+| 眠っているとき | アプリが scale to zero で眠っていても、Managed queue は自分で起きてジョブを処理する |
+
 ### 11.4 staging smoke test
 
 | # | 操作 | 期待 |

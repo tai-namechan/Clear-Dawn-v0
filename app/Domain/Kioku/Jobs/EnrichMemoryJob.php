@@ -9,6 +9,7 @@ use App\Domain\Kioku\Services\RelatedMemoryService;
 use App\Domain\Kioku\Types\MemoryTypeRegistry;
 use App\Domain\Shared\AI\AiGateway;
 use App\Domain\Shared\AI\PromptTemplate;
+use App\Support\QueueLimits;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -24,7 +25,7 @@ class EnrichMemoryJob implements ShouldBeUnique, ShouldQueue
     /**
      * Two AI calls at up to 60s HTTP timeout each, plus DB work.
      */
-    public int $timeout = 180;
+    public int $timeout = QueueLimits::JOB_TIMEOUT_SECONDS;
 
     /**
      * @var list<int>

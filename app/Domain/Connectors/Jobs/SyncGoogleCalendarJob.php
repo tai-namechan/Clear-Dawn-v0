@@ -11,6 +11,7 @@ use App\Domain\Connectors\Google\StaleConnectionGenerationException;
 use App\Domain\Connectors\Google\UnauthorizedGoogleRequestException;
 use App\Domain\Kioku\Models\Connector;
 use App\Domain\Yoyu\Models\YoyuCalendarEvent;
+use App\Support\QueueLimits;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -25,7 +26,7 @@ class SyncGoogleCalendarJob implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 120;
+    public int $timeout = QueueLimits::JOB_TIMEOUT_SECONDS;
 
     /**
      * @var list<int>

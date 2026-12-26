@@ -4,6 +4,7 @@ namespace App\Domain\Yoyu\Money\Jobs;
 
 use App\Domain\Yoyu\Money\Models\MoneyImport;
 use App\Domain\Yoyu\Money\Services\MoneyCsvImportService;
+use App\Support\QueueLimits;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -16,7 +17,7 @@ class ProcessMoneyImportJob implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 300;
+    public int $timeout = QueueLimits::JOB_TIMEOUT_SECONDS;
 
     /**
      * @var list<int>

@@ -7,6 +7,7 @@ use App\Domain\Kioku\MemoryTranscriptionStatus;
 use App\Domain\Kioku\Models\Memory;
 use App\Domain\Kioku\Transcription\TranscriptionFailedException;
 use App\Domain\Kioku\Transcription\TranscriptionGateway;
+use App\Support\QueueLimits;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -26,7 +27,7 @@ class TranscribeMemoryAudioJob implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 180;
+    public int $timeout = QueueLimits::JOB_TIMEOUT_SECONDS;
 
     /**
      * @var list<int>
