@@ -102,3 +102,15 @@ export function cartToMealEntries(cart, eatenOn, mealType) {
         quantity: line.quantity,
     }));
 }
+
+/** 直接入力は食べた分の合計。登録食品だけ基準量に食べた量を掛ける。 */
+export function mealNutritionTotals(nutrition, quantity = 1) {
+    const total = (value) => Math.round(Number(value) * quantity * 10) / 10;
+
+    return {
+        kcal: total(nutrition.kcal),
+        protein_g: total(nutrition.protein_g),
+        fat_g: total(nutrition.fat_g),
+        carb_g: total(nutrition.carb_g),
+    };
+}

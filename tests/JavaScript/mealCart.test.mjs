@@ -6,6 +6,7 @@ import {
     cartTotals,
     changeQuantity,
     MAX_QUANTITY,
+    mealNutritionTotals,
     quantityOf,
 } from '../../resources/js/lib/mealCart.mjs';
 
@@ -93,5 +94,20 @@ describe('mealCart', () => {
                 quantity: 2,
             },
         ]);
+    });
+});
+
+it('previews the entered totals directly and scales a registered portion', () => {
+    assert.deepEqual(mealNutritionTotals(chicken), {
+        kcal: 120,
+        protein_g: 25,
+        fat_g: 1.5,
+        carb_g: 0.5,
+    });
+    assert.deepEqual(mealNutritionTotals(chicken, 0.5), {
+        kcal: 60,
+        protein_g: 12.5,
+        fat_g: 0.8,
+        carb_g: 0.3,
     });
 });
