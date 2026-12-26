@@ -41,7 +41,8 @@ return [
         'model' => env('KIOKU_TRANSCRIPTION_MODEL', 'gpt-transcribe'),
         // 言語ヒント。GPT-Transcribe には languages[]、旧モデルには language として送る。空なら送らない。
         'language' => env('KIOKU_TRANSCRIPTION_LANGUAGE', 'ja'),
-        'timeout_seconds' => (int) env('KIOKU_TRANSCRIPTION_TIMEOUT', 120),
+        // ジョブの上限（App\Support\QueueLimits、85 秒）より短くする。長いと本番のキューで打ち切られる。
+        'timeout_seconds' => (int) env('KIOKU_TRANSCRIPTION_TIMEOUT', 70),
     ],
 
     /*
