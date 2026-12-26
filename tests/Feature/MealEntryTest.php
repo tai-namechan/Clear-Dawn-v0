@@ -313,6 +313,8 @@ class MealEntryTest extends TestCase
         $this->assertDatabaseHas('food_items', [
             'user_id' => $user->id,
             'name' => 'プロテイン',
+            // 画面は「1 個あたり」で入れてもらうので、登録する基準量も 1 個。
+            'serving_label' => '1個',
             'kcal' => '100.00',
             'protein_g' => '20.00',
         ]);
@@ -321,6 +323,44 @@ class MealEntryTest extends TestCase
             'name' => 'プロテイン',
             'kcal' => '200.00',
         ]);
+    }
+
+    public function test_editing_the_count_of_a_registered_food_recomputes_from_one_piece(): void
+    {
+        $user = User::factory()->create();
+        $gyoza = FoodItem::factory()->for($user)->create([
+            'name' => 'プロテイン餃子',
+            'serving_label' => '1個',
+            'kcal' => 40,
+            'protein_g' => 3,
+            'fat_g' => 2,
+            'carb_g' => 3,
+        ]);
+        $entry = MealEntry::factory()->for($user)->create([
+            'food_item_id' => $gyoza->id,
+            'eaten_on' => '2026-07-10',
+            'meal_type' => MealType::Dinner,
+            'name' => 'プロテイン餃子',
+            'quantity' => 6,
+            'kcal' => 240,
+            'protein_g' => 18,
+            'fat_g' => 12,
+            'carb_g' => 18,
+        ]);
+
+        $this->actingAs($user)
+            ->patchJson(route('meals.update', $entry), [
+                'eaten_on' => '2026-07-10',
+                'meal_type' => MealType::Dinner->value,
+                'food_item_id' => $gyoza->id,
+                'name' => 'プロテイン餃子',
+                'quantity' => 4,
+            ])
+            ->assertOk();
+
+        // 6 個 → 4 個。合計（240 kcal）に 4 を掛けず、1 個 40 kcal × 4 で計算し直す。
+        $entry->refresh();
+        $this->assertEquals([4, 160, 12], [(float) $entry->quantity, (float) $entry->kcal, (float) $entry->protein_g]);
     }
 
     public function test_records_index_includes_meal_totals_and_chart_data(): void

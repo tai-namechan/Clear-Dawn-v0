@@ -39,7 +39,7 @@ class CreateMealEntryService
                 $foodItem = FoodItem::query()->create([
                     'user_id' => $user->id,
                     'name' => $snapshot['name'],
-                    'serving_label' => '1食分',
+                    'serving_label' => '1個',
                     'kcal' => $quantity > 0 ? round($snapshot['kcal'] / $quantity, 2) : $snapshot['kcal'],
                     'protein_g' => $quantity > 0 ? round($snapshot['protein_g'] / $quantity, 2) : $snapshot['protein_g'],
                     'fat_g' => $quantity > 0 ? round($snapshot['fat_g'] / $quantity, 2) : $snapshot['fat_g'],
