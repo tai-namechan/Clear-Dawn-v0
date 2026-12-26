@@ -426,12 +426,10 @@ final class MoneyProjectionQuery
         foreach ($events as $event) {
             // Skip past-only display noise: show from asOf forward by due_on label.
             if ($event['due_on'] < $asOf && $event['sort_date'] === $asOf && $event['direction'] === MoneyDirection::Inflow->value) {
-                // overdue income already treated as asOf — still show if due was today-ish; skip older noise
-                if ($event['due_on'] < $asOf) {
-                    $balance += (int) $event['signed'];
+                // overdue income already treated as asOf: count it in the balance, but skip older noise in the timeline
+                $balance += (int) $event['signed'];
 
-                    continue;
-                }
+                continue;
             }
 
             $balance += (int) $event['signed'];

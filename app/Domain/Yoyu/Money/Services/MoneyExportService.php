@@ -53,7 +53,7 @@ final class MoneyExportService
      */
     private function exportSettings(User $user): array
     {
-        return MoneySetting::query()
+        return array_values(MoneySetting::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
             ->get([
@@ -69,7 +69,7 @@ final class MoneyExportService
                 'updated_at',
             ])
             ->map(fn (MoneySetting $row): array => $row->toArray())
-            ->all();
+            ->all());
     }
 
     /**
@@ -77,7 +77,7 @@ final class MoneyExportService
      */
     private function exportAccounts(User $user): array
     {
-        return MoneyAccount::query()
+        return array_values(MoneyAccount::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
             ->get([
@@ -96,7 +96,7 @@ final class MoneyExportService
                 'updated_at',
             ])
             ->map(fn (MoneyAccount $row): array => $row->toArray())
-            ->all();
+            ->all());
     }
 
     /**
@@ -104,7 +104,7 @@ final class MoneyExportService
      */
     private function exportCategories(User $user): array
     {
-        return MoneyCategory::query()
+        return array_values(MoneyCategory::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
             ->orderBy('sort_order')
@@ -122,7 +122,7 @@ final class MoneyExportService
                 'updated_at',
             ])
             ->map(fn (MoneyCategory $row): array => $row->toArray())
-            ->all();
+            ->all());
     }
 
     /**
@@ -130,7 +130,7 @@ final class MoneyExportService
      */
     private function exportCashflows(User $user): array
     {
-        return MoneyCashflow::query()
+        return array_values(MoneyCashflow::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
             ->orderBy('due_on')
@@ -161,7 +161,7 @@ final class MoneyExportService
                 'updated_at',
             ])
             ->map(fn (MoneyCashflow $row): array => $row->toArray())
-            ->all();
+            ->all());
     }
 
     /**
@@ -171,7 +171,7 @@ final class MoneyExportService
     {
         // Exclude import storage paths / CSV raw — never select import path fields
         // (they live on MoneyImport, not transactions). Omit import_row linkage bodies.
-        return MoneyTransaction::query()
+        return array_values(MoneyTransaction::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
             ->orderBy('occurred_on')
@@ -202,7 +202,7 @@ final class MoneyExportService
                 'updated_at',
             ])
             ->map(fn (MoneyTransaction $row): array => $row->toArray())
-            ->all();
+            ->all());
     }
 
     /**
@@ -210,7 +210,7 @@ final class MoneyExportService
      */
     private function exportCards(User $user): array
     {
-        return MoneyCreditCard::query()
+        return array_values(MoneyCreditCard::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
             ->get([
@@ -239,7 +239,7 @@ final class MoneyExportService
                 'updated_at',
             ])
             ->map(fn (MoneyCreditCard $row): array => $row->toArray())
-            ->all();
+            ->all());
     }
 
     /**
@@ -247,7 +247,7 @@ final class MoneyExportService
      */
     private function exportLoans(User $user): array
     {
-        return MoneyLoan::query()
+        return array_values(MoneyLoan::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
             ->get([
@@ -273,7 +273,7 @@ final class MoneyExportService
                 'updated_at',
             ])
             ->map(fn (MoneyLoan $row): array => $row->toArray())
-            ->all();
+            ->all());
     }
 
     /**
@@ -281,7 +281,7 @@ final class MoneyExportService
      */
     private function exportDecisions(User $user): array
     {
-        return MoneyDecision::query()
+        return array_values(MoneyDecision::query()
             ->withoutUserScope()
             ->where('user_id', $user->id)
             ->orderByDesc('decided_on')
@@ -300,6 +300,6 @@ final class MoneyExportService
                 'updated_at',
             ])
             ->map(fn (MoneyDecision $row): array => $row->toArray())
-            ->all();
+            ->all());
     }
 }

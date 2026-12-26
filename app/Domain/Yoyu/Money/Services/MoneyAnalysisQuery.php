@@ -35,6 +35,9 @@ final class MoneyAnalysisQuery
     {
         $fromDate = CarbonImmutable::parse($from)->toDateString();
         $toDate = CarbonImmutable::parse($to)->toDateString();
+        $categoryId = $filters['category_id'] ?? null;
+        $counterpartyId = $filters['counterparty_id'] ?? null;
+        $accountId = $filters['account_id'] ?? null;
 
         $query = MoneyTransaction::query()
             ->withoutUserScope()
@@ -44,16 +47,16 @@ final class MoneyAnalysisQuery
             ->whereDate('occurred_on', '>=', $fromDate)
             ->whereDate('occurred_on', '<=', $toDate)
             ->when(
-                isset($filters['category_id']) && $filters['category_id'] !== null,
-                fn ($q) => $q->where('category_id', $filters['category_id']),
+                $categoryId !== null,
+                fn ($q) => $q->where('category_id', $categoryId),
             )
             ->when(
-                isset($filters['counterparty_id']) && $filters['counterparty_id'] !== null,
-                fn ($q) => $q->where('counterparty_id', $filters['counterparty_id']),
+                $counterpartyId !== null,
+                fn ($q) => $q->where('counterparty_id', $counterpartyId),
             )
             ->when(
-                isset($filters['account_id']) && $filters['account_id'] !== null,
-                fn ($q) => $q->where('account_id', $filters['account_id']),
+                $accountId !== null,
+                fn ($q) => $q->where('account_id', $accountId),
             );
 
         /** @var Collection<int, MoneyTransaction> $transactions */

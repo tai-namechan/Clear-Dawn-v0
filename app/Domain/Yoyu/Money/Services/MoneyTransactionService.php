@@ -119,7 +119,8 @@ final class MoneyTransactionService
             $before = [
                 'id' => $transaction->id,
                 'status' => $transaction->status->value,
-                'voided_at' => $transaction->voided_at?->toIso8601String(),
+                // 取り消し済みなら上で弾いているので、取り消し前の値は常に null。
+                'voided_at' => null,
             ];
 
             $transaction->status = MoneyTransactionStatus::Voided;
