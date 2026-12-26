@@ -7,6 +7,9 @@ import {
     changeQuantity,
     MAX_QUANTITY,
     mealNutritionTotals,
+    perUnitNutrition,
+    servingUnit,
+    stepMealQuantity,
     quantityOf,
 } from '../../resources/js/lib/mealCart.mjs';
 
@@ -97,7 +100,7 @@ describe('mealCart', () => {
     });
 });
 
-it('previews the entered totals directly and scales a registered portion', () => {
+it('multiplies the per-piece nutrition by the number eaten', () => {
     assert.deepEqual(mealNutritionTotals(chicken), {
         kcal: 120,
         protein_g: 25,
@@ -107,7 +110,56 @@ it('previews the entered totals directly and scales a registered portion', () =>
     assert.deepEqual(mealNutritionTotals(chicken, 0.5), {
         kcal: 60,
         protein_g: 12.5,
-        fat_g: 0.8,
-        carb_g: 0.3,
+        fat_g: 0.75,
+        carb_g: 0.25,
     });
+    // パッケージに「1個 40kcal・たんぱく質 3g」と書いてあるプロテイン餃子を 6 個食べた。
+    assert.deepEqual(
+        mealNutritionTotals(
+            { kcal: '40', protein_g: '3', fat_g: '2', carb_g: '3.1' },
+            6,
+        ),
+        { kcal: 240, protein_g: 18, fat_g: 12, carb_g: 18.6 },
+    );
+});
+
+it('turns a recorded total back into per-piece values for editing', () => {
+    const perPiece = perUnitNutrition({
+        quantity: '6',
+        kcal: '240',
+        protein_g: '18',
+        fat_g: '12',
+        carb_g: '18.6',
+    });
+    assert.deepEqual(perPiece, {
+        kcal: 40,
+        protein_g: 3,
+        fat_g: 2,
+        carb_g: 3.1,
+    });
+    // 6 個を 4 個に直すと、合計は 4 個分になる（合計に個数を掛け直さない）。
+    assert.deepEqual(mealNutritionTotals(perPiece, 4), {
+        kcal: 160,
+        protein_g: 12,
+        fat_g: 8,
+        carb_g: 12.4,
+    });
+});
+
+it('reads the counting unit from the serving label', () => {
+    assert.equal(servingUnit('1個'), '個');
+    assert.equal(servingUnit('1本(500ml)'), '本');
+    assert.equal(servingUnit('1杯'), '杯');
+    assert.equal(servingUnit('100g'), null);
+    assert.equal(servingUnit(''), null);
+    assert.equal(servingUnit(null), null);
+});
+
+it('steps the count by whole pieces within the allowed range', () => {
+    assert.equal(stepMealQuantity('6', 1), 7);
+    assert.equal(stepMealQuantity('6', -1), 5);
+    assert.equal(stepMealQuantity('0.5', 1), 1);
+    assert.equal(stepMealQuantity('1.5', -1), 1);
+    assert.equal(stepMealQuantity('1', -1), 0.5);
+    assert.equal(stepMealQuantity('100', 1), 100);
 });

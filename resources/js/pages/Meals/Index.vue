@@ -42,7 +42,14 @@ import {
     chartSplitLine,
     nutritionSeriesByDate,
 } from '@/lib/chartTheme';
-import { mealNutritionTotals } from '@/lib/mealCart.mjs';
+import {
+    MEAL_QUANTITY_MAX,
+    MEAL_QUANTITY_MIN,
+    mealNutritionTotals,
+    perUnitNutrition,
+    servingUnit,
+    stepMealQuantity,
+} from '@/lib/mealCart.mjs';
 import { hapticSuccess } from '@/lib/native/haptics';
 import { PFC_COLORS } from '@/lib/pfcColors';
 import type {
@@ -204,20 +211,60 @@ function onPanelPartiallySaved(): void {
     router.reload({ only: ['sections', 'totals', 'chartPoints', 'goal'] });
 }
 
-const entryPreview = computed(() => {
+/**
+ * 編集中の「マイ食品から」の記録の 1 個あたり（記録の合計 ÷ 個数）。食品を選び直さずに
+ * 個数だけ変えたとき、合計に個数を掛け直さないために使う。
+ */
+const editingFoodPerUnit = ref<ReturnType<typeof perUnitNutrition> | null>(
+    null,
+);
+
+/** いま選んでいる（または編集中の）1 個あたりの栄養。直接入力は入力欄の値が 1 個あたり。 */
+const entryPerUnit = computed(() => {
     if (entryTab.value === 'direct') {
-        return mealNutritionTotals(entryForm.value);
+        return entryForm.value;
     }
 
-    if (!selectedFood.value) {
+    return selectedFood.value ?? editingFoodPerUnit.value;
+});
+
+/** 個数の単位（「1個」→ 個）。読み取れない基準量（100g など）は「× 100g」と出す。 */
+const entryUnit = computed(() => {
+    if (entryTab.value === 'direct') {
+        return '個';
+    }
+
+    return (
+        servingUnit(selectedFood.value?.serving_label) ??
+        (selectedFood.value?.serving_label
+            ? `× ${selectedFood.value.serving_label}`
+            : '個')
+    );
+});
+
+const entryQuantityValid = computed(() => {
+    const quantity = Number(entryForm.value.quantity);
+
+    return quantity >= MEAL_QUANTITY_MIN && quantity <= MEAL_QUANTITY_MAX;
+});
+
+/** 記録する合計（1 個あたり × 個数）。 */
+const entryPreview = computed(() => {
+    if (!entryPerUnit.value || !entryQuantityValid.value) {
         return null;
     }
 
     return mealNutritionTotals(
-        selectedFood.value,
+        entryPerUnit.value,
         Number(entryForm.value.quantity),
     );
 });
+
+function stepEntryQuantity(direction: 1 | -1): void {
+    entryForm.value.quantity = String(
+        stepMealQuantity(entryForm.value.quantity, direction),
+    );
+}
 
 const filterFrom = ref(props.from);
 const filterTo = ref(props.to);
@@ -384,6 +431,7 @@ async function saveGoal(): Promise<void> {
 
 function resetEntryForm(): void {
     selectedFood.value = null;
+    editingFoodPerUnit.value = null;
     foodQuery.value = '';
     foodResults.value = [];
     usualFavorites.value = [];
@@ -498,13 +546,16 @@ function openEditEntry(entry: MealEntry): void {
     entryMealType.value = entry.meal_type;
     entryTab.value = entry.food_item_id ? 'food' : 'direct';
     selectedFood.value = null;
+    // 記録は合計で残っているので、1 個あたりに戻してから開く（個数を変えても合計に掛け直さない）。
+    const perUnit = perUnitNutrition(entry);
+    editingFoodPerUnit.value = entry.food_item_id ? perUnit : null;
     entryForm.value = {
         name: entry.name,
-        quantity: entry.quantity,
-        kcal: entry.kcal,
-        protein_g: entry.protein_g,
-        fat_g: entry.fat_g,
-        carb_g: entry.carb_g,
+        quantity: String(Number(entry.quantity)),
+        kcal: String(perUnit.kcal),
+        protein_g: String(perUnit.protein_g),
+        fat_g: String(perUnit.fat_g),
+        carb_g: String(perUnit.carb_g),
         note: entry.note ?? '',
         register_as_food: false,
     };
@@ -665,10 +716,7 @@ async function saveEntry(): Promise<void> {
     saving.value = true;
     message.value = null;
 
-    const quantity =
-        entryTab.value === 'food'
-            ? Number(entryForm.value.quantity)
-            : Number(editingEntry.value?.quantity ?? 1);
+    const quantity = Number(entryForm.value.quantity);
     const payload: Record<string, unknown> = {
         eaten_on: props.date,
         meal_type: entryMealType.value,
@@ -683,11 +731,14 @@ async function saveEntry(): Promise<void> {
         payload.food_item_id = editingEntry.value.food_item_id;
         payload.name = entryForm.value.name;
     } else {
+        // 入力は 1 個あたり。サーバーには食べた分の合計を送る（マイ食品に登録するときは
+        // サーバーが個数で割って 1 個あたりに戻す）。
+        const totals = mealNutritionTotals(entryForm.value, quantity);
         payload.name = String(entryForm.value.name ?? '').trim();
-        payload.kcal = Number(entryForm.value.kcal);
-        payload.protein_g = Number(entryForm.value.protein_g);
-        payload.fat_g = Number(entryForm.value.fat_g);
-        payload.carb_g = Number(entryForm.value.carb_g);
+        payload.kcal = totals.kcal;
+        payload.protein_g = totals.protein_g;
+        payload.fat_g = totals.fat_g;
+        payload.carb_g = totals.carb_g;
         payload.register_as_food = entryForm.value.register_as_food;
     }
 
@@ -1037,8 +1088,8 @@ function applyChartFilter(): void {
                 <DialogDescription class="font-sans text-sm text-cd-ink-muted">
                     {{
                         entryTab === 'direct'
-                            ? '食べた分の栄養を入力してください。例：1個200 kcalのおにぎりを半分食べたら、100 kcalと入力します。'
-                            : '登録した食品を選び、食べた量を指定してください。'
+                            ? 'パッケージに書いてある 1 個あたりの栄養と、食べた個数を入れてください。'
+                            : 'マイ食品を選んで、食べた個数を入れてください。'
                     }}
                 </DialogDescription>
             </DialogHeader>
@@ -1326,6 +1377,15 @@ function applyChartFilter(): void {
                         maxlength="100"
                     />
                 </div>
+                <p
+                    class="col-span-2 font-sans text-xs font-semibold text-cd-ink"
+                >
+                    1 個あたりの栄養
+                    <span class="font-normal text-cd-ink-muted"
+                        >（パッケージの表示のまま。1 杯・1 人前なども 1
+                        個として入れます）</span
+                    >
+                </p>
                 <div class="flex flex-col gap-1">
                     <Label for="meal-entry-kcal" class="font-sans text-xs"
                         >エネルギー（kcal）</Label
@@ -1383,34 +1443,82 @@ function applyChartFilter(): void {
                         type="checkbox"
                         class="rounded border-cd-line"
                     />
-                    次回も使えるようにマイ食品に登録する
+                    次回も使えるようにマイ食品に登録する（1 個あたりで登録）
                 </label>
             </div>
 
             <div class="grid gap-3">
                 <div
-                    v-if="
-                        entryTab === 'food' &&
-                        (selectedFood || editingEntry?.food_item_id)
-                    "
+                    v-if="entryTab === 'direct' || entryPerUnit"
                     class="grid gap-2"
+                    data-test="meal-entry-quantity-field"
                 >
-                    <Label for="meal-entry-quantity">食べた量</Label>
-                    <p id="meal-entry-base" class="text-sm text-cd-ink-muted">
-                        {{ selectedFood?.name ?? editingEntry?.name }}の{{
-                            selectedFood?.serving_label || '登録した基準量'
-                        }}を「1」として入力します。半分なら 0.5、倍なら 2 です。
+                    <Label for="meal-entry-quantity" class="font-sans text-xs"
+                        >いくつ食べた？</Label
+                    >
+                    <p
+                        v-if="entryTab === 'food' && entryPerUnit"
+                        id="meal-entry-base"
+                        class="font-sans text-xs text-cd-ink-muted"
+                    >
+                        {{
+                            selectedFood?.serving_label
+                                ? `${selectedFood.serving_label}あたり`
+                                : '1 個あたり'
+                        }}
+                        {{ formatNum(entryPerUnit.kcal) }} kcal・たんぱく質
+                        {{ formatNum(entryPerUnit.protein_g) }}g
                     </p>
-                    <Input
-                        id="meal-entry-quantity"
-                        v-model="entryForm.quantity"
-                        type="number"
-                        inputmode="decimal"
-                        min="0.1"
-                        max="100"
-                        step="0.01"
-                        aria-describedby="meal-entry-base"
-                    />
+                    <div class="flex items-center gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label="1 つ減らす"
+                            data-test="meal-entry-quantity-minus"
+                            @click="stepEntryQuantity(-1)"
+                        >
+                            −
+                        </Button>
+                        <Input
+                            id="meal-entry-quantity"
+                            v-model="entryForm.quantity"
+                            type="number"
+                            inputmode="decimal"
+                            :min="MEAL_QUANTITY_MIN"
+                            :max="MEAL_QUANTITY_MAX"
+                            step="0.5"
+                            class="w-20 text-center"
+                            :aria-describedby="
+                                entryTab === 'food'
+                                    ? 'meal-entry-base'
+                                    : undefined
+                            "
+                        />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label="1 つ増やす"
+                            data-test="meal-entry-quantity-plus"
+                            @click="stepEntryQuantity(1)"
+                        >
+                            ＋
+                        </Button>
+                        <span class="font-sans text-sm text-cd-ink">{{
+                            entryUnit
+                        }}</span>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            class="ml-auto"
+                            data-test="meal-entry-quantity-half"
+                            @click="entryForm.quantity = '0.5'"
+                        >
+                            半分
+                        </Button>
+                    </div>
                 </div>
                 <div class="flex flex-col gap-1">
                     <Label for="meal-entry-note" class="font-sans text-xs"
@@ -1452,11 +1560,7 @@ function applyChartFilter(): void {
                         saving ||
                         (entryTab === 'direct' &&
                             !String(entryForm.name).trim()) ||
-                        (entryTab === 'food' &&
-                            !(
-                                Number(entryForm.quantity) >= 0.1 &&
-                                Number(entryForm.quantity) <= 100
-                            )) ||
+                        !entryQuantityValid ||
                         (entryTab === 'food' &&
                             !selectedFood &&
                             !editingEntry?.food_item_id)
